@@ -9,6 +9,8 @@ Destek Merkezi iki şekilde çalışır:
 | İlk yönetici | Tarayıcıda, sunucunun başında | `node server/kur.mjs` komutuyla |
 | Rehber | [KURULUM.md](../KURULUM.md) | Bu belge |
 
+> Bu belge ysfdurak.com ortak altyapısı ve kaynak koddan derleme içindir. **Bir kurumda kurulum için** hazır imajlı kit: [../kurulum/KURULUM.md](../kurulum/KURULUM.md).
+
 Docker kurulumunda uygulama düz HTTP ile `8080` portunda çalışır ve dışarıya port açmaz. HTTPS'i önündeki Caddy sağlar. Caddy, isteği alan adına göre uygulamaya iletir.
 
 ## İki kullanım modu
@@ -54,7 +56,7 @@ nano deploy/Caddyfile             # alan adını yazın
 cd deploy && docker compose -f docker-compose.tek.yml up -d --build
 ```
 
-Kurum modunda ilk yöneticiyi oluşturun:
+Kurum modunda ilk yönetici `.env`'deki `DESTEK_ILK_YONETICI` ve `DESTEK_ILK_SIFRE` ile ilk açılışta kurulur. Boş bıraktıysanız elle oluşturun:
 
 ```bash
 docker exec -it deploy-destek-1 node server/kur.mjs

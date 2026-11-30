@@ -1,0 +1,22 @@
+# Destek Merkezi önünde HTTPS ters vekil örneği (Caddy, sunucuya doğrudan kurulu). Alan adını kendinizinkiyle değiştirin;
+# .env içindeki DESTEK_BASE_URL ile aynı olmalı. Caddy sertifikayı kendisi alır; iç ağda kurum sertifikası kullanılıyorsa
+# "tls /yol/sertifika.pem /yol/anahtar.pem" satırını ekleyin.
+destek.sirketiniz.com.tr {
+	encode zstd gzip
+	request_body {
+		max_size 8MB
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		?Referrer-Policy "strict-origin-when-cross-origin"
+		?Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		?X-Frame-Options "DENY"
+		-Server
+	}
+	# Host başlığı olduğu gibi iletilir; uygulamanın adres ve köken (Origin) denetimi buna dayanır.
+	reverse_proxy 127.0.0.1:8080
+	log {
+		output file /var/log/caddy/destek.log
+	}
+}

@@ -1,0 +1,101 @@
+# Sürüm paketi: "v1.2.3" etiketi gönderilince (ya da Actions → Sürüm paketi → Run workflow) GitHub Releases'e
+# kurum kurulum paketleri yüklenir.
+#   1) Etiket, package.json, server/surum.mjs ve CHANGELOG.md aynı sürümü göstermeli (yoksa durur).
+#   2) Testler ve Docker duman testi (ağsız, kurum kipi) geçmeli.
+#   3) Yüklenenler: Docker imajı (ghcr.io/ysfdurak/destek-merkezi:<sürüm> ve :latest), internetsiz imaj arşivi,
+#      kaynak paketi, kurulum kiti ve SHA256 özetleri. Windows hazır paketi (windows-paket.yml) aynı sürüme eklenir.
+# Yeni sürüm adımları: kurulum/KURULUM.md → "Geliştirici: yeni sürüm".
+name: Sürüm paketi
+on:
+  push:
+    tags: ['v*.*.*']
+  # Etiket gönderilemiyorsa: Actions → Sürüm paketi → Run workflow (main dalı). Sürüm package.json'dan okunur,
+  # etiket (v<sürüm>) Release oluşturulurken bu işte açılır. Aynı sürüm daha önce yayımlandıysa durur.
+  workflow_dispatch:
+permissions:
+  contents: write
+  packages: write
+  actions: write
+concurrency:
+  group: surum-${{ github.ref }}
+jobs:
+  paket:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      IMAJ: ghcr.io/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Sürüm tutarlılığı
+        id: s
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            test "$GITHUB_REF_NAME" = main || { echo "Elle çalıştırma yalnız main dalından"; exit 1; }
+            S="$(node -p "require('./package.json').version")"
+            if gh release view "v$S" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "v$S zaten yayımlanmış; önce sürümü yükseltin"; exit 1; fi
+          else
+            S="${GITHUB_REF_NAME#v}"
+          fi
+          test "$(node -p "require('./package.json').version")" = "$S" || { echo "package.json sürümü $S değil"; exit 1; }
+          grep -q "SURUM = '$S'" server/surum.mjs || { echo "server/surum.mjs sürümü $S değil"; exit 1; }
+          grep -q "^## \[$S\]" CHANGELOG.md || { echo "CHANGELOG.md'de [$S] başlığı yok"; exit 1; }
+          echo "surum=$S" >> "$GITHUB_OUTPUT"
+      - name: Testler
+        run: npm ci --no-audit --no-fund && npm test
+      - name: Docker imajı ve duman testi
+        run: |
+          docker build -t "$IMAJ:${{ steps.s.outputs.surum }}" -t "$IMAJ:latest" .
+          bash kurulum/duman-testi.sh "$IMAJ:${{ steps.s.outputs.surum }}"
+      - name: İmajı ghcr.io'ya gönder
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push "$IMAJ:${{ steps.s.outputs.surum }}"
+          docker push "$IMAJ:latest"
+      - name: Paketler
+        run: |
+          S=${{ steps.s.outputs.surum }}
+          # Çıktılar depo klasörünün DIŞINDA toplanır; yoksa kaynak paketine imaj arşivi girer.
+          C="$RUNNER_TEMP/cikti"; K="$RUNNER_TEMP/kit"
+          mkdir -p "$C"
+          docker save "$IMAJ:$S" | gzip -9 > "$C/destek-merkezi-$S-docker-imaji.tar.gz"
+          git archive --format=zip --prefix="destek-merkezi-$S/" -o "$C/destek-merkezi-$S-kaynak.zip" HEAD
+          mkdir -p "$K/destek-merkezi-$S-kurulum-kiti" && cp kurulum/compose.yml kurulum/.env.ornek kurulum/Caddyfile.ornek kurulum/KURULUM.md LICENSE.md "$K/destek-merkezi-$S-kurulum-kiti/"
+          sed -i "s/^DESTEK_SURUM=.*/DESTEK_SURUM=$S/" "$K/destek-merkezi-$S-kurulum-kiti/.env.ornek"
+          (cd "$K" && zip -qr "$C/destek-merkezi-$S-kurulum-kiti.zip" "destek-merkezi-$S-kurulum-kiti")
+          # Kaynak paketi yalnız kaynak kod: 50 MB'ı aşarsa bir şey yanlışlıkla girmiştir, yayımlama.
+          b=$(stat -c %s "$C/destek-merkezi-$S-kaynak.zip"); [ "$b" -lt 52428800 ] || { echo "kaynak paketi çok büyük ($b bayt)"; exit 1; }
+          (cd "$C" && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          echo "C=$C" >> "$GITHUB_ENV"
+          awk -v s="## [$S]" 'index($0,s)==1{f=1;next} /^## \[/{if(f)exit} f' CHANGELOG.md > notlar.md
+          cat >> notlar.md <<NOT
+
+          ---
+          **Kurulum:** [kurulum/KURULUM.md](https://github.com/${{ github.repository }}/blob/v$S/kurulum/KURULUM.md) ·
+          Docker: \`docker pull $IMAJ:$S\` · İnternetsiz: \`destek-merkezi-$S-docker-imaji.tar.gz\` → \`docker load -i …\` ·
+          Windows: \`destek-merkezi-$S-windows-x64.zip\` (birkaç dakika içinde eklenir) ·
+          Dosyaları doğrulamak için: \`sha256sum -c SHA256SUMS.txt\`
+          NOT
+      - name: GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          S=${{ steps.s.outputs.surum }}
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            gh release create "v$S" "$C"/* --repo "$GITHUB_REPOSITORY" --title "Destek Merkezi $S" --notes-file notlar.md --target "$GITHUB_SHA"
+          else
+            gh release create "v$S" "$C"/* --repo "$GITHUB_REPOSITORY" --title "Destek Merkezi $S" --notes-file notlar.md --verify-tag
+          fi
+      # GITHUB_TOKEN ile açılan Release başka iş akışlarını tetiklemez; Windows paketini etiket üzerinde elle başlatır.
+      - name: Windows paketini başlat
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run windows-paket.yml --repo "$GITHUB_REPOSITORY" --ref "v${{ steps.s.outputs.surum }}"
