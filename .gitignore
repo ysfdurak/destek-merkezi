@@ -11,6 +11,8 @@
 /access/Sunucu_Adresi.txt
 .env
 .env.*
+!.env.example
+!kurulum/.env.ornek
 *.accdb
 *.mdb
 *.ldb

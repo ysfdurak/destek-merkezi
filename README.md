@@ -79,6 +79,8 @@ npm start            # http://127.0.0.1:8732
 
 **Kurum içi Windows sunucusu:** [KURULUM.md](KURULUM.md). İşletme büyüklüğüne göre profiller var (küçük, orta, kurumsal). HTTPS ve Microsoft 365 e-posta bildirimleri de bu belgede anlatılıyor.
 
+**Kurumda Docker ile (kuruma hazır kit):** [kurulum/KURULUM.md](kurulum/KURULUM.md). Hazır imaj (ghcr.io), internetsiz imaj arşivi, ortam değişkeninden ilk yönetici, yedek/geri yükleme ve BT için "veri nerede, dışarıya ne gider" tablosu. Varsayılan hâlde dışarıya hiçbir şey göndermez.
+
 **Docker ve VPS:** [docs/SUNUCU_KURULUMU.md](docs/SUNUCU_KURULUMU.md). İki mod var: demo modu (portföy sitesi) ve kurum modu (tek şirket).
 
 ## Belgeler
@@ -135,7 +137,7 @@ Bu proje [PolyForm Shield 1.0.0](LICENSE.md) lisansıyla yayınlanır. Kaynak ko
 - **Garanti yok:** Yazılım olduğu gibi sunulur. Bağlayıcı olan İngilizce lisans metnidir.
 - Üçüncü taraf bileşenler kendi lisanslarına tabidir.
 
-**Kurum içinde kurulum:** Windows sunucusu için [KURULUM.md](KURULUM.md), Docker ve kurum modu için [docs/SUNUCU_KURULUMU.md](docs/SUNUCU_KURULUMU.md).
+**Kurum içinde kurulum:** Windows sunucusu için [KURULUM.md](KURULUM.md), Docker ile kurum kurulumu için [kurulum/KURULUM.md](kurulum/KURULUM.md).
 
 Kurumunuzda kullanıyorsanız haber verirseniz sevinirim: kurulumda yardımcı olabilir, kurumunuza özel ihtiyaçları birlikte değerlendirebiliriz. İletişim: iletisim@ysfdurak.com
 

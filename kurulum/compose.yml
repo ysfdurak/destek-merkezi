@@ -1,0 +1,38 @@
+# Destek Merkezi · kurumun kendi sunucusunda Docker Compose ile (kurulum/KURULUM.md → Yol A).
+#   cp .env.ornek .env     # DESTEK_BASE_URL, DESTEK_ILK_YONETICI ve DESTEK_ILK_SIFRE'yi doldurun
+#   docker compose up -d
+# Uygulama yalnız bu makinenin içinden (127.0.0.1:8080) erişilir; dışarıya HTTPS'i ters vekil (Caddy, IIS, nginx) açar.
+# Kaynak koddan derlemek isterseniz "image" yerine "build" satırlarını açın.
+name: destek
+services:
+  destek:
+    image: ghcr.io/ysfdurak/destek-merkezi:${DESTEK_SURUM:-1.8.0}
+    # build:
+    #   context: ..
+    restart: unless-stopped
+    init: true
+    env_file: .env
+    environment:
+      DEMO_MODE: "false"
+    ports:
+      - "127.0.0.1:${DESTEK_PORT:-8080}:8080"
+    volumes:
+      - destek-veri:/data
+    # Sertleştirme: kök dosya sistemi salt okunur (yazma yalnız /data ve /tmp), Linux yetkileri kapalı,
+    # yetki yükseltme yok; bellek, süreç ve günlük boyutu sınırlı.
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 512m
+    pids_limit: 256
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+volumes:
+  destek-veri:

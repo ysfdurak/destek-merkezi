@@ -51,3 +51,5 @@ jobs:
       - name: Günlük
         if: always()
         run: docker logs destek || true
+      - name: Kurum kipi duman testi (ağsız, salt okunur)
+        run: bash kurulum/duman-testi.sh destek-merkezi:ci

@@ -16,5 +16,9 @@
     "sender": "",
     "testRecipient": "",
     "allowedRecipientDomains": []
+  },
+  "haberlesme": {
+    "bildirimUrl": "https://olcum.ysfdurak.com/kurulum/v1/bildir",
+    "surumUrl": "https://olcum.ysfdurak.com/kurulum/v1/surum"
   }
 }
