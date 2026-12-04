@@ -1,8 +1,9 @@
 // Destek Merkezi yük testi (k6): demo sitesindeki gerçek ziyaretçi gibi davranan sanal kullanıcılar.
 // Çalıştırma (ortak yük testi bunu kendisi yapar: ysfdurak.com/sablonlar/kurum-paketi/yuk/ortak):
 //   k6 run -e HEDEF=http://127.0.0.1:8080 -e KISI=100 -e ARTIS=60s -e SURE=120s tools/yuk-testi/senaryo.js
-// Sunucu: DEMO_MODE=true, DESTEK_BASE_URL=https://destek.yuk.test/, DEMO_MAX ve DEMO_PER_IP_HOUR yük kadar yüksek
-// (tek IP'den bin ziyaretçi gelir; gerçekte her biri ayrı IP'dir).
+// Sunucu: DEMO_MODE=true, DESTEK_BASE_URL=https://destek.yuk.test/, DEMO_MAX canlıdaki gibi (200), DEMO_PER_IP_HOUR
+// yüksek (tek IP'den bin ziyaretçi gelir; gerçekte her biri ayrı IP'dir). Alanlar dolunca sunucu 503 "Demo alanları
+// şu an dolu" der: bu bellek koruması bilerek konmuş bir iş kuralıdır, hata değil "dolu" sayacına yazılır.
 //
 // Bir ziyaretçinin oturumu (alan uzmanı gözüyle; depoda vardiya amiri ve bölüm şefleri):
 //   demo alanını açar → genel bakışı okur → "Yetki akışını dene"den Toplama şefi olur, Sevkiyat'a destek kaydı açar
@@ -41,6 +42,7 @@ export const options = {
 
 const hata = new Counter('hata'); // 5xx, zaman aşımı ya da beklenmeyen ret
 const cakisma = new Counter('cakisma'); // 409: başka sekmede değişti (arayüz yeniden okuyup bir kez dener)
+const dolu = new Counter('dolu'); // 503 "Demo alanları şu an dolu": DEMO_MAX koruması (iş kuralı)
 const bekle = (a, b) => sleep(a + Math.random() * (b - a));
 
 let cerez = '';
@@ -61,6 +63,7 @@ function istek(yontem, yol, govde, islem, ek = {}) {
       cerez = [...kalan, kv].join('; ');
     }
   }
+  if (islem === 'demo' && res.status === 503) { dolu.add(1); return res; }
   if (res.status === 0 || res.status >= 500 || (res.status >= 400 && res.status !== 409)) {
     hata.add(1, { islem, durum: String(res.status) });
     if (__ENV.AYRINTI) console.warn(`${islem} ${res.status} ${String(res.body || '').slice(0, 160)}`);
