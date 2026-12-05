@@ -1,7 +1,7 @@
 // Arayüzü derler (esbuild) ve derlerken Türkçe metinleri sözlüğe göre dile bağlı çağrılara çevirir.
 // npm run build → public/app.js
 import { build } from 'esbuild';
-import { readFileSync } from 'node:fs';
+import { readFileSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { donustur, toJs } from './donustur.mjs';
@@ -24,11 +24,15 @@ const ceviri = {
   },
 };
 
+// Önceki derlemenin parçaları birikmesin.
+rmSync(path.join(root, 'public/parca'), { recursive: true, force: true });
 await build({
-  entryPoints: [path.join(root, 'app/entry.tsx')],
+  entryPoints: { app: path.join(root, 'app/entry.tsx') },
   bundle: true, minify: true, legalComments: 'external', target: 'es2022',
   external: ['/fonts/*'], // yazı tipleri sunucudan /fonts/ adresiyle gelir (server/main.mjs)
-  outfile: path.join(root, 'public/app.js'),
+  // Bölme: import('xlsx') gibi yalnız gerektiğinde kullanılan kitaplıklar ayrı parçaya (public/parca/) çıkar;
+  // açılışta yalnız app.js iner. Excel içe/dışa aktarımında parça ilk kez o an yüklenir.
+  outdir: path.join(root, 'public'), format: 'esm', splitting: true, chunkNames: 'parca/[name]-[hash]',
   plugins: [ceviri],
   logLevel: 'info',
 });

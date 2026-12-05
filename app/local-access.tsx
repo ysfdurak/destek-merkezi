@@ -28,6 +28,9 @@ export default function LocalAccess({ onReady }: { onReady: () => void }) {
       setBusy(false);
     }
   }
+  // Sunucunun hangi kartı istediği (/api/startup) gelene kadar kart çizilmez: önce kurum kartı çizilip
+  // sonra demo kartına dönüşünce sayfa kayıyordu (CLS).
+  if (!startup && !error) return <main className="local-access" aria-busy="true"/>;
   if (startup?.demo) {
     const days = Math.round((startup.ttlHours ?? 72) / 24);
     return <main className="local-access">

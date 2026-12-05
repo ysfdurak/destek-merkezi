@@ -219,6 +219,14 @@ export function createApplication(config, { send = null, ownAddress = null } = {
       let store = demo ? demo.storeFor(readCookie(req,DEMO_COOKIE)) : mainStore;
       if (req.headers.host !== baseUrl.host) throw new RequestError(421,'Uygulamayı ayarlanan adres üzerinden açın.');
       const path = new URL(req.url,baseUrl).pathname;
+      // Derlemenin gerektiğinde yüklenen parçaları (public/parca/, ör. Excel kitaplığı). Ad içerik özeti taşır: uzun önbellek.
+      if (req.method === 'GET' && /^\/parca\/[A-Za-z0-9_-]+\.js$/.test(path)) {
+        let body;
+        try { body = readFileSync(resolve(ROOT,'public',path.slice(1))); }
+        catch (error) { if (error.code !== 'ENOENT') throw error; throw new RequestError(404,'Sayfa bulunamadı.'); }
+        res.writeHead(200, { 'Content-Type':'text/javascript; charset=utf-8', 'Cache-Control':'public, max-age=31536000, immutable' });
+        return res.end(body);
+      }
       if (req.method === 'GET' && assets.has(path)) {
         const [file,type] = assets.get(path);
         let body;
