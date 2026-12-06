@@ -5,12 +5,12 @@ Her sürümde ya da doğrulamada güncellenir; `tools/durum-kontrol.mjs` CI'da t
 
 | Alan | Değer |
 |---|---|
-| **Sürüm** | 1.7.2 |
-| **Son doğrulama** | 2026-12-01 · GitHub proje denetim kaydı (GH-001…038) gözden geçirmesi, CI yeşil |
+| **Sürüm** | 1.8.0 |
+| **Son doğrulama** | 2026-12-02 · kurulum kiti dalı main ile birleştirildi (denetim düzeltmeleri dahil); `npm test` yerelde geçti, CI'da ağsız duman testi |
 | **Test** | `npm test` (+ Windows paket iş akışı) |
 | **Demo** | https://destek.ysfdurak.com/ |
-| **Yayın** | VPS, Docker Compose + Caddy (ters vekil); elle `docker compose up -d` |
+| **Yayın** | VPS, Docker Compose + Caddy (ters vekil); elle `docker compose up -d`; kurum kurulum kiti GitHub Releases (`kurulum/KURULUM.md`) |
 | **Bilinen sınır** | Gerçek kurumda pilot yok; Access istemcisi Windows’ta elle denenmeli. |
-| **Sonraki adım** | Access istemcisini Windows’ta son sunucu sürümüyle dene (kullanıcı). |
+| **Sonraki adım** | 1.8.0 Release'ini yayımla (Actions → Sürüm paketi), ghcr paketini herkese açık yap; Access istemcisini Windows’ta son sunucu sürümüyle dene (kullanıcı). |
 
 Commit bilgisi bilerek bu tabloda yok: belge kendi commit'ini yazamaz; doğrulanan commit, CI çalıştırmasının özetinde görünür.

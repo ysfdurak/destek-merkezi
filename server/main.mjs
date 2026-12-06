@@ -14,6 +14,8 @@ import { graphClient, mailWorker, validAddress } from './mail.mjs';
 import { backupWorker } from './backup.mjs';
 import { DEMO_COOKIE, demoManager } from './demo.mjs';
 import { langOf, tx } from './i18n.mjs';
+import { kurulumHaberlesme } from './kurulum.mjs';
+import { SURUM } from './surum.mjs';
 
 // Kurulum profilleri: işletme büyüklüğüne göre hazır ayarlar. ayarlar.json içindeki 'profil' alanıyla seçilir.
 export const PROFILES = {
@@ -92,7 +94,7 @@ function ownAddresses() {
   return out;
 }
 
-export function createApplication(config, { send = null, ownAddress = null } = {}) {
+export function createApplication(config, { send = null, ownAddress = null, fetcher = fetch } = {}) {
   const host = config.host ?? '127.0.0.1';
   const port = config.port ?? 8732;
   // HTTPS: PEM anahtar + sertifika ya da Windows'ta dışa aktarılan tek .pfx dosyası (KURULUM.md).
@@ -127,6 +129,22 @@ export function createApplication(config, { send = null, ownAddress = null } = {
     hour: Number(backupConfig.saat ?? 2)
   });
   const https = secure || proxy;
+  // Kurum kurulumunda ilk yönetici ortam değişkeninden (Docker: DESTEK_ILK_YONETICI + DESTEK_ILK_SIFRE).
+  // Çalışma alanı boşsa bir kez kurulur; sonra değişkenler yok sayılır (parola uygulamadan değiştirilir).
+  const ilk = config.ilkYonetici;
+  if (ilk?.eposta && config.demo?.acik !== true && !mainStore.read()) {
+    const email = String(ilk.eposta).trim().toLowerCase();
+    if (!validAddress(email) || !validPassword(ilk.sifre)) throw new Error('İlk yönetici için geçerli bir e-posta ve en az 12 karakterli parola gerekli (DESTEK_ILK_YONETICI, DESTEK_ILK_SIFRE).');
+    const id = randomUUID();
+    const state = seed(id, email);
+    state.users[0].name = String(ilk.ad ?? '').trim().slice(0, 120) || 'Sistem yöneticisi';
+    state.isDemo = false;
+    for (const key of ['locations','departments','people','supports','attendance','volumes','windows','notifications','events','orgUnits']) state[key] = [];
+    state.settings.orgLevels = ['Bölüm'];
+    state.users = state.users.slice(0, 1);
+    mainStore.initialize(id, state, passwordHash(ilk.sifre));
+    console.log(`İlk yönetici oluşturuldu: ${email}. İlk girişten sonra parolayı uygulamadan değiştirin.`);
+  }
   const demoConfig = config.demo ?? {};
   const demo = demoConfig.acik === true ? demoManager({
     dir: resolve(ROOT, demoConfig.klasor ?? 'veri/demo'),
@@ -134,6 +152,8 @@ export function createApplication(config, { send = null, ownAddress = null } = {
   }) : null;
   // Vekil arkasında gerçek istemci adresi: Cloudflare → CF-Connecting-IP, Caddy → X-Forwarded-For.
   // Vekil arkasında gerçek IP yalnız güvenilen vekilden okunur; istemcinin yazdığı başlık sınırları aşmaya yetmez (gercek-ip.mjs).
+  // Kurulum bildirimi ve sürüm kontrolü: yalnız kurum kurulumunda, yalnız yöneticinin onayıyla (server/kurulum.mjs).
+  const haber = demo ? null : kurulumHaberlesme(mainStore.db, { bildirimUrl: config.haberlesme?.bildirimUrl, surumUrl: config.haberlesme?.surumUrl, dil: config.dil, fetcher });
   const clientIp = req => proxy ? gercekIp(req) : req.socket.remoteAddress;
   const loginAttempts = new Map();
   const accountAttempts = new Map();
@@ -202,7 +222,9 @@ export function createApplication(config, { send = null, ownAddress = null } = {
       canTest, testUsers:canTest ? data.state.users : [],
       demo: demo ? { ttlHours: demo.ttlHours } : undefined,
       mail:actor.role==='admin' && !demo ? { mode:mail.mode, testRecipient:mail.testRecipient, canTest:mail.mode==='test' } : undefined,
-      backup:actor.role==='admin' && !demo ? { ...backup.info(), profile:profileName } : undefined
+      backup:actor.role==='admin' && !demo ? { ...backup.info(), profile:profileName } : undefined,
+      surum:actor.role==='admin' && !demo ? SURUM : undefined,
+      kurulum:actor.role==='admin' && haber?.acik ? true : undefined
     };
   }
   async function handler(req,res) {
@@ -334,6 +356,26 @@ export function createApplication(config, { send = null, ownAddress = null } = {
         newSession(res,ctx.real.id,store);
         return json(res,200,{ok:true});
       }
+      if (path==='/api/kurulum') {
+        if (!haber) throw new RequestError(404,'Sayfa bulunamadı.');
+        const ctx=context(req,store?.read(),store);
+        if (ctx.real.role!=='admin' || ctx.actor.role!=='admin') throw new RequestError(403,'Bu işlem için yönetici yetkisi gerekli.');
+        if (req.method==='GET') {
+          const sonuc=await haber.surumKontrolEt();
+          const d=haber.durum();
+          return json(res,200,{...d,surumKontrol:{...d.surumKontrol,sonuc:sonuc ?? d.surumKontrol.sonuc}});
+        }
+        if (req.method!=='POST') throw new RequestError(405,'Yöntem desteklenmiyor.');
+        const body=await readJson(req);
+        try {
+          if (body.islem==='bildir') await haber.bildir(body);
+          else if (body.islem==='reddet') haber.reddet();
+          else if (body.islem==='surum-kontrol') { haber.surumKontrolAyarla(body.acik===true); if (body.acik===true) await haber.surumKontrolEt(true); }
+          else if (body.islem==='simdi-kontrol') await haber.surumKontrolEt(true);
+          else throw new RequestError(400,'İşlem tanınmadı.');
+        } catch (error) { throw error instanceof RequestError ? error : new RequestError(error.status ?? 500,error.status ? error.message : 'İşlem tamamlanamadı.'); }
+        return json(res,200,haber.durum());
+      }
       if (req.method==='POST' && path==='/api/mail-test') {
         const ctx=context(req,store?.read(),store);
         if (ctx.real.role!=='admin' || ctx.actor.role!=='admin' || mail.mode!=='test') throw new RequestError(403,'Graph test modu ve yönetici yetkisi gerekli.');
@@ -409,8 +451,20 @@ export function configFromEnv(env) {
     proxy: true,
     database: resolve(data,'destek.sqlite'),
     yedek: { acik: true, klasor: resolve(data,'backups'), saklanacak: Number(env.BACKUP_KEEP ?? 30), saat: Number(env.BACKUP_HOUR ?? 2) },
+    ilkYonetici: env.DESTEK_ILK_YONETICI ? { eposta: env.DESTEK_ILK_YONETICI, sifre: env.DESTEK_ILK_SIFRE, ad: env.DESTEK_ILK_AD } : undefined,
+    haberlesme: { bildirimUrl: env.DESTEK_BILDIRIM_URL ?? '', surumUrl: env.DESTEK_SURUM_URL ?? '' },
+    dil: env.DESTEK_LANG === 'en' ? 'en' : 'tr',
     demo: { acik: flag('DEMO_MODE'), klasor: resolve(data,'demo'), saat: Number(env.DEMO_TTL_HOURS ?? 72), enFazla: Number(env.DEMO_MAX ?? 200), saatlikIpSiniri: Number(env.DEMO_PER_IP_HOUR ?? 10), olcum: env.DEMO_OLCUM !== 'false' },
-    mail: { mode: 'off' }
+    // Microsoft 365 (Graph) e-postası: DESTEK_MAIL_MODE=test|live ve aşağıdaki değişkenler (kurulum/KURULUM.md).
+    // Gizli anahtar DESTEK_GRAPH_SECRET'tan okunur (server/mail.mjs). Varsayılan kapalı: taslak hazırlanır, gönderilmez.
+    mail: env.DESTEK_MAIL_MODE && env.DESTEK_MAIL_MODE !== 'off' ? {
+      mode: env.DESTEK_MAIL_MODE,
+      tenantId: env.DESTEK_GRAPH_TENANT_ID,
+      clientId: env.DESTEK_GRAPH_CLIENT_ID,
+      sender: env.DESTEK_MAIL_SENDER,
+      testRecipient: env.DESTEK_MAIL_TEST_RECIPIENT,
+      allowedRecipientDomains: String(env.DESTEK_MAIL_DOMAINS ?? '').split(',').map(d => d.trim()).filter(Boolean)
+    } : { mode: 'off' }
   };
 }
 

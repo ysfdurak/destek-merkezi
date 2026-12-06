@@ -1,0 +1,19 @@
+# Değişiklikler
+
+Sürüm numarası üç yerde aynıdır: `package.json`, `server/surum.mjs` ve bu dosya (`tests/kurulum.test.mjs` denetler).
+1.8.0 öncesi ayrıntılı geçmiş: [docs/DEGISIKLIKLER_VE_KOD_REHBERI.md](docs/DEGISIKLIKLER_VE_KOD_REHBERI.md).
+
+## [1.8.0] - 2026-11-30
+
+Kuruma hazır kurulum kiti (Docker sunucusu).
+
+- **İlk yönetici ortam değişkeninden:** `DESTEK_ILK_YONETICI` + `DESTEK_ILK_SIFRE` (en az 12 karakter). Çalışma alanı boşsa ilk açılışta bir kez kurulur, boş başlar (örnek personel ya da kayıt yok). `node server/kur.mjs` yolu da çalışmaya devam eder.
+- **Kurulum bildirimi ve sürüm kontrolü** (Ayarlar → Kurulum ve sürüm): bildirim yalnız yönetici "Gönder" derse gider (kurum adı, sürüm, isteğe bağlı iletişim). Sürüm kontrolü varsayılan kapalı; açılırsa günde en çok bir kez yalnız proje adı ve sürüm numarası sorulur. Adresler boşsa bölüm görünmez.
+- **Microsoft 365 e-postası Docker'da da:** `DESTEK_MAIL_MODE`, `DESTEK_GRAPH_TENANT_ID`, `DESTEK_GRAPH_CLIENT_ID`, `DESTEK_MAIL_SENDER`, `DESTEK_MAIL_DOMAINS`, `DESTEK_GRAPH_SECRET`. Varsayılan kapalı.
+- **Yedek aracı:** `node server/yedek.mjs al | dogrula <dosya> | geri <dosya>`.
+- **Kurulum kiti:** `kurulum/` (compose, `.env.ornek`, Caddy örneği, KURULUM.md, ağsız duman testi). Sürüm paketi iş akışı Docker imajını ghcr.io'ya gönderir, internetsiz imaj arşivi, kurulum kiti zip'i ve SHA256 özetlerini Release'e ekler; Windows paketi de aynı Release'e eklenir.
+- Belgelerde adı geçen ama depoda olmayan `.env.example` eklendi.
+
+## [1.7.2] - 2026-11-23
+
+Yedek ayarı doğrulaması (geçersiz `saklanacak`/`saat` değerinde sunucu açılmaz).
