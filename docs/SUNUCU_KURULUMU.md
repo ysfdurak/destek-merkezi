@@ -70,7 +70,7 @@ Ortak altyapıda konteynerin adı `destek` olur.
 |---|---|
 | Güncelle | `git pull && cd deploy && docker compose -f docker-compose.ortak.yml up -d --build` |
 | Günlük | `docker logs --tail 50 destek` |
-| Sağlık | `curl -s http://127.0.0.1:8080/healthz` (konteyner içinden) veya `docker ps` → `healthy` |
+| Sağlık | `curl -s http://127.0.0.1:8080/healthz` → `{"ok":true}` (konteyner içinden) veya `docker ps` → `healthy` |
 | Demo sayaçları | `docker exec destek node server/demo-istatistik.mjs` |
 | Kurum yedeği dışarı al | `docker cp destek:/data/backups ./destek-yedek` |
 

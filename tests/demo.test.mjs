@@ -38,7 +38,7 @@ async function start(t, demo = {}) {
 
 test('demo sunucusu: her ziyaretçiye ayrı, örnek verili alan açılır', async t => {
   const { call, cookiesOf, dir } = await start(t);
-  assert.equal((await call('/healthz', { host: '127.0.0.1:8080' })).text, 'ok');
+  assert.deepEqual(JSON.parse((await call('/healthz', { host: '127.0.0.1:8080' })).text), { ok: true });
   const startup = (await call('/api/startup')).json();
   assert.deepEqual([startup.demo, startup.hasDemo, startup.setup], [true, false, false]);
   assert.equal((await call('/api/state')).status, 401);

@@ -234,8 +234,9 @@ export function createApplication(config, { send = null, ownAddress = null, fetc
       res.setHeader('Content-Security-Policy',csp);
       if (req.method === 'GET' && req.url === '/healthz') {
         mainStore.db.prepare('SELECT 1').get();
-        res.writeHead(200, { 'Content-Type':'text/plain; charset=utf-8', 'Cache-Control':'no-store' });
-        return res.end('ok');
+        // Bütün projelerde aynı biçim: 200 ve {"ok":true} (izleme yalnız durum koduna ve "ok" kelimesine bakar).
+        res.writeHead(200, { 'Content-Type':'application/json; charset=utf-8', 'Cache-Control':'no-store' });
+        return res.end('{"ok":true}');
       }
       // Demo sunucusunda her istek, çerezdeki anahtarın gösterdiği ziyaretçi alanında çalışır.
       let store = demo ? demo.storeFor(readCookie(req,DEMO_COOKIE)) : mainStore;
