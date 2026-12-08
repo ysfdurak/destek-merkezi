@@ -1,0 +1,52 @@
+# Kullanıcı gibi deneyen ajan (ysfdurak.com/sablonlar/kurum-paketi/yuk/ajan.py) Destek'in demo ekranlarında.
+# Gece yük testi Destek'i k6 ile API üzerinden yükler; ekranları gezen ajan Destek'e girmiyordu (Aralık 2026 taraması).
+# Demo, istek kaynağını https ile denetlediği için önüne yerel HTTPS vekil konur (tools/ajan-vekil.mjs; VPS'te Caddy).
+name: Ajan
+on:
+  schedule:
+    - cron: '47 2 * * 1'   # Pazartesi 05:47 (TR)
+  workflow_dispatch:
+  pull_request:
+    paths: ['app/**', 'server/**', 'tests/yuk/**', '.github/workflows/ajan.yml']
+permissions:
+  contents: read
+jobs:
+  ajan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --no-audit --no-fund && npm run build
+      - name: Ortak ajanı al
+        run: git clone -q --depth 1 https://github.com/ysfdurak/ysfdurak.com.git ../ysfdurak.com
+      - name: Playwright ve axe
+        run: |
+          python3 -m pip install -q playwright && python3 -m playwright install --with-deps chromium >/dev/null
+          npm i --no-save --prefix /tmp/axe axe-core@4 >/dev/null && echo "AXE_JS=/tmp/axe/node_modules/axe-core/axe.min.js" >> "$GITHUB_ENV"
+      - name: Demo + HTTPS vekil
+        run: |
+          mkdir -p /tmp/tls && openssl req -x509 -newkey rsa:2048 -nodes -keyout /tmp/tls/k.pem -out /tmp/tls/c.pem -days 2 -subj /CN=localhost 2>/dev/null
+          DEMO_MODE=true DESTEK_BASE_URL=https://localhost:9117/ PORT=9116 HOST=127.0.0.1 DATA_DIR=/tmp/destek DEMO_PER_IP_HOUR=100000 \
+            nohup node server/main.mjs > /tmp/destek.log 2>&1 &
+          nohup node tools/ajan-vekil.mjs 9117 9116 > /tmp/vekil.log 2>&1 &
+          for i in $(seq 1 30); do curl -skf -o /dev/null https://localhost:9117/ && break; sleep 1; done
+      - name: Ajan
+        run: |
+          set +e
+          python3 ../ysfdurak.com/sablonlar/kurum-paketi/yuk/ajan.py --adres https://localhost:9117/ --senaryo tests/yuk/senaryo.py \
+            --cikti sonuc --sure 900 --etiket "destek · demo" --personalar gezgin,form,telefon,baglanti,kotu_niyet,erisim | tee sonuc.txt
+          kod=${PIPESTATUS[0]}
+          grep -E '^(BULGU|ÖZET)' sonuc.txt >> "$GITHUB_STEP_SUMMARY" || true
+          exit $kod
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ajan
+          path: sonuc/
+          retention-days: 14
