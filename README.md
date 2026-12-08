@@ -38,7 +38,7 @@ Adam-saat ve verimlilik hesabı bilinçli olarak yok. Program yalnızca kayıt v
 
 ## Teknik yapı
 
-- **Sunucu:** Node.js 24, yalnızca yerleşik modüllerle çalışır (`node:sqlite`, `node:http`, `node:crypto`). Çalışırken `node_modules` gerekmez.
+- **Sunucu:** Node.js 26, yalnızca yerleşik modüllerle çalışır (`node:sqlite`, `node:http`, `node:crypto`). Çalışırken `node_modules` gerekmez.
 - **Veri:** SQLite. Günlük tutarlı yedek alınır (`VACUUM INTO`).
 - **Arayüz:** React ve TypeScript, esbuild ile tek dosyaya derlenir. Excel okuma ve yazma tarayıcıda yapılır (SheetJS).
 - **İş kuralları:** Tek bir çekirdekte durur: `lib/domain.mjs` → `applyAction`. Sunucu ve testler aynı kuralları kullanır.
@@ -116,7 +116,7 @@ GitHub Actions her gönderimde testleri çalıştırır, Docker imajını derler
 
 - **Try it:** https://destek.ysfdurak.com/?lang=en — no sign-in; you get your own workspace with a fictional warehouse organisation in English, deleted 3 days after last use. The whole interface, reports and demo data are in English (sidebar button to switch back).
 - **Features:** shift-based fixed durations, bulk and retroactive entry, same-day duplicate block, approval/rejection/withdrawal, mismatches with attendance, a hierarchy defined by the business (up to 6 levels), dashboard, six reports to Excel/PDF, attendance import from Excel, role-based access.
-- **Stack:** Node.js 24 with built-in modules only (`node:sqlite`, `node:http`), SQLite, React + TypeScript bundled with esbuild, optional Microsoft Access client. Business rules live in one core (`lib/domain.mjs`).
+- **Stack:** Node.js 26 with built-in modules only (`node:sqlite`, `node:http`), SQLite, React + TypeScript bundled with esbuild, optional Microsoft Access client. Business rules live in one core (`lib/domain.mjs`).
 - **Ready-made Windows package (no Node.js install):** download `destek-merkezi-<version>-windows-x64.zip` from [Releases](https://github.com/ysfdurak/destek-merkezi/releases/latest), unblock it (right-click › Properties), extract it to a writable folder and double-click **Baslat.cmd** → http://127.0.0.1:8732. It bundles the official portable Node.js (`runtime\node\node.exe`) and the built interface; the Access client and `AgaAc.cmd` work as in the source tree. To upgrade, extract the new zip to a new folder and copy `veri`, `yedek` and `ayarlar.json` across.
 - **Run from source:** `npm ci && npm run build && cp ayarlar.ornek.json ayarlar.json && npm start` → http://127.0.0.1:8732. Server set-up: [KURULUM.md](KURULUM.md) (Windows) and [docs/SUNUCU_KURULUMU.md](docs/SUNUCU_KURULUMU.md) (Docker / VPS).
 - **Tests:** `npm run build && npm test` (52 tests).
