@@ -4,12 +4,12 @@
 
 ## İlk açılış
 
-1. **Hazır paket (önerilen):** GitHub Sürümler sayfasındaki `destek-merkezi-<sürüm>-windows-x64.zip` dosyasını yazılabilir bir klasöre ayıkla (indirdikten sonra sağ tık › Özellikler › Engellemeyi kaldır). Node.js kurmak gerekmez: paketteki `runtime\node\node.exe` kullanılır, arayüz derlenmiş gelir. **Kaynak koddan:** kaynak paketi yazılabilir bir klasöre ayıkla ve Node.js 24 kur.
+1. **Hazır paket (önerilen):** GitHub Sürümler sayfasındaki `destek-merkezi-<sürüm>-windows-x64.zip` dosyasını yazılabilir bir klasöre ayıkla (indirdikten sonra sağ tık › Özellikler › Engellemeyi kaldır). Node.js kurmak gerekmez: paketteki `runtime\node\node.exe` kullanılır, arayüz derlenmiş gelir. **Kaynak koddan:** kaynak paketi yazılabilir bir klasöre ayıkla ve Node.js 26 kur.
 2. Windows’ta **Baslat.cmd** dosyasını aç. Hazır pakette sunucu doğrudan açılır. Kaynak koddan ilk açılışta **npm ci** ve **npm run build** kendiliğinden çalışır (internet gerekir, bir kez yapılır). PowerShell'den açıyorsan `.\Baslat.cmd` yaz. Komut satırından başlatmak için **ayarlar.ornek.json** dosyasını **ayarlar.json** olarak kopyala ve **npm start** çalıştır. Tarayıcı otomatik açılmazsa **http://127.0.0.1:8732** adresine git.
 3. Yönetici hesabı için ad, e-posta adresi ve en az 12 karakterli parola belirle. Örnek verilerle denemeyi veya boş çalışma alanı oluşturmayı seç.
 4. Örnek alanda üstteki kullanıcı seçimiyle onay ve ret akışını dene. Boş alanda **Tanımlar ve kullanıcılar** ekranından lokasyon, en az iki bölüm, personel ve bölüm yetkilisi hesaplarını oluştur.
 
-Sunucu Node.js 24 ile çalışır (hazır pakette Node.js içindedir). Çalışanlar kurum içi adrese tarayıcıdan bağlanır. Arayüz tarayıcıda açılır ve veritabanı **veri/destek.sqlite** dosyasında oluşur. Arka plan kuralları sunucu penceresi açıkken dakikada bir çalışır. Tarayıcıyı kapatabilirsin. Sunucuyu durdurmak için konsolda Ctrl+C kullan. Yedek almak için sunucuyu durdurup **veri** klasörünü kopyala.
+Sunucu Node.js 26 ile çalışır (hazır pakette Node.js içindedir). Çalışanlar kurum içi adrese tarayıcıdan bağlanır. Arayüz tarayıcıda açılır ve veritabanı **veri/destek.sqlite** dosyasında oluşur. Arka plan kuralları sunucu penceresi açıkken dakikada bir çalışır. Tarayıcıyı kapatabilirsin. Sunucuyu durdurmak için konsolda Ctrl+C kullan. Yedek almak için sunucuyu durdurup **veri** klasörünü kopyala.
 
 Örnek ve gerçek kullanım için ayrı klasör veya **ayarlar.json** içinde ayrı **database** yolu kullan. Yerel alan ilk kurulumdaki seçimine göre başlar. Çevrimiçi sürümdeki kayıtlar pakete dahil değildir.
 
@@ -127,7 +127,7 @@ Gönderim için sunucudan **login.microsoftonline.com** ve **graph.microsoft.com
 
 ## Kaynak kod
 
-**app** ve **lib** arayüzü ve iş kurallarını, **server** yerel sunucuyu ve posta kuyruğunu içerir. Önceden derlenmiş dosyalar **public** klasöründedir. Geliştirmek için Node.js 24 ile **npm ci**, **npm run build** ve **npm test** komutlarını çalıştırabilirsin.
+**app** ve **lib** arayüzü ve iş kurallarını, **server** yerel sunucuyu ve posta kuyruğunu içerir. Önceden derlenmiş dosyalar **public** klasöründedir. Geliştirmek için Node.js 26 ile **npm ci**, **npm run build** ve **npm test** komutlarını çalıştırabilirsin.
 
 ## Hazır paket nasıl üretilir
 

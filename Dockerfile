@@ -4,7 +4,7 @@
 # Ayrıntı: docs/SUNUCU_KURULUMU.md
 
 # 1. aşama: tarayıcı arayüzünü derle
-FROM node:24-bookworm-slim AS build
+FROM node:26-bookworm-slim AS build
 WORKDIR /app
 # vendor/: SheetJS 0.20.3 (npm'deki xlsx 0.18.5 artık güncellenmiyor, bkz. vendor/README.md)
 COPY package.json package-lock.json ./
@@ -17,7 +17,7 @@ COPY ceviri ./ceviri
 RUN npm run build
 
 # 2. aşama: yalnızca sunucu. Sunucu Node'un yerleşik modülleriyle çalışır; node_modules gerekmez.
-FROM node:24-bookworm-slim
+FROM node:26-bookworm-slim
 ENV NODE_ENV=production DATA_DIR=/data PORT=8080
 WORKDIR /app
 COPY package.json ./

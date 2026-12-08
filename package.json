@@ -17,7 +17,7 @@
     "start": "node server/main.mjs --open"
   },
   "engines": {
-    "node": ">=24 <25"
+    "node": ">=26 <27"
   },
   "devDependencies": {
     "acorn": "^8.19.0",

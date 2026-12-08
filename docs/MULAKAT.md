@@ -15,7 +15,7 @@ Karşı bölüm onayı, aynı kişiye aynı tarihte ikinci kayıt engeli ve puan
 Bilinçli bir karar: program kayıt ve kişi sayısıyla çalışır. Verimlilik hesabı bireysel performans ölçümüne kayar ve çalışana gözetim gibi gelir.
 
 **5. Teknik yapı?**
-Node.js 24, yalnız yerleşik modüller (node:sqlite, node:http, node:crypto); arayüz React. İş kuralları tek çekirdekte (lib/domain.mjs › applyAction), sunucu ve testler aynı kuralı kullanır. İsteğe bağlı Access istemcisi var.
+Node.js 26, yalnız yerleşik modüller (node:sqlite, node:http, node:crypto); arayüz React. İş kuralları tek çekirdekte (lib/domain.mjs › applyAction), sunucu ve testler aynı kuralı kullanır. İsteğe bağlı Access istemcisi var.
 
 **6. Nasıl kurulur?**
 Küçük işletmede bir Windows bilgisayarda Baslat.cmd ile; kurumda bir sunucuda Docker ile. Kurulum profili (küçük, orta, kurumsal) yedek sayısını ve ağ kurallarını belirler.
