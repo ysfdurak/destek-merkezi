@@ -226,3 +226,8 @@ table.sortable th.sorted{color:#1e7661}
 
 /* Telefonda büyük yazıyla üst çubuk taşmasın (Aralık 2026 ajan, telefon personası: 360 px + %125 yazıda 14 px) */
 @media (max-width:420px){.topbar{padding:0 12px}.top-actions{gap:4px}.demo-pill{display:none}.breadcrumb{min-width:0;overflow:hidden}}
+
+/* hidden özniteliği display veren sınıflarca ezilmesin (hata defteri: "hidden ezme") */
+[hidden] {
+  display: none !important;
+}
