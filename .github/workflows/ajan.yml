@@ -25,8 +25,10 @@ jobs:
       - run: npm ci --no-audit --no-fund && npm run build
       - name: Ortak ajanı al
         run: git clone -q --depth 1 https://github.com/ysfdurak/ysfdurak.com.git ../ysfdurak.com
-      - name: Playwright
-        run: python3 -m pip install -q playwright && python3 -m playwright install --with-deps chromium >/dev/null
+      - name: Playwright ve axe
+        run: |
+          python3 -m pip install -q playwright && python3 -m playwright install --with-deps chromium >/dev/null
+          npm i --no-save --prefix /tmp/axe axe-core@4 >/dev/null && echo "AXE_JS=/tmp/axe/node_modules/axe-core/axe.min.js" >> "$GITHUB_ENV"
       - name: Demo + HTTPS vekil
         run: |
           mkdir -p /tmp/tls && openssl req -x509 -newkey rsa:2048 -nodes -keyout /tmp/tls/k.pem -out /tmp/tls/c.pem -days 2 -subj /CN=localhost 2>/dev/null
@@ -38,7 +40,7 @@ jobs:
         run: |
           set +e
           python3 ../ysfdurak.com/sablonlar/kurum-paketi/yuk/ajan.py --adres https://localhost:9117/ --senaryo tests/yuk/senaryo.py \
-            --cikti sonuc --sure 900 --etiket "destek · demo" | tee sonuc.txt
+            --cikti sonuc --sure 900 --etiket "destek · demo" --personalar gezgin,form,telefon,baglanti,kotu_niyet,erisim | tee sonuc.txt
           kod=${PIPESTATUS[0]}
           grep -E '^(BULGU|ÖZET)' sonuc.txt >> "$GITHUB_STEP_SUMMARY" || true
           exit $kod
