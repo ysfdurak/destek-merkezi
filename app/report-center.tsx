@@ -63,9 +63,9 @@ export default function ReportCenter({ s, u, idx, download }: any) {
     <section className="panel">
       <div className="panel-head"><div><h2>Önizleme</h2><p>Seçili rapor, yukarıdaki filtrelerle</p></div>
         <div className="detail-buttons">
-          <button className="button" disabled={!report} onClick={() => download('rapor-' + kind + '-' + stamp + '.xlsx', toSheets([report]))}><Download size={15} />Excel</button>
+          <button className="button" disabled={!report} onClick={() => download('rapor-' + kind + '-' + stamp + '.xlsx', toSheets([report]))}><Download size={15} />Excel'e aktar</button>
           <button className="button" disabled={!report} onClick={() => print([report])}><Printer size={15} />Yazdır / PDF</button>
-          <button className="button primary" disabled={!valid} onClick={() => download('destek-raporlari-' + stamp + '.xlsx', toSheets(buildAll(s, filters, idx)))}><Files size={15} />Tümü tek Excel</button>
+          <button className="button primary" disabled={!valid} onClick={() => download('destek-raporlari-' + stamp + '.xlsx', toSheets(buildAll(s, filters, idx)))}><Files size={15} />Tümünü Excel'e aktar</button>
           <button className="button" disabled={!valid} onClick={() => print(buildAll(s, filters, idx))}><Printer size={15} />Tümünü yazdır</button>
         </div></div>
       <div className="panel-pad">{report ? <ReportView report={report} /> : <div className="empty"><strong>Geçerli bir tarih aralığı ve bölüm seçin.</strong></div>}</div>
