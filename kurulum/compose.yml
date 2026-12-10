@@ -14,6 +14,9 @@ services:
     env_file: .env
     environment:
       DEMO_MODE: "false"
+      # Node yığın tavanı kap sınırının ~%65'i: geri kalanı SQLite, tamponlar ve kodun kendisi kullanır.
+      # Tavan yazılmazsa Node sınırı sunucu belleğine göre seçer, belleği geç toplar ve kap sınıra vurur (10 Aralık 2026).
+      NODE_OPTIONS: --max-old-space-size=332
     ports:
       - "127.0.0.1:${DESTEK_PORT:-8080}:8080"
     volumes:
