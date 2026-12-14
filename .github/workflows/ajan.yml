@@ -29,6 +29,10 @@ jobs:
         run: |
           python3 -m pip install -q playwright && python3 -m playwright install --with-deps chromium >/dev/null
           npm i --no-save --prefix /tmp/axe axe-core@4 >/dev/null && echo "AXE_JS=/tmp/axe/node_modules/axe-core/axe.min.js" >> "$GITHUB_ENV"
+      # Senaryo gece yük testi düzeninde (kap https://destek.yuk.test/, ajan http://127.0.0.1) her rolde bütün adımları
+      # tamamlıyor mu; oturumu olmayan ziyaretçinin açılışında konsol hatası / 4xx var mı (Aralık 2026)
+      - name: Senaryo ve ziyaretçi açılışı testi
+        run: python3 -m unittest tests/yuk/test_senaryo.py
       - name: Demo + HTTPS vekil
         run: |
           mkdir -p /tmp/tls && openssl req -x509 -newkey rsa:2048 -nodes -keyout /tmp/tls/k.pem -out /tmp/tls/c.pem -days 2 -subj /CN=localhost 2>/dev/null

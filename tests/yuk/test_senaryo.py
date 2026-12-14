@@ -1,0 +1,119 @@
+"""Ajan senaryosu ve ziyaretçi açılışı: gerçek tarayıcıyla, gece yük testindeki kap ayarıyla.
+
+    npm run build && python3 -m unittest tests/yuk/test_senaryo.py      # Playwright Chromium ister
+
+Neden: ortak gece yük testi (ysfdurak.com ortak/calistir.sh) kabı DESTEK_BASE_URL=https://destek.yuk.test/ ile açar,
+ajan ise http://127.0.0.1:<port>/ ile gelir. Uygulama Host'u 421 ile reddettiği için senaryo "Örnek verilerle dene"
+düğmesini hiç bulamadı, ajan üç gece 0 adım tamamladı (9-13 Aralık 2026). Ayrıca oturumu olmayan ziyaretçi açılışta
+korumalı /api/state'i isteyip konsolda 401 görüyordu (görsel fark testi, 5 gün). İkisini de bu test yakalar.
+"""
+import importlib.util
+import os
+import shutil
+import socket
+import subprocess
+import tempfile
+import time
+import unittest
+import urllib.request
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+KOK = Path(__file__).resolve().parents[2]
+spec = importlib.util.spec_from_file_location("senaryo", KOK / "tests/yuk/senaryo.py")
+senaryo = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(senaryo)
+
+
+def bos_port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+class SenaryoTesti(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        if not (KOK / "public/app.js").exists():
+            raise unittest.SkipTest("public/app.js yok: önce npm run build")
+        cls.veri = tempfile.mkdtemp(prefix="destek-senaryo-")
+        port = bos_port()
+        cls.adres = f"http://127.0.0.1:{port}/"
+        # projeler.json "destek" kaydıyla aynı ortam (DEMO_OLCUM kapalı: dış ölçüm adresi testin konusu değil)
+        env = {**os.environ, "DATA_DIR": cls.veri, "HOST": "127.0.0.1", "PORT": str(port), "DEMO_MODE": "true",
+               "DESTEK_BASE_URL": "https://destek.yuk.test/", "DEMO_MAX": "200", "DEMO_PER_IP_HOUR": "1000000", "DEMO_OLCUM": "false"}
+        cls.sunucu = subprocess.Popen(["node", "--disable-warning=ExperimentalWarning", "server/main.mjs"], cwd=KOK, env=env,
+                                      stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        for _ in range(60):
+            try:
+                urllib.request.urlopen(cls.adres + "healthz", timeout=2)
+                break
+            except OSError:
+                time.sleep(0.5)
+        else:
+            cls.sunucu.kill()
+            raise RuntimeError("sunucu açılmadı: " + cls.sunucu.stderr.read().decode(errors="replace")[-500:])
+        cls.pw = sync_playwright().start()
+        cls.tarayici = cls.pw.chromium.launch(**({"executable_path": os.environ["CHROME_PATH"]} if os.environ.get("CHROME_PATH") else {}))
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tarayici.close()
+        cls.pw.stop()
+        cls.sunucu.kill()
+        cls.sunucu.wait()
+        cls.sunucu.stderr.close()
+        shutil.rmtree(cls.veri, ignore_errors=True)
+
+    def test_yuk_testi_duzeninde_vekil_gerekir(self):
+        # Kap Host'u reddediyor: senaryo bunu görüp vekil kurmalı (yoksa ajan hiçbir ekranı açamaz)
+        self.assertTrue(senaryo.vekil_gerekli(self.adres))
+
+    def test_ziyaretci_acilisinda_konsol_temiz(self):
+        bag = self.tarayici.new_context(viewport={"width": 1280, "height": 800})
+        sayfa = bag.new_page()
+        konsol, hatali = [], []
+        sayfa.on("console", lambda m: m.type == "error" and konsol.append(m.text))
+        sayfa.on("response", lambda r: r.status >= 400 and hatali.append(f"{r.status} {r.request.method} {r.url}"))
+        senaryo.vekil_kur(bag, self.adres)
+        sayfa.goto(self.adres)
+        sayfa.locator("main button:visible").filter(has_text="Örnek verilerle dene").wait_for()
+        sayfa.wait_for_load_state("networkidle")
+        self.assertEqual((konsol, hatali), ([], []), "oturumu olmayan ziyaretçinin açılışı hata üretmemeli")
+        # Demoya gir, çık: demo kartı yine hatasız gelmeli
+        sayfa.locator("main button:visible").filter(has_text="Örnek verilerle dene").click()
+        sayfa.wait_for_selector("text=Genel bakış")
+        sayfa.get_by_role("button", name="Demodan çık").click()
+        sayfa.locator("main button:visible").filter(has_text="Kaldığın yerden devam et").wait_for()
+        sayfa.wait_for_load_state("networkidle")
+        self.assertEqual((konsol, hatali), ([], []), "çıkıştan sonraki açılış ekranı hata üretmemeli")
+        bag.close()
+
+    def test_senaryo_her_rolde_butun_adimlari_tamamlar(self):
+        takilan = []
+        for rol in senaryo.ROLLER:
+            for genislik in (1280, 360):  # ajanın gezgin/form ve telefon personaları
+                bag = self.tarayici.new_context(viewport={"width": genislik, "height": 800})
+                bag.set_default_timeout(15000)
+                sayfa = bag.new_page()
+                try:
+                    senaryo.basla(sayfa, self.adres, rol)
+                except Exception as e:
+                    takilan.append(f"{rol}/{genislik}/basla: {str(e).splitlines()[0]}")
+                    bag.close()
+                    continue
+                # Ajanın form personası adımları ikinci kez gezer: son adımın açık bıraktığı pencere ilk adımı örtmemeli
+                adimlar = senaryo.ADIMLAR[rol]
+                for ad, fn in adimlar + adimlar[:1]:
+                    try:
+                        fn(sayfa)
+                    except Exception as e:
+                        takilan.append(f"{rol}/{genislik}/{ad}: {str(e).splitlines()[0]}")
+                        sayfa.reload()
+                bag.close()
+        self.assertEqual(takilan, [], "adım tamamlanamadı")
+
+
+if __name__ == "__main__":
+    unittest.main()

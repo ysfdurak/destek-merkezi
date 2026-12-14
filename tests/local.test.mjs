@@ -41,11 +41,12 @@ test('local application serves assets, sets up accounts and enforces approval ro
   assert.match(await (await request('/')).text(),/Destek Merkezi/);
   assert.equal((await request('/app.js')).status,200);
   assert.equal((await request('/api/state',undefined,undefined,{'oai-authenticated-user-id':'owner'})).status,401);
-  assert.equal((await (await request('/api/startup')).json()).setup,true);
+  assert.deepEqual((({setup,oturum})=>[setup,oturum])(await (await request('/api/startup')).json()),[true,false]);
   const credentials={name:'Test Yönetici',email:'admin@example.com',password:'Test-Parola-123456',demo:true};
   const setup=await request('/api/setup',credentials);
   assert.equal(setup.status,201);
   const admin=setup.headers.get('set-cookie').split(';')[0];
+  assert.equal((await (await request('/api/startup',undefined,admin)).json()).oturum,true);
   assert.equal((await request('/api/setup',credentials)).status,409);
   const state=async(session=admin,extra={})=>(await (await request('/api/state',undefined,session,extra)).json());
   let view=await state();
