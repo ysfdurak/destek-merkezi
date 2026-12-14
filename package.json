@@ -1,7 +1,7 @@
 {
   "dependencies": {
     "esbuild": "^0.28.2",
-    "lucide-react": "^1.87.0",
+    "lucide-react": "^1.90.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "xlsx": "file:vendor/xlsx-0.20.3.tgz"
@@ -20,7 +20,7 @@
     "node": ">=26 <27"
   },
   "devDependencies": {
-    "acorn": "^8.19.0",
+    "acorn": "^8.19.2",
     "acorn-jsx": "^5.3.2",
     "acorn-walk": "^8.3.5"
   }
