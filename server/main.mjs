@@ -166,6 +166,10 @@ export function createApplication(config, { send = null, ownAddress = null, fetc
   // eklenmez, CSP dış adrese izin vermez. DEMO_OLCUM=false ile demoda da kapatılabilir.
   const olcum = Boolean(demo) && config.demo?.olcum !== false;
   const OLCUM = 'https://olcum.ysfdurak.com';
+  // Kurum kurulumunda (ölçüm yokken) ağ isteği göndermeyen "Geri bildirim ver" düğmesi (ysfdurak.com/sablonlar/geri-bildirim).
+  // DESTEK_GERI_BILDIRIM_ADRES kurumun adresine yönlendirir (GitHub ve geliştirici adresi gizlenir); DESTEK_GERI_BILDIRIM=kapali kapatır.
+  const geriBildirim = !olcum && config.geriBildirim?.kapali !== true;
+  const gbAdres = String(config.geriBildirim?.adres ?? '').trim().replace(/[^A-Za-z0-9.@_+-]/g, '');
   const csp = `default-src 'self'; script-src 'self'${olcum ? ' '+OLCUM : ''}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'${olcum ? ' '+OLCUM : ''}; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`;
   const assets = new Map([
     ['/', ['index.html','text/html; charset=utf-8']],
@@ -173,6 +177,7 @@ export function createApplication(config, { send = null, ownAddress = null, fetc
     ['/app.css', ['app.css','text/css; charset=utf-8']],
     ['/favicon.svg', ['favicon.svg','image/svg+xml']],
     ...(olcum ? [['/olcum.js', ['olcum.js','text/javascript; charset=utf-8']]] : []),
+    ...(geriBildirim ? [['/geri-bildirim.js', ['geri-bildirim.js','text/javascript; charset=utf-8']]] : []),
     // Yazı tipleri sunucudan (dış adrese istek yok): DM Sans ve Manrope, SIL OFL 1.1
     ['/fonts/dm-sans-latin-wght-normal.woff2', ['fonts/dm-sans-latin-wght-normal.woff2','font/woff2']],
     ['/fonts/dm-sans-latin-ext-wght-normal.woff2', ['fonts/dm-sans-latin-ext-wght-normal.woff2','font/woff2']],
@@ -268,6 +273,7 @@ export function createApplication(config, { send = null, ownAddress = null, fetc
         // Herkese açık demoda (DEMO_MODE) giriş sayfasına arama ve paylaşım etiketleri eklenir. Kurum kurulumunda eklenmez.
         if (demo && file === 'index.html') body = body.toString('utf8').replace('<title>Destek Merkezi</title>', seoHead(baseUrl));
         if (olcum && file === 'index.html') body = body.toString('utf8').replace('<script type="module" src="/app.js"></script>', '<script src="/olcum.js"></script>\n<script type="module" src="/app.js"></script>');
+        if (geriBildirim && file === 'index.html') body = body.toString('utf8').replace('<script type="module" src="/app.js"></script>', `<meta name="geri-bildirim" data-proje="Destek Merkezi" data-depo="ysfdurak/destek-merkezi"${gbAdres ? ` data-adres="${gbAdres}"` : ''}>\n<script src="/geri-bildirim.js" defer></script>\n<script type="module" src="/app.js"></script>`);
         res.writeHead(200, { 'Content-Type':type, 'Cache-Control':'no-cache' });
         res.end(body);
         return;
@@ -462,6 +468,7 @@ export function configFromEnv(env) {
     ilkYonetici: env.DESTEK_ILK_YONETICI ? { eposta: env.DESTEK_ILK_YONETICI, sifre: env.DESTEK_ILK_SIFRE, ad: env.DESTEK_ILK_AD } : undefined,
     haberlesme: { bildirimUrl: env.DESTEK_BILDIRIM_URL ?? '', surumUrl: env.DESTEK_SURUM_URL ?? '' },
     dil: env.DESTEK_LANG === 'en' ? 'en' : 'tr',
+    geriBildirim: { adres: env.DESTEK_GERI_BILDIRIM_ADRES ?? '', kapali: env.DESTEK_GERI_BILDIRIM === 'kapali' },
     demo: { acik: flag('DEMO_MODE'), klasor: resolve(data,'demo'), saat: Number(env.DEMO_TTL_HOURS ?? 72), enFazla: Number(env.DEMO_MAX ?? 200), saatlikIpSiniri: Number(env.DEMO_PER_IP_HOUR ?? 10), olcum: env.DEMO_OLCUM !== 'false' },
     // Microsoft 365 (Graph) e-postası: DESTEK_MAIL_MODE=test|live ve aşağıdaki değişkenler (kurulum/KURULUM.md).
     // Gizli anahtar DESTEK_GRAPH_SECRET'tan okunur (server/mail.mjs). Varsayılan kapalı: taslak hazırlanır, gönderilmez.
