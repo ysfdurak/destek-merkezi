@@ -41,6 +41,9 @@ test('demo sunucusu: her ziyaretçiye ayrı, örnek verili alan açılır', asyn
   assert.deepEqual(JSON.parse((await call('/healthz', { host: '127.0.0.1:8080' })).text), { ok: true });
   const startup = (await call('/api/startup')).json();
   assert.deepEqual([startup.demo, startup.hasDemo, startup.setup], [true, false, false]);
+  // Oturumu olmayan ziyaretçi: açılış ucu 200 ve oturum:false der (arayüz /api/state'i hiç istemez, konsolda 401 yok);
+  // korumalı uç yetkisiz isteğe 401 vermeye devam eder (görsel fark testi, Aralık 2026).
+  assert.equal(startup.oturum, false);
   assert.equal((await call('/api/state')).status, 401);
 
   const a = await call('/api/demo', { body: {} });
@@ -49,6 +52,7 @@ test('demo sunucusu: her ziyaretçiye ayrı, örnek verili alan açılır', asyn
   assert.equal(setCookies.length, 2);
   assert.ok(setCookies.every(c => /HttpOnly/.test(c) && /Secure/.test(c) && /SameSite=Strict/.test(c)), 'çerezler Secure olmalı');
   const ca = cookiesOf(a);
+  assert.equal((await call('/api/startup', { cookie: ca })).json().oturum, true);
   const sa = (await call('/api/state', { cookie: ca })).json();
   assert.equal(sa.state.isDemo, true);
   assert.equal(sa.canTest, true);
@@ -70,10 +74,12 @@ test('demo sunucusu: her ziyaretçiye ayrı, örnek verili alan açılır', asyn
   const sessionB = cb.split('; ').find(c => c.startsWith('destek_session'));
   const demoA = ca.split('; ').find(c => c.startsWith('destek_demo'));
   assert.equal((await call('/api/state', { cookie: demoA + '; ' + sessionB })).status, 401);
+  assert.equal((await call('/api/startup', { cookie: demoA + '; ' + sessionB })).json().oturum, false, 'başka alanın oturumu sayılmaz');
 
   // Çıkış sonrası aynı alana dönülür; "yeni" ile alan sıfırlanır.
   await call('/api/logout', { cookie: ca, body: {} });
   assert.equal((await call('/api/state', { cookie: ca })).status, 401);
+  assert.deepEqual((({ hasDemo, oturum }) => [hasDemo, oturum])((await call('/api/startup', { cookie: ca })).json()), [true, false], 'çıkıştan sonra oturum yok');
   assert.equal((await call('/api/startup', { cookie: demoA })).json().hasDemo, true);
   const resumed = await call('/api/demo', { cookie: demoA, body: {} });
   assert.equal(resumed.status, 200);

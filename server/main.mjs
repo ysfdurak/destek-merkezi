@@ -203,11 +203,14 @@ export function createApplication(config, { send = null, ownAddress = null, fetc
     store.db.prepare('INSERT INTO sessions VALUES (?,?,?)').run(sha256(token),id,Date.now()+sessionTtl);
     setCookie(res,token,sessionTtl/1000);
   }
-  function context(req,data,store) {
-    if (!data) throw new RequestError(401,'AUTH');
-    const token = cookie(req);
+  // Çerezdeki oturumun aktif kullanıcısı; oturum yoksa ya da geçersizse undefined.
+  function sessionUser(req,data,store) {
+    const token = data && cookie(req);
     const session = token && store.db.prepare('SELECT user_id FROM sessions WHERE token=? AND expires>?').get(sha256(token),Date.now());
-    const real = data?.state.users.find(user => user.id === session?.user_id && user.active);
+    return session ? data.state.users.find(user => user.id === session.user_id && user.active) : undefined;
+  }
+  function context(req,data,store) {
+    const real = sessionUser(req,data,store);
     if (!real) throw new RequestError(401,'AUTH');
     const canTest = data.state.isDemo && real.id === data.meta.owner;
     const testId = req.headers['x-demo-user'];
@@ -272,9 +275,13 @@ export function createApplication(config, { send = null, ownAddress = null, fetc
       if (req.method === 'POST' && req.headers.origin !== baseUrl.origin) throw new RequestError(403,'Geçersiz istek kaynağı.');
       if (path.startsWith('/api/') && path !== '/api/startup' && plainRemote(req)) throw new RequestError(403,HTTPS_REQUIRED);
       if (req.method === 'GET' && path === '/api/startup') {
-        if (plainRemote(req)) return json(res,200,{setup:false, local:false, httpsRequired:true});
-        if (demo) return json(res,200,{setup:false, local:false, demo:true, hasDemo:Boolean(store), ttlHours:demo.ttlHours});
-        return json(res,200,{setup:!store.read(), local:!proxy && ['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress)});
+        // oturum: arayüz açılışta korumalı /api/state'i yalnız geçerli oturum varken ister. Oturumu olmayan ziyaretçi
+        // için bu beklenen durumdur, hata değil: 200 ile söylenir (konsolda 401 görünmez). /api/state yetkisiz isteğe
+        // 401 vermeye devam eder.
+        if (plainRemote(req)) return json(res,200,{setup:false, local:false, httpsRequired:true, oturum:false});
+        const oturum = Boolean(store && sessionUser(req,store.read(),store));
+        if (demo) return json(res,200,{setup:false, local:false, demo:true, hasDemo:Boolean(store), ttlHours:demo.ttlHours, oturum});
+        return json(res,200,{setup:!store.read(), local:!proxy && ['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress), oturum});
       }
       if (req.method === 'POST' && path === '/api/demo') {
         if (!demo) throw new RequestError(404,'Sayfa bulunamadı.');

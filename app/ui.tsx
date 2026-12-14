@@ -31,10 +31,12 @@ export default function App(){
  const [search,setSearch]=useState(''),[status,setStatus]=useState('all'),[deptFilter,setDeptFilter]=useState('all'),[locFilter,setLocFilter]=useState('all'),[from,setFrom]=useState(''),[to,setTo]=useState('');
  const [modal,setModal]=useState<any>(null),[form,setForm]=useState<any>({}),[formError,setFormError]=useState(''),[tab,setTab]=useState('people'),[mmTab,setMmTab]=useState('open'),[bulk,setBulk]=useState(false),[shiftFilter,setShiftFilter]=useState('all'),[imp,setImp]=useState<any>(null),[importError,setImportError]=useState('');
  async function load(user=testUser){setError('');try{const r=await fetch('/api/state',{headers:user?{'x-demo-user':user}:{}});const v:any=await r.json();if(!r.ok){if(r.status===401)setData(null);throw new Error(v.error)}setData((previous:any)=>previous?.revision===v.revision&&previous.actor.id===v.actor.id?previous:v);}catch(e:any){setError(e.message)}}
- useEffect(()=>{load()},[]);
+ // Açılışta önce /api/startup: oturum yoksa korumalı /api/state hiç istenmez (ziyaretçinin konsolunda 401 olmasın).
+ const [startup,setStartup]=useState<any>(null);
+ useEffect(()=>{fetch('/api/startup').then(r=>r.ok?r.json():Promise.reject()).then((v:any)=>{if(v.oturum===false){setStartup(v);setError('AUTH')}else load()}).catch(()=>load())},[]);
  // Herkese açık demoda ölçüm servisine ekran adı (yalnız sayfa kimliği; kayıt içeriği değil). public/olcum.js yoksa bir şey yapmaz.
  useEffect(()=>{(window as any).olcumKuyruk?.push?.(['ekran',page])},[page]);
- useEffect(()=>{const timer=setInterval(()=>{if(document.visibilityState==='visible'&&!modal&&!busy)load()},60000);return()=>clearInterval(timer)},[testUser,modal,busy]);
+ useEffect(()=>{if(!data)return;const timer=setInterval(()=>{if(document.visibilityState==='visible'&&!modal&&!busy)load()},60000);return()=>clearInterval(timer)},[testUser,modal,busy,!data]);
  useEffect(()=>{if(!modal)return;const handler=(e:KeyboardEvent)=>{if(e.key==='Escape'&&!busy)setModal(null);if(e.key==='Tab'){const els=Array.from(document.querySelectorAll<HTMLElement>('[role=dialog] button:not(:disabled),[role=dialog] input:not([hidden]),[role=dialog] select,[role=dialog] textarea,[role=dialog] a'));if(els.length){const first=els[0],last=els[els.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}}};document.addEventListener('keydown',handler);const first=document.querySelector<HTMLElement>('[role=dialog] button');first?.focus();return()=>document.removeEventListener('keydown',handler)},[modal,busy]);
  useEffect(()=>{if(!toast)return;const t=setTimeout(()=>setToast(''),4500);return()=>clearTimeout(t)},[toast]);
  // Başka biri arada kayıt değiştirdiyse (409) güncel sürümü alıp işlemi bir kez daha gönderir; kurallar sunucuda yeniden denetlenir.
@@ -45,7 +47,7 @@ export default function App(){
   try{
    const response=await fetch('/api/logout',{method:'POST'});
    if(!response.ok)throw Error('Çıkış yapılamadı.');
-   setTestUser('');setData(null);setError('AUTH');setModal(null);
+   setTestUser('');setStartup(null);setData(null);setError('AUTH');setModal(null);
   }catch(error:any){setToast(error.message);}
  }
  async function testMail(){
@@ -60,7 +62,7 @@ export default function App(){
  }
  function go(p:string){setPage(p);setMobile(false);setSearch('');setStatus('all')}
  function open(type:string,value:any={}){setModal({type,value});setForm(value);setFormError('')}
- if(!data&&error==='AUTH')return <LocalAccess onReady={()=>load('')}/>;
+ if(!data&&error==='AUTH')return <LocalAccess initial={startup} onReady={()=>{setStartup(null);load('')}}/>;
  if(!data)return <div className="loading"><div className="brand-mark"><ArrowLeftRight size={26}/></div><h1>Destek Merkezi</h1><p>{error==='AUTH'?'Devam etmek için giriş yap.':error||'Çalışma alanın hazırlanıyor…'}</p>{error?<button className="button" onClick={()=>load()}>Tekrar dene</button>:<span className="loader"/>}</div>;
  const s=data.state,u=data.actor,admin=u.role==='admin',reader=u.role==='auditor',idx=attendanceIndex(s);
  // Hiyerarşi düzey adları: en alt düzeyin adı (ör. Bölüm, Takım) ekranlarda kullanılır.

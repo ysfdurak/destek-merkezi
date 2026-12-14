@@ -2,12 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { ArrowLeftRight, LockKeyhole, PlayCircle, RotateCcw } from 'lucide-react';
 import LangSwitch from './lang-switch';
 
-export default function LocalAccess({ onReady }: { onReady: () => void }) {
-  const [startup,setStartup] = useState<{setup:boolean;local:boolean;httpsRequired?:boolean;demo?:boolean;hasDemo?:boolean;ttlHours?:number}|null>(null);
+export default function LocalAccess({ onReady, initial = null }: { onReady: () => void; initial?: any }) {
+  // initial: uygulamanın açılışta aldığı /api/startup yanıtı (aynı isteği iki kez atmamak için)
+  const [startup,setStartup] = useState<{setup:boolean;local:boolean;httpsRequired?:boolean;demo?:boolean;hasDemo?:boolean;ttlHours?:number}|null>(initial);
   const [error,setError] = useState('');
   const [busy,setBusy] = useState(false);
   const [demo,setDemo] = useState(true);
   useEffect(() => {
+    if (initial) return;
     fetch('/api/startup').then(async response => {
       if (!response.ok) throw new Error('Sunucuya bağlanılamadı.');
       setStartup(await response.json());
