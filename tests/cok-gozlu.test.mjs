@@ -380,3 +380,27 @@ test('M31 başlık satırı bulunur, seçilebilir; kütüphane yer tutucu adlar�
   assert.match(ui, /aria-label="Başlık satırı"/);
   assert.doesNotMatch(ui, /sheet_to_json\(wb\.Sheets\[wb\.SheetNames\[0\]\],\{raw:true/);
 });
+
+// M16: geri çekilen kaydın ayrıntısında eski onay ("Karar: Emre · Sevkiyat") ve "Son karar zamanı" geçerliymiş gibi
+// "Geri çekildi" ile yan yana duruyordu.
+test('M16 geri çekilen kaydın karar geçmişi: eski karar önceki karar, son karar zamanı yalnız bekleyende', async () => {
+  const { decisionTrail } = await import('../lib/domain.mjs');
+  const s = seed('owner', 'owner@example.com', now);
+  const admin = s.users[0];
+  const kinds = r => decisionTrail(s, r).map(x => x.kind);
+  const r2 = s.supports.find(r => r.id === 'r2');
+  assert.deepEqual(kinds(r2), ['submitted', 'deadline']);
+  const r0 = s.supports.find(r => r.id === 'r0');
+  assert.deepEqual(kinds(r0), ['submitted', 'decision']);
+  assert.equal(decisionTrail(s, r0)[1].current, true);
+  applyAction(s, admin, 'cancel', { id: 'r0', kind: 'withdraw', reason: 'test geri' }, now);
+  const trail = decisionTrail(s, s.supports.find(r => r.id === 'r0'));
+  assert.deepEqual(trail.map(x => x.kind), ['submitted', 'decision', 'cancelled'], 'son karar zamanı geri çekilen kayıtta gösterilmez');
+  assert.deepEqual([trail[1].status, trail[1].current, trail[1].by], ['approved', false, 'Emre · Sevkiyat']);
+  assert.deepEqual([trail[2].by, trail[2].reason], ['Demo Yönetici', 'test geri']);
+  // Arayüz ayrıntıyı bu geçmişten çizer; "Son karar zamanı" artık koşulsuz yazılmaz.
+  const { readFileSync } = await import('node:fs');
+  const ui = readFileSync(new URL('../app/ui.tsx', import.meta.url), 'utf8');
+  assert.match(ui, /decisionTrail\(s,form\)\.map/);
+  assert.doesNotMatch(ui, /<p>Son karar zamanı: <strong>\{dt\(due\(s,form\)/);
+});

@@ -1099,5 +1099,6 @@
  "Senden onay bekleyen": "Awaiting your approval",
  " kayıt karşı bölümün onayında": " records awaiting the other department",
  " kayıt onay bekliyor": " records awaiting approval",
- " kayıt senden onay bekliyor": " records awaiting your approval"
+ " kayıt senden onay bekliyor": " records awaiting your approval",
+ "Önceki karar (artık geçerli değil)": "Earlier decision (no longer valid)"
 }
