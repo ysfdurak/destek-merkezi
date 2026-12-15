@@ -115,3 +115,27 @@ test('M21 şablondaki örnek satırlar gerçek puantajı ezemez', async () => {
   assert.match(readFileSync(new URL('../app/ui.tsx', import.meta.url), 'utf8'), /download\('puantaj-sablon\.xlsx',attendanceTemplate\(today\(\)\)\)/);
   assert.match(readFileSync(new URL('../app/bulk.tsx', import.meta.url), 'utf8'), /download\('toplu-destek-sablon\.xlsx', supportTemplate\(today\(\), shifts\[0\]\?\.id \?\? ''\)\)/);
 });
+
+// M30: uyumsuz kayıt reddedilince uyumsuzluk raporu kendisiyle ve dönem özetiyle çelişiyordu: türe göre tablo
+// "İşe gelmediği gün 0", liste aynı kaydı "Açık · Reddedildi", dönem özeti "0 / 0" diyordu.
+test('M30 reddedilen uyumsuz kayıt raporda, türe göre tabloda ve dönem özetinde aynı ele alınır', async () => {
+  const { buildReport } = await import('../lib/reports.mjs');
+  const { mismatches } = await import('../lib/domain.mjs');
+  const s = seed('owner', 'demo@ornek.test', now);
+  sampleHistory(s, now);
+  const r = s.supports.find(x => x.code === 'DST-0003');
+  assert.equal(mismatches(s, r)[0].code, 'absent');
+  applyAction(s, s.users.find(u => u.id === 'u-sev'), 'decision', { id: r.id, status: 'rejected', reason: 'Kişi izinliydi' }, now);
+  const filters = { from: '2026-11-18', to: '2026-12-15' };
+  const rep = buildReport('uyumsuz', s, filters);
+  const byType = Object.fromEntries(rep.sections[0].rows);
+  const list = rep.sections[1].rows;
+  assert.ok(!list.some(row => row[0] === 'DST-0003' && /^Açık/.test(row[7])), 'reddedilen kayıt "Açık" listelenmemeli');
+  const counted = list.filter(row => !/^İptal/.test(row[7]));
+  const fragment = { 'İşe gelmediği gün': 'İşe gelmediği gün', 'Puantaj saatleri dışında': 'puantaj aralığı dışında', 'Çalışma süresini aşan': 'aşıyor', 'Farklı vardiya': 'başka vardiyada' };
+  for (const [label, n] of Object.entries(byType)) assert.equal(counted.filter(row => row[6].includes(fragment[label])).length, n, label);
+  const ozet = Object.fromEntries(buildReport('ozet', s, filters).sections[0].rows);
+  const [open, total] = ozet['Uyumsuz destek (açık / toplam)'].split(' / ').map(Number);
+  assert.equal(counted.length, total, 'liste ile dönem özeti toplamı');
+  assert.equal(counted.filter(row => /^Açık/.test(row[7])).length, open, 'liste ile dönem özeti açık sayısı');
+});
