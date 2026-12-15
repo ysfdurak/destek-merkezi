@@ -28,6 +28,10 @@ Sürüm numarası üç yerde aynıdır: `package.json`, `server/surum.mjs` ve bu
 - **Raporlar telefonda:** 390 px'te önizleme eylem satırı kartın dışına taşıyordu ("Tümünü Excel'e aktar" kesik, "Tümünü yazdır" görünmüyor ve kaydırılamıyordu). Eylem düğmeleri artık alta sarar; dar ekranda başlığın altına iner.
 - **Ekranların adresi var:** adres her ekranda "/" kalıyordu. Artık ekran, açık kayıt ve önemli süzgeçler adresin `#` kısmında (`#/kayitlar?ara=Ece`, `#/onay?kayit=DST-0037`, `#/raporlar?rapor=personel&bas=2026-11-20&bit=…`). Yenileme aynı ekranı ve kaydı açar, geri tuşu önceki ekrana döner (uygulamadan çıkmaz), English/Türkçe düğmesi yeri, seçili raporu, tarihleri ve arama metnini korur; ekran ve kayıt bağlantısı paylaşılabilir. E-postadaki eski `?sayfa=onay` bağlantısı çalışmaya devam eder.
 
+Ciddiyet 1 (toplu) düzeltmeleri:
+
+- **İngilizce arayüz (M7, M8, M35, M36, M72):** Türkçe açılmış alan İngilizceye geçince hiyerarşi düzey adları ("All bölüms", "Bölüm level support", "Giver bölüm", "Bölüms" sayfası) ve işlem geçmişi (“Örnek çalışma alanı hazırlandı”, “Destek onaylandı”) Türkçe kalıyordu; düzey adları ve geçmiş ekranda sözlükle çevrilir, Türkçe harfli (çevrilmemiş) düzey adına "s" eklenmez. Sekme başlığı arayüz dilinde ve ekranın adıyla. Birimler ve çoğullar: "3:45 h · 1 person", "30.6 h", "4 system approvals", "median 1 day". İngilizce Excel sayfa adları 31 karakterde kesilmez ("Giver-receiver matrix", "Entry delay"). Türkçe geçmişte iç kodlar görünmez: "önceki durum: Onaylandı", "Puantaj · 9 satır".
+
 ## [1.8.0] - 2026-11-30
 
 Kuruma hazır kurulum kiti (Docker sunucusu).

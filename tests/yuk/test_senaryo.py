@@ -277,5 +277,31 @@ class SenaryoTesti(unittest.TestCase):
         self.assertEqual(sayfa.locator("main h1").inner_text(), "Support records")
 
 
+    # ---- Ciddiyet 1 (toplu) ----
+    def test_m7_m8_turkce_alan_ingilizceye_gecince_duzey_adlari_gecmis_ve_baslik_ingilizce(self):
+        # Türkçe açılan alan İngilizceye geçince "All bölüms", "Bölüm level support", geçmişte "Örnek çalışma alanı
+        # hazırlandı", "Destek onaylandı"; sekme başlığı Türkçe kalıyordu.
+        import re
+        sayfa = self._demo()
+        senaryo.menu(sayfa, "Onay kutusu")
+        sayfa.locator("main .approval-card").first.get_by_role("button", name="Onayla", exact=True).click()
+        sayfa.locator(".toast").filter(has_text="onaylandı").wait_for()
+        sayfa.locator("aside").get_by_role("button", name="English").click()
+        sayfa.locator("html[lang=en]").wait_for(state="attached")
+        sayfa.wait_for_selector("main h1")
+        self.assertNotIn("Bölümler arası", sayfa.title())
+        sayfa.goto(self.adres.rstrip("/") + "/#/kayitlar")
+        sayfa.wait_for_selector("main h1")
+        secenekler = sayfa.locator("select[aria-label=Department] option").all_inner_texts()
+        self.assertIn("All departments", secenekler)
+        self.assertIn("Support records", sayfa.title())
+        sayfa.goto(self.adres.rstrip("/") + "/#/gecmis")
+        sayfa.wait_for_selector(".timeline strong")
+        metin = sayfa.locator(".timeline strong, .timeline p").all_inner_texts()
+        self.assertTrue(any("Support approved" in x for x in metin), metin)
+        turkce = [x for x in metin if re.search(r"[çğıöşüÇĞİÖŞÜ]", x)]
+        self.assertEqual(turkce, [], "İngilizce geçmişte Türkçe satır")
+
+
 if __name__ == "__main__":
     unittest.main()
