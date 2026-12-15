@@ -231,5 +231,51 @@ class SenaryoTesti(unittest.TestCase):
         self.assertLessEqual(olcu["sayfa"], 390)
 
 
+    def test_m17_ekranin_adresi_var_yenileme_geri_ve_dil_yeri_korur(self):
+        # Adres her ekranda "/" kalıyordu: yenileme Genel bakış'a dönüyor, geri tuşu uygulamadan çıkıyor, "English"
+        # seçili raporu, tarihleri ve arama metnini siliyordu.
+        sayfa = self._demo()
+        senaryo.menu(sayfa, "Destek kayıtları")
+        self.assertTrue(sayfa.url.endswith("#/kayitlar"), sayfa.url)
+        sayfa.get_by_label("Kayıt ara").fill("Ece")
+        sayfa.wait_for_timeout(200)
+        self.assertIn("ara=Ece", sayfa.url)
+        sayfa.reload()
+        sayfa.wait_for_selector("main h1")
+        self.assertEqual(sayfa.locator("main h1").inner_text(), "Destek kayıtları")
+        self.assertEqual(sayfa.get_by_label("Kayıt ara").input_value(), "Ece")
+        # Kayıt açılınca adres kaydı gösterir; yenileyince aynı kayıt açılır.
+        kod = sayfa.locator("main tbody tr strong.code").first.inner_text()
+        sayfa.locator("main tbody tr").first.click()
+        sayfa.wait_for_timeout(200)
+        self.assertIn("kayit=" + kod, sayfa.url)
+        sayfa.reload()
+        sayfa.locator("[role=dialog]").wait_for()
+        self.assertIn(kod, sayfa.locator("[role=dialog]").inner_text())
+        sayfa.keyboard.press("Escape")
+        sayfa.locator("[role=dialog]").first.wait_for(state="detached")
+        self.assertNotIn("kayit=", sayfa.url)
+        # Raporlar: Personel raporu ve başlangıç tarihi dil değişiminden sonra da seçili.
+        self._ekran(sayfa, "Raporlar")
+        sayfa.locator(".report-card").filter(has_text="Personel raporu").click()
+        sayfa.get_by_label("Başlangıç").fill("2026-11-20")
+        sayfa.wait_for_timeout(200)
+        self.assertIn("rapor=personel", sayfa.url)
+        self.assertIn("bas=2026-11-20", sayfa.url)
+        sayfa.locator("aside").get_by_role("button", name="English").click()
+        sayfa.locator("html[lang=en]").wait_for(state="attached")
+        sayfa.wait_for_selector("main h1")
+        self.assertNotEqual(sayfa.locator("main h1").inner_text(), "Workforce, in the right place.")
+        self.assertIn("rapor=personel", sayfa.url)
+        self.assertEqual(sayfa.get_by_label("Start").input_value(), "2026-11-20")
+        self.assertEqual(sayfa.locator(".report-card.selected").count(), 1)
+        self.assertEqual(sayfa.locator(".report-card").nth(3).get_attribute("class"), "report-card selected")
+        # Geri tuşu uygulamadan çıkmaz, önceki ekrana döner.
+        sayfa.go_back()
+        sayfa.wait_for_timeout(300)
+        self.assertIn("#/kayitlar", sayfa.url)
+        self.assertEqual(sayfa.locator("main h1").inner_text(), "Support records")
+
+
 if __name__ == "__main__":
     unittest.main()

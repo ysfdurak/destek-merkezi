@@ -404,3 +404,19 @@ test('M16 geri çekilen kaydın karar geçmişi: eski karar önceki karar, son k
   assert.match(ui, /decisionTrail\(s,form\)\.map/);
   assert.doesNotMatch(ui, /<p>Son karar zamanı: <strong>\{dt\(due\(s,form\)/);
 });
+
+// M17: ekranların adresi yoktu. Adres biçimi: ekran #/<ad>, süzgeç ve açık kayıt sorgu parametresi.
+test('M17 ekran adresi: her ekranın adı var, ayrıştırma ve yazma birbirini tutar, eski ?sayfa=onay çalışır', async () => {
+  const { SLUGS, parseRoute, routeHash } = await import('../lib/route.mjs');
+  for (const page of Object.keys(SLUGS)) {
+    const h = routeHash(page, { ara: 'Ece Yılmaz', kayit: 'DST-0037', bos: '' });
+    assert.deepEqual(parseRoute(h), { page, params: { ara: 'Ece Yılmaz', kayit: 'DST-0037' } }, h);
+  }
+  assert.equal(routeHash('reports', { rapor: 'personel', bas: '2026-11-20' }), '#/raporlar?rapor=personel&bas=2026-11-20');
+  assert.equal(parseRoute('', '?sayfa=onay').page, 'approvals');
+  assert.equal(parseRoute('#/bilinmeyen').page, 'overview');
+  assert.equal(new Set(Object.values(SLUGS)).size, Object.keys(SLUGS).length);
+  // Dil düğmesi yalnız # değişen adrese location.replace yapsaydı sayfa yeniden yüklenmezdi.
+  const { readFileSync } = await import('node:fs');
+  assert.match(readFileSync(new URL('../app/i18n.js', import.meta.url), 'utf8'), /location\.reload\(\)/);
+});

@@ -1,5 +1,5 @@
 // Rapor merkezi: hazır raporları seçilen filtreyle üretir; ekranda önizler, Excel'e aktarır veya yazdırır (PDF olarak kaydedilebilir).
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Download, Printer, FileSpreadsheet, Files } from 'lucide-react';
 import { REPORTS, buildReport, buildAll, SHEET_NAMES } from '../lib/reports.mjs';
@@ -37,10 +37,12 @@ export function toSheets(reports: any[]) {
   return sheets;
 }
 
-export default function ReportCenter({ s, u, idx, download }: any) {
-  const [from, setFrom] = useState(addDays(today(), -6)), [to, setTo] = useState(today());
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+// route: adresteki seçim ({ rapor, bas, bit }); onRoute seçim değişince adrese yazar (M17).
+export default function ReportCenter({ s, u, idx, download, route = {}, onRoute }: any) {
+  const [from, setFrom] = useState(DAY.test(route.bas ?? '') ? route.bas : addDays(today(), -6)), [to, setTo] = useState(DAY.test(route.bit ?? '') ? route.bit : today());
   const [loc, setLoc] = useState('all'), [deptSel, setDeptSel] = useState<string[]>([]), [shift, setShift] = useState('all');
-  const [kind, setKind] = useState('ozet'), [printing, setPrinting] = useState<any[] | null>(null);
+  const [kind, setKind] = useState(REPORTS.some(r => r.id === route.rapor) ? route.rapor : 'ozet'), [printing, setPrinting] = useState<any[] | null>(null);
   const lv = levels(s), [org, setOrg] = useState({ level: 0, ids: [] as string[] }), [groupLevel, setGroupLevel] = useState(1);
   const orgSet = orgDeptSet(s, org);
   const visible = s.departments.filter((d: any) => access(u, d.id) && (loc === 'all' || d.locationId === loc) && (!orgSet || orgSet.has(d.id)));
@@ -48,6 +50,7 @@ export default function ReportCenter({ s, u, idx, download }: any) {
   const valid = from && to && from <= to && filters.deptIds.length > 0;
   const report = useMemo(() => valid ? buildReport(kind, s, filters, idx) : null, [s, kind, from, to, loc, deptSel.join(','), shift, org.level, org.ids.join(','), groupLevel]);
   const stamp = from + '_' + to;
+  useEffect(() => { onRoute?.({ rapor: kind, bas: from, bit: to }); }, [kind, from, to]);
 
   function print(reports: any[]) {
     setPrinting(reports);

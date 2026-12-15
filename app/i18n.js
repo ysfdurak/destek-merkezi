@@ -43,7 +43,8 @@ export const tMessage = (s) => (D ? translateText(D, s) : s);
 /** Dili değiştirip sayfayı yeniden yükler */
 export function setLang(l) {
   document.cookie = `destek_dil=${l}; Path=/; Max-Age=31536000; SameSite=Lax`;
+  // Adres yalnız #'ten sonra değişeceği için location.replace sayfayı yeniden yüklemezdi: ekran (#/raporlar…) korunarak
+  // yeniden yüklenir (M17). ?lang= varsa o kaldırılarak gidilir.
   const u = new URL(location.href);
-  u.searchParams.delete('lang');
-  location.replace(u.toString());
+  if (u.searchParams.has('lang')) { u.searchParams.delete('lang'); location.replace(u.toString()); } else location.reload();
 }
