@@ -142,5 +142,36 @@ class SenaryoTesti(unittest.TestCase):
         self.assertEqual(takilan, [], "adım tamamlanamadı")
 
 
+    # ---- Çok gözlü tarama (15 Aralık 2026): arayüz hatalarının koruma testleri ----
+    def _demo(self, genislik=1280, rol=None, yukseklik=844):
+        """Yeni bağlamda yeni örnek alan açar (her test kendi alanında çalışır)."""
+        bag = self.tarayici.new_context(viewport={"width": genislik, "height": yukseklik})
+        bag.set_default_timeout(15000)
+        self.addCleanup(bag.close)
+        senaryo.vekil_kur(bag, self.adres)
+        sayfa = bag.new_page()
+        sayfa.goto(self.adres)
+        sayfa.locator("main button:visible").filter(has_text="Örnek verilerle dene").click()
+        sayfa.wait_for_selector("text=Genel bakış")
+        if rol:
+            sayfa.locator("select").first.select_option(rol)
+            sayfa.wait_for_timeout(700)
+        return sayfa
+
+    def test_m34_kayit_satiri_klavyeyle_acilir(self):
+        # Satır odaklanabiliyordu ama Enter/Boşluk pencereyi açmıyordu: odak açılan pencerenin "Kapat" düğmesine
+        # geçiyor, aynı tuş onu tıklıyordu.
+        sayfa = self._demo()
+        senaryo.menu(sayfa, "Destek kayıtları")
+        for tus in ("Enter", " "):
+            satir = sayfa.locator("main tbody tr").first
+            satir.focus()
+            sayfa.keyboard.press(tus)
+            sayfa.wait_for_timeout(300)
+            self.assertEqual(sayfa.locator("[role=dialog]").count(), 1, f"{tus!r} kaydı açmadı")
+            sayfa.keyboard.press("Escape")
+            sayfa.locator("[role=dialog]").first.wait_for(state="detached")
+
+
 if __name__ == "__main__":
     unittest.main()

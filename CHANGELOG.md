@@ -21,6 +21,7 @@ Sürüm numarası üç yerde aynıdır: `package.json`, `server/surum.mjs` ve bu
 - **Başlık satırlı puantaj dosyası:** üstünde başlık/açıklama satırı olan dosyada başlık satırı kendiliğinden bulunur (ilk 20 satırda en az 3 dolu metin hücresi olan ilk satır) ve "Başlık satırı" seçicisiyle değiştirilebilir. Sütunlar artık "__EMPTY" diye gelmez (boş başlık "Sütun C" olur), başlık satırı veri sayılmaz, hata iletilerindeki satır numarası Excel'deki satırla aynıdır.
 - **Excel hücreleri gerçek türde:** tarih ve saat (`gg.aa.yyyy ss:dd`), süre (`[s]:dd`) ve yüzde (`%0,0`) artık metin değil; Excel'de toplanabilen, kronolojik sıralanabilen ve tarihle süzülebilen biçimli hücreler (kayıt listesi, dönem özeti, giriş gecikmesi, Dashboard). Dönem özetindeki "Uyumsuz destek (açık / toplam)" metni iki sayı satırına ayrıldı. Ekranda değerler eskisi gibi okunur.
 - **İngilizce Dashboard Excel'i:** İngilizce arayüzde Dashboard dışa aktarımının sayfa adları ve başlıkları Türkçe iniyordu (nesne anahtarları derlemede çevrilmiyor). Dışa aktarım `lib/dashboard.mjs` → `dashboardSheets` ile sözlükten çevrilen metinlerle kurulur; "Bölüms" gibi bozuk başlık yerine "Kapsam" sütunu.
+- **Kayıt satırı klavyeyle açılır:** Destek kayıtları listesinde odaklanan satır Enter ya da Boşluk ile açılır. Önceden Enter pencereyi açıp aynı anda (odak "Kapat" düğmesine geçtiği için) kapatıyordu; klavye kullanıcısı kaydı açamıyordu.
 
 ## [1.8.0] - 2026-11-30
 
