@@ -139,6 +139,12 @@ table.heatmap .week-start{box-shadow:inset 2px 0 0 #c9d6cf}
   .print-root th{background:#f1f4f2}
   .print-root tr{break-inside:avoid}
   .print-root .report-section{break-inside:auto}
+  /* Ekrandaki tablolar tek satırda kalır (white-space:nowrap) ve yana kayar; kâğıtta kayma yok. Baskıda hücre metni
+     kaydırılır, çok sütunlu tablo küçük yazıyla basılır; böylece kayıt listesinin sağ sütunları kesilmez (M18). */
+  .print-root table{white-space:normal}
+  .print-root th{letter-spacing:0}
+  .print-root table.wide{font-size:7.5pt}
+  .print-root table.wide th,.print-root table.wide td{padding:2px 3px;overflow-wrap:break-word}
 }
 .shift-fixed{display:grid;gap:3px;align-content:center;padding:10px 12px;border:1px dashed #cfe0d7;border-radius:10px;background:#f6fbf9;font-size:13px;color:#33463d}.shift-fixed span{font-size:12px;color:#5d6c64}
 .pin-box{margin-top:16px;border:1px solid #dfe8e3;border-radius:12px;padding:14px 16px;background:#fbfdfc}

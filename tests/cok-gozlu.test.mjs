@@ -64,3 +64,24 @@ test('M3 onay süresi raporu karar verilen her kaydı sayar; dışarıda bırakt
   delete r.decidedAt;
   assert.match(section(buildReport('gecikme', broken, filters)).note, /karar zamanı olmayan 1 kayıt hariç/i);
 });
+
+// M18: yazdırılan "Destek kayıt listesi" A4 yatayda sağ sütunları (Durum, Sınıf, Girildi, Karar, Gerekçe) kesiyordu:
+// 20 sütun, ekrandaki white-space:nowrap ile 2074 px genişliğindeydi (sayfa 1032 px). Chromium'da ölçüldü; bu test
+// sığdıran iki kuralı korur: üst birim sütunları baskıda gizlenir, baskıda hücre metni kayar ve küçük yazıyla basılır.
+test('M18 kayıt listesi baskıda üst birim sütunlarını gizler ve tablo sayfaya sığacak biçimde kayar', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { buildReport } = await import('../lib/reports.mjs');
+  const s = seed('owner', 'demo@ornek.test', now);
+  sampleHistory(s, now);
+  const sec = buildReport('liste', s, { from: '2026-11-18', to: '2026-12-15' }).sections[0];
+  const hidden = sec.printHide.map(i => sec.columns[i]);
+  assert.deepEqual(hidden.sort(), ['Alan direktörlük', 'Alan müdürlük', 'Veren direktörlük', 'Veren müdürlük'].sort());
+  assert.ok(sec.columns.length - hidden.length <= 16);
+  assert.match(sec.printNote, /Excel/);
+  const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
+  const print = css.slice(css.indexOf('@media print'));
+  assert.match(print, /\.print-root table\{white-space:normal\}/);
+  assert.match(print, /\.print-root table\.wide\{font-size:7\.5pt\}/);
+  const view = readFileSync(new URL('../app/report-center.tsx', import.meta.url), 'utf8');
+  assert.match(view, /<ReportView key=\{r\.kind\} report=\{r\} print \/>/, 'yazdırma görünümü print kipinde çizilmeli');
+});

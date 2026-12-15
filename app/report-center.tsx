@@ -8,14 +8,19 @@ import DeptPicker from './dept-picker';
 import OrgFilter, { orgDeptSet } from './org-filter';
 import { levels, plural, lower } from '../lib/org.mjs';
 
-function ReportView({ report }: any) {
+// print: yazdırma görünümü. Bölümün baskıda gizlenecek sütunları (printHide) atılır; çok sütunlu tablo küçük yazıyla
+// ve satır kaydırarak A4 yatay sayfaya sığar (globals.css @media print, M18).
+function ReportView({ report, print = false }: any) {
   return <div className="report-doc">
     <h2>{report.title}</h2><p className="report-sub">{report.subtitle}</p>
-    {report.sections.map((sec: any) => <section key={sec.title} className="report-section">
+    {report.sections.map((sec: any) => {
+      const keep = sec.columns.map((_: string, i: number) => i).filter((i: number) => !(print && sec.printHide?.includes(i)));
+      return <section key={sec.title} className="report-section">
       <h3>{sec.title}</h3>
-      {sec.rows.length ? <div className="table-scroll"><table><thead><tr>{sec.columns.map((c: string) => <th key={c}>{c}</th>)}</tr></thead><tbody>{sec.rows.map((r: any[], i: number) => <tr key={i}>{r.map((v, j) => <td key={j}>{typeof v === 'number' ? v.toLocaleString('tr-TR') : String(v ?? '')}</td>)}</tr>)}</tbody></table></div> : <p className="muted">Bu bölümde kayıt yok.</p>}
+      {sec.rows.length ? <div className="table-scroll"><table className={print && keep.length > 10 ? 'wide' : undefined}><thead><tr>{keep.map((i: number) => <th key={i}>{sec.columns[i]}</th>)}</tr></thead><tbody>{sec.rows.map((r: any[], k: number) => <tr key={k}>{keep.map((j: number) => { const v = r[j]; return <td key={j}>{typeof v === 'number' ? v.toLocaleString('tr-TR') : String(v ?? '')}</td>; })}</tr>)}</tbody></table></div> : <p className="muted">Bu bölümde kayıt yok.</p>}
       {sec.note && <p className="footnote">{sec.note}</p>}
-    </section>)}
+      {print && sec.printNote && <p className="footnote">{sec.printNote}</p>}
+    </section>; })}
   </div>;
 }
 
@@ -70,6 +75,6 @@ export default function ReportCenter({ s, u, idx, download }: any) {
         </div></div>
       <div className="panel-pad">{report ? <ReportView report={report} /> : <div className="empty"><strong>Geçerli bir tarih aralığı ve bölüm seçin.</strong></div>}</div>
     </section>
-    {printing && createPortal(<div className="print-root"><div className="print-head"><strong>Destek Merkezi</strong><span>Oluşturma: {new Date().toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' })} · {u.name}</span></div>{printing.map((r: any) => <ReportView key={r.kind} report={r} />)}</div>, document.body)}
+    {printing && createPortal(<div className="print-root"><div className="print-head"><strong>Destek Merkezi</strong><span>Oluşturma: {new Date().toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' })} · {u.name}</span></div>{printing.map((r: any) => <ReportView key={r.kind} report={r} print />)}</div>, document.body)}
   </>;
 }
