@@ -241,3 +241,7 @@ table.sortable th.sorted{color:#1e7661}
 /* Puantaj içe aktarma: başlık satırı seçimi (M31) */
 .inline-field{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px;font-size:13px;font-weight:600}
 .inline-field select{max-width:100%;min-width:0;width:auto}
+
+/* Eylem satırı dar ekranda alta sarar; Raporlar önizlemesinde "Tümünü yazdır" 390 px'te kartın dışında kalıyordu (M19) */
+.detail-buttons{flex-wrap:wrap}
+@media (max-width:640px){.panel-head{flex-wrap:wrap}.panel-head>.detail-buttons{width:100%}}

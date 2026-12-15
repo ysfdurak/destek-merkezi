@@ -158,6 +158,17 @@ class SenaryoTesti(unittest.TestCase):
             sayfa.wait_for_timeout(700)
         return sayfa
 
+    def _ekran(self, sayfa, ad):
+        """Yan menüden ekran açar; "Yönetim ve raporlar" altındakiler için önce o bölümü açar."""
+        ac = sayfa.get_by_role("button", name="Menüyü aç")
+        if ac.count() and ac.first.is_visible():
+            ac.first.click()
+        diger = sayfa.locator("aside details.nav-more")
+        if not diger.evaluate("d => d.open"):
+            diger.locator("summary").click()
+        sayfa.locator("aside button").filter(has_text=ad).first.click()
+        sayfa.wait_for_timeout(300)
+
     def test_m34_kayit_satiri_klavyeyle_acilir(self):
         # Satır odaklanabiliyordu ama Enter/Boşluk pencereyi açmıyordu: odak açılan pencerenin "Kapat" düğmesine
         # geçiyor, aynı tuş onu tıklıyordu.
@@ -205,6 +216,19 @@ class SenaryoTesti(unittest.TestCase):
         sayfa.get_by_label("Sıralama").select_option("date-asc")
         sayfa.wait_for_timeout(200)
         self.assertEqual(gorunen(), bekle(False), "eskiden yeniye")
+
+
+    def test_m19_raporlar_eylem_satiri_telefonda_sarar(self):
+        # 390 px'te önizleme eylem satırı kartın dışına taşıyordu: "Tümünü yazdır" görünmüyor, kaydırılamıyordu.
+        sayfa = self._demo(genislik=390)
+        self._ekran(sayfa, "Raporlar")
+        # Ölçüm kaydırmadan yapılır: scrollIntoView taşan düğmeyi overflow:hidden kartın içinde kaydırıp gizlerdi.
+        olcu = sayfa.get_by_role("button", name="Tümünü yazdır").evaluate(
+            "b => { const p = b.closest('.panel'); return { sag: b.getBoundingClientRect().right, kart: p.getBoundingClientRect().right,"
+            " kayma: p.scrollLeft, sayfa: document.documentElement.scrollWidth }; }")
+        self.assertLessEqual(olcu["sag"], olcu["kart"] + 0.5, f"düğme kartın dışında: {olcu}")
+        self.assertEqual(olcu["kayma"], 0)
+        self.assertLessEqual(olcu["sayfa"], 390)
 
 
 if __name__ == "__main__":

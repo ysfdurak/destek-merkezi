@@ -25,6 +25,7 @@ Sürüm numarası üç yerde aynıdır: `package.json`, `server/surum.mjs` ve bu
 - **Genel bakış onay sayısı gelen kutusuyla aynı:** "Onay bekleyen" kartı ve "Öncelikli işler"deki satır karşı bölümde bekleyen kayıtları da sayıyordu (Ayşe: 2, rozet ve Onay kutusu: 1; Okan: "1 kayıt onay bekliyor", gelen kutusu boş). Kart artık "Senden onay bekleyen" (rozetle aynı sayı) ve altında "N kayıt karşı bölümün onayında"; öncelikli iş "N kayıt senden onay bekliyor". Rapor izleyicisi tüm bekleyenleri görür.
 - **Geri çekilen kaydın ayrıntısı:** eski onay "Karar: …" ve "Son karar zamanı" artık geçerliymiş gibi görünmez. Ayrıntı karar geçmişini sırayla verir: onaya gönderildi → (bekleyende) son karar zamanı → karar → geri çekildi/iptal; geri çekilen kaydın kararı "Önceki karar (artık geçerli değil)" diye yazılır.
 - **Kayıt listesi destek tarihine göre sıralı:** Destek kayıtları ve Onay kutusu listesi giriş sırasıyla geliyordu (farklı haftalar birbirine karışıyor, 2 Kasım için yeni girilen kayıt en üstte). Varsayılan sıra artık destek başlangıcına göre yeniden eskiye; "Sıralama" seçicisiyle eskiden yeniye ya da giriş zamanına göre sıralanabilir.
+- **Raporlar telefonda:** 390 px'te önizleme eylem satırı kartın dışına taşıyordu ("Tümünü Excel'e aktar" kesik, "Tümünü yazdır" görünmüyor ve kaydırılamıyordu). Eylem düğmeleri artık alta sarar; dar ekranda başlığın altına iner.
 
 ## [1.8.0] - 2026-11-30
 
