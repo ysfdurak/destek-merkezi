@@ -173,5 +173,26 @@ class SenaryoTesti(unittest.TestCase):
             sayfa.locator("[role=dialog]").first.wait_for(state="detached")
 
 
+    def test_m6_genel_bakis_onay_sayisi_gelen_kutusuyla_ayni(self):
+        # Genel bakış "Onay bekleyen" ve "N kayıt onay bekliyor" karşı bölümde bekleyenleri de sayıyordu: Ayşe'de 2,
+        # rozet ve gelen kutusunda 1; Okan'da "1 kayıt onay bekliyor", gelen kutusu boş.
+        import re
+        for rol in ("u-top", "u-sev", "u-mal", "u-stk", ""):
+            sayfa = self._demo(rol=rol or None)
+            kart = sayfa.locator(".stat").filter(has_text="onay bekleyen").first
+            sayi = int(kart.locator("strong").inner_text().split()[0].replace("kayıt", ""))
+            oncelik = sayfa.locator(".attention-row").filter(has_text="senden onay bekliyor").inner_text()
+            self.assertEqual(int(re.match(r"\d+", oncelik).group()), sayi, rol)
+            rozet = sayfa.locator("aside nav button").filter(has_text="Onay kutusu").locator("b")
+            self.assertEqual(int(rozet.inner_text()) if rozet.count() else 0, sayi, f"{rol}: rozet")
+            senaryo.menu(sayfa, "Onay kutusu")
+            sayfa.wait_for_timeout(300)
+            kutu = sayfa.locator("main").inner_text()
+            if sayi == 0:
+                self.assertIn("Sonuçlandırabileceğin bekleyen kayıt yok", kutu, rol)
+            else:
+                self.assertNotIn("Sonuçlandırabileceğin bekleyen kayıt yok", kutu, rol)
+
+
 if __name__ == "__main__":
     unittest.main()

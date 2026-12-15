@@ -1095,5 +1095,9 @@
  "Uyumsuz destek (toplam)": "Mismatched support (total)",
  "Başlık satırı": "Header row",
  "{0}. satır: ": "Row {0}: ",
- "Sütun {0}": "Column {0}"
+ "Sütun {0}": "Column {0}",
+ "Senden onay bekleyen": "Awaiting your approval",
+ " kayıt karşı bölümün onayında": " records awaiting the other department",
+ " kayıt onay bekliyor": " records awaiting approval",
+ " kayıt senden onay bekliyor": " records awaiting your approval"
 }

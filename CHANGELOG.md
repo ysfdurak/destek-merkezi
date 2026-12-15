@@ -22,6 +22,7 @@ Sürüm numarası üç yerde aynıdır: `package.json`, `server/surum.mjs` ve bu
 - **Excel hücreleri gerçek türde:** tarih ve saat (`gg.aa.yyyy ss:dd`), süre (`[s]:dd`) ve yüzde (`%0,0`) artık metin değil; Excel'de toplanabilen, kronolojik sıralanabilen ve tarihle süzülebilen biçimli hücreler (kayıt listesi, dönem özeti, giriş gecikmesi, Dashboard). Dönem özetindeki "Uyumsuz destek (açık / toplam)" metni iki sayı satırına ayrıldı. Ekranda değerler eskisi gibi okunur.
 - **İngilizce Dashboard Excel'i:** İngilizce arayüzde Dashboard dışa aktarımının sayfa adları ve başlıkları Türkçe iniyordu (nesne anahtarları derlemede çevrilmiyor). Dışa aktarım `lib/dashboard.mjs` → `dashboardSheets` ile sözlükten çevrilen metinlerle kurulur; "Bölüms" gibi bozuk başlık yerine "Kapsam" sütunu.
 - **Kayıt satırı klavyeyle açılır:** Destek kayıtları listesinde odaklanan satır Enter ya da Boşluk ile açılır. Önceden Enter pencereyi açıp aynı anda (odak "Kapat" düğmesine geçtiği için) kapatıyordu; klavye kullanıcısı kaydı açamıyordu.
+- **Genel bakış onay sayısı gelen kutusuyla aynı:** "Onay bekleyen" kartı ve "Öncelikli işler"deki satır karşı bölümde bekleyen kayıtları da sayıyordu (Ayşe: 2, rozet ve Onay kutusu: 1; Okan: "1 kayıt onay bekliyor", gelen kutusu boş). Kart artık "Senden onay bekleyen" (rozetle aynı sayı) ve altında "N kayıt karşı bölümün onayında"; öncelikli iş "N kayıt senden onay bekliyor". Rapor izleyicisi tüm bekleyenleri görür.
 
 ## [1.8.0] - 2026-11-30
 
