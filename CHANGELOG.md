@@ -3,6 +3,12 @@
 Sürüm numarası üç yerde aynıdır: `package.json`, `server/surum.mjs` ve bu dosya (`tests/kurulum.test.mjs` denetler).
 1.8.0 öncesi ayrıntılı geçmiş: [docs/DEGISIKLIKLER_VE_KOD_REHBERI.md](docs/DEGISIKLIKLER_VE_KOD_REHBERI.md).
 
+## [Yayımlanmamış]
+
+Çok gözlü tarama düzeltmeleri (15 Aralık 2026).
+
+- **Otomatik onay kendiliğinden çalışır:** demo alanında arka plan kuralları alan açıldığında/okunduğunda (dakikada en çok bir kez) çalışır; süresi dolan kayıt artık "Kuralları çalıştır" beklemez. Otomatik onay işlem geçmişinde düğmeye basana değil "Sistem"e yazılır.
+
 ## [1.8.0] - 2026-11-30
 
 Kuruma hazır kurulum kiti (Docker sunucusu).

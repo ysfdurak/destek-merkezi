@@ -157,3 +157,18 @@ test('ölçüm servisi yalnız demoda sayfaya eklenir ve CSP yalnız o adrese iz
   assert.doesNotMatch(s2.headers['content-security-policy'], /olcum/);
   assert.equal((await kapali('/olcum.js')).status, 404);
 });
+
+// Çok gözlü tarama M1 (15 Aralık 2026): demo alanında arka plan kuralı hiç çalışmıyordu; süresi dolan kayıt
+// "Onay bekliyor · Otomatik onay süresi doldu" olarak kalıyor, yalnız "Kuralları çalıştır" ile onaylanıyordu.
+test('M1 demo alanı okunduğunda süresi dolan kayıt sistem onayı alır (Kuralları çalıştır gerekmez)', async t => {
+  const { call, cookiesOf } = await start(t);
+  const a = await call('/api/demo', { body: {} });
+  const st = (await call('/api/state', { cookie: cookiesOf(a) })).json();
+  const days = st.state.settings.days;
+  const expired = st.state.supports.filter(r => r.status === 'pending' && Date.parse(r.submittedAt) + days * 864e5 <= Date.now());
+  assert.deepEqual(expired.map(r => r.code), [], 'süresi dolmuş bekleyen kayıt kalmamalı');
+  const auto = st.state.events.filter(e => e.action === 'Otomatik onay');
+  assert.ok(auto.length >= 1, 'otomatik onay işlem geçmişinde görünmeli');
+  assert.ok(auto.every(e => e.user === 'Sistem'), 'otomatik onayın aktörü Sistem olmalı');
+  assert.ok(st.state.notifications.length >= 1, 'son gün hatırlatma taslağı hazırlanmalı');
+});
