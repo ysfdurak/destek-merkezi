@@ -1085,5 +1085,12 @@
  "Açık: incelenmemiş. İncelendi: açıklama yazılıp kabul edilmiş. Reddedilen ve geri çekilen kayıtlar hiçbir hesaba girmediği için uyumsuzluk sayılmaz ve listelenmez.": "Open: not reviewed. Reviewed: a note was written and accepted. Rejected and withdrawn records are not counted anywhere, so they are not mismatches and are not listed.",
  "Henüz bir alan değiştirilmedi; kayıt olduğu gibi kalır.": "No field has been changed yet; the record stays as it is.",
  "Kayıtta değişiklik yok; kayıt olduğu gibi kaldı.": "Nothing in the record changed; it was left as it is.",
- "Bitişi geçmiş destek \"planlanan\" olarak girilemez. Gerçekleşen olarak kaydedin.": "A support whose end time has passed cannot be entered as \"planned\". Save it as actual."
+ "Bitişi geçmiş destek \"planlanan\" olarak girilemez. Gerçekleşen olarak kaydedin.": "A support whose end time has passed cannot be entered as \"planned\". Save it as actual.",
+ "Toplam kayıt": "Total records",
+ "Dönemler": "Periods",
+ "Dönem": "Period",
+ "Birimler": "Units",
+ "Destek matrisi": "Support matrix",
+ "Uyumsuz destek (açık)": "Mismatched support (open)",
+ "Uyumsuz destek (toplam)": "Mismatched support (total)"
 }

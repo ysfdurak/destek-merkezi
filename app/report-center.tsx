@@ -3,6 +3,7 @@ import React, { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Download, Printer, FileSpreadsheet, Files } from 'lucide-react';
 import { REPORTS, buildReport, buildAll, SHEET_NAMES } from '../lib/reports.mjs';
+import { display } from '../lib/excel.mjs';
 import { access, addDays, today } from '../lib/domain.mjs';
 import DeptPicker from './dept-picker';
 import OrgFilter, { orgDeptSet } from './org-filter';
@@ -17,7 +18,7 @@ function ReportView({ report, print = false }: any) {
       const keep = sec.columns.map((_: string, i: number) => i).filter((i: number) => !(print && sec.printHide?.includes(i)));
       return <section key={sec.title} className="report-section">
       <h3>{sec.title}</h3>
-      {sec.rows.length ? <div className="table-scroll"><table className={print && keep.length > 10 ? 'wide' : undefined}><thead><tr>{keep.map((i: number) => <th key={i}>{sec.columns[i]}</th>)}</tr></thead><tbody>{sec.rows.map((r: any[], k: number) => <tr key={k}>{keep.map((j: number) => { const v = r[j]; return <td key={j}>{typeof v === 'number' ? v.toLocaleString('tr-TR') : String(v ?? '')}</td>; })}</tr>)}</tbody></table></div> : <p className="muted">Bu bölümde kayıt yok.</p>}
+      {sec.rows.length ? <div className="table-scroll"><table className={print && keep.length > 10 ? 'wide' : undefined}><thead><tr>{keep.map((i: number) => <th key={i}>{sec.columns[i]}</th>)}</tr></thead><tbody>{sec.rows.map((r: any[], k: number) => <tr key={k}>{keep.map((j: number) => { const v = r[j]; return <td key={j}>{display(v)}</td>; })}</tr>)}</tbody></table></div> : <p className="muted">Bu bölümde kayıt yok.</p>}
       {sec.note && <p className="footnote">{sec.note}</p>}
       {print && sec.printNote && <p className="footnote">{sec.printNote}</p>}
     </section>; })}
@@ -25,13 +26,13 @@ function ReportView({ report, print = false }: any) {
 }
 
 // Excel: her bölüm ayrı sayfa. Sayfa adları en fazla 31 karakter ve benzersiz olmalı.
-function toSheets(reports: any[]) {
+export function toSheets(reports: any[]) {
   const sheets: any = {}, used = new Set<string>();
   for (const r of reports) for (const sec of r.sections) {
     let name = (sec.sheet ?? (SHEET_NAMES as any)[sec.title] ?? sec.title).replace(/[\\/?*[\]:]/g, ' ').slice(0, 31);
     for (let i = 2; used.has(name); i++) name = name.slice(0, 28) + ' ' + i;
     used.add(name);
-    sheets[name] = sec.rows.map((row: any[]) => Object.fromEntries(sec.columns.map((c: string, i: number) => [c, row[i]])));
+    sheets[name] = { columns: sec.columns, rows: sec.rows };
   }
   return sheets;
 }

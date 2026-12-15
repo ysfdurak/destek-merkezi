@@ -135,7 +135,7 @@ test('M30 reddedilen uyumsuz kayıt raporda, türe göre tabloda ve dönem özet
   const fragment = { 'İşe gelmediği gün': 'İşe gelmediği gün', 'Puantaj saatleri dışında': 'puantaj aralığı dışında', 'Çalışma süresini aşan': 'aşıyor', 'Farklı vardiya': 'başka vardiyada' };
   for (const [label, n] of Object.entries(byType)) assert.equal(counted.filter(row => row[6].includes(fragment[label])).length, n, label);
   const ozet = Object.fromEntries(buildReport('ozet', s, filters).sections[0].rows);
-  const [open, total] = ozet['Uyumsuz destek (açık / toplam)'].split(' / ').map(Number);
+  const [open, total] = [ozet['Uyumsuz destek (açık)'], ozet['Uyumsuz destek (toplam)']];
   assert.equal(counted.length, total, 'liste ile dönem özeti toplamı');
   assert.equal(counted.filter(row => /^Açık/.test(row[7])).length, open, 'liste ile dönem özeti açık sayısı');
 });
@@ -166,7 +166,7 @@ test('M5 kayıt listesinin Girildi sütunu ve giriş gecikmesi Türkiye tarihine
     createdAt: '2026-12-14T22:30:00.000Z', submittedAt: '2026-12-14T22:30:00.000Z' }]; // 15 Ara 01:30 TR
   const filters = { from: '2026-12-14', to: '2026-12-15' };
   const sec = buildReport('liste', s, filters).sections[0];
-  assert.equal(sec.rows[0][sec.columns.indexOf('Girildi')], '2026-12-15');
+  assert.deepEqual(sec.rows[0][sec.columns.indexOf('Girildi')], { type: 'date', value: '2026-12-15' });
   const delay = buildReport('gecikme', s, filters).sections[0].rows;
   assert.equal(delay.find(r => r[0] === 'Ertesi gün')[1], 1, 'desteğin günü 14 Ara, giriş 15 Ara (TR): ertesi gün');
 });
@@ -265,4 +265,81 @@ test('M52 personel raporunda uyumsuz kayıt sütunu yalnız kesinleşen kayıtla
   assert.ok(mert, 'Mert kesinleşen kaydıyla raporda');
   assert.equal(mert[3], 1);
   assert.equal(mert[col], 0, 'bekleyen kaydın uyumsuzluğu kesinleşen tablosunda sayıldı');
+});
+
+// M23: Excel'e tarih, saat, süre ve yüzde metin olarak yazılıyordu ('2026-12-14 15:30', '7:30', '%13,8'); Dashboard'da
+// ret oranı biçimsiz ham sayıydı. Excel'de toplanamıyor, kronolojik sıralanamıyor, tarihle süzülemiyordu.
+test('M23 Excel çıktısında tarih, süre ve yüzde gerçek sayı hücresi ve tutarlı biçimle yazılır', async () => {
+  const XLSX = await import('xlsx');
+  const { workbookOf, FORMATS } = await import('../lib/excel.mjs');
+  const { buildReport } = await import('../lib/reports.mjs');
+  const { dashboard, dashboardSheets } = await import('../lib/dashboard.mjs');
+  const { netHours } = await import('../lib/domain.mjs');
+  const s = demoState(now);
+  const filters = { from: '2026-11-18', to: '2026-12-15' };
+  const reports = ['liste', 'ozet', 'gecikme'].map(k => buildReport(k, s, filters));
+  const sheets = {};
+  for (const rep of reports) for (const sec of rep.sections) sheets[sec.sheet] = { columns: sec.columns, rows: sec.rows };
+  const d = dashboard(s, filters);
+  Object.assign(sheets, Object.fromEntries(Object.entries(dashboardSheets(d, { ...filters, scope: 'Tümü', groupName: 'Bölüm', deptName: x => x })).map(([k, v]) => ['D ' + k, v])));
+  const wb = XLSX.read(XLSX.write(workbookOf(XLSX, sheets), { type: 'buffer', bookType: 'xlsx' }), { type: 'buffer', cellNF: true });
+  const at = (sheet, col, row = 1) => { const ws = wb.Sheets[sheet]; const head = XLSX.utils.sheet_to_json(ws, { header: 1 })[0]; return ws[XLSX.utils.encode_cell({ r: row, c: head.indexOf(col) })]; };
+  const serial = t => (Date.UTC(+t.slice(0, 4), +t.slice(5, 7) - 1, +t.slice(8, 10), +t.slice(11, 13) || 0, +t.slice(14, 16) || 0) - Date.UTC(1899, 11, 30)) / 864e5;
+  const first = scopeFirst(s, filters);
+  const start = at('Kayıt listesi', 'Başlangıç');
+  assert.deepEqual([start.t, start.z, start.v], ['n', FORMATS.datetime, serial(first.start)]);
+  const net = at('Kayıt listesi', 'Net süre (kişi başı)');
+  assert.deepEqual([net.t, net.z], ['n', '[h]:mm']);
+  assert.ok(Math.abs(net.v - netHours(first) / 24) < 1e-9);
+  const entered = at('Kayıt listesi', 'Girildi');
+  assert.deepEqual([entered.t, entered.z], ['n', FORMATS.date]);
+  const ozet = XLSX.utils.sheet_to_json(wb.Sheets['Özet'], { header: 1 });
+  const rate = wb.Sheets['Özet']['B' + (ozet.findIndex(r => r[0] === 'Ret oranı') + 1)];
+  assert.deepEqual([rate.t, rate.z], ['n', FORMATS.percent]);
+  assert.ok(rate.v > 0 && rate.v < 1);
+  for (const label of ['Uyumsuz destek (açık)', 'Uyumsuz destek (toplam)']) assert.equal(typeof ozet.find(r => r[0] === label)?.[1], 'number', label);
+  assert.equal(at('Günlük', 'Tarih').z, FORMATS.date);
+  assert.equal(at('Giriş gecikmesi', 'Pay').z, FORMATS.percent);
+  assert.deepEqual([at('D Özet', 'Ret oranı').z, at('D Özet', 'Başlangıç').z, at('D Dönemler', 'Bitiş').z], [FORMATS.percent, FORMATS.date, FORMATS.date]);
+  // Ekranda aynı değerler eskisi gibi okunur.
+  const { display } = await import('../lib/excel.mjs');
+  assert.equal(display({ type: 'duration', value: 7.5 }), '7:30');
+  assert.equal(display({ type: 'percent', value: 0.138 }), '%13,8');
+  assert.equal(display({ type: 'datetime', value: '2026-12-14T15:30' }), '2026-12-14 15:30');
+});
+function scopeFirst(s, { from, to }) {
+  return s.supports.find(r => r.start.slice(0, 10) >= from && r.start.slice(0, 10) <= to);
+}
+
+// M9: İngilizce arayüzde Dashboard Excel'i Türkçe iniyordu: sayfa adları ve başlıklar nesne anahtarıydı ve derleme
+// nesne anahtarlarını çevirmiyor. Test lib/dashboard.mjs'i derlemedeki çeviriyle İngilizce derleyip çalıştırır.
+test('M9 İngilizce arayüzde Dashboard Excel sayfa adları ve başlıkları İngilizce', async () => {
+  const { readFileSync, writeFileSync, mkdtempSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const path = await import('node:path');
+  const { pathToFileURL } = await import('node:url');
+  const { donustur } = await import('../ceviri/donustur.mjs');
+  const en = JSON.parse(readFileSync(new URL('../lib/i18n/en.json', import.meta.url), 'utf8'));
+  const dir = mkdtempSync(path.join(tmpdir(), 'destek-m9-'));
+  try {
+    const runtime = path.join(dir, 'rt.mjs');
+    writeFileSync(runtime, `const D = ${JSON.stringify(en)};\nexport const __t = s => Object.hasOwn(D, s) ? D[s] : s;\nexport const __tt = (k, ...v) => (Object.hasOwn(D, k) ? D[k] : k).replace(/\\{(\\d+)\\}/g, (m, i) => String(v[+i]));\nexport const __tn = (n, s) => __t(s);\nexport const __L = () => 'en-GB';\n`);
+    const lib = new URL('../lib/', import.meta.url);
+    const code = donustur(readFileSync(new URL('dashboard.mjs', lib), 'utf8'), new Set(Object.keys(en)), pathToFileURL(runtime).href)
+      .replace(/from '\.\/([\w-]+\.mjs)'/g, (m, f) => `from '${new URL(f, lib).href}'`);
+    const file = path.join(dir, 'dashboard.en.mjs');
+    writeFileSync(file, code);
+    globalThis.__DIL = 'en';
+    const { dashboard, dashboardSheets } = await import(pathToFileURL(file).href);
+    const s = demoState(now);
+    const d = dashboard(s, { from: '2026-11-18', to: '2026-12-15' });
+    const sheets = dashboardSheets(d, { from: '2026-11-18', to: '2026-12-15', scope: 'All', groupName: 'Department', deptName: id => id, mismatch: true });
+    assert.deepEqual(Object.keys(sheets), ['Summary', 'Periods', 'Units', 'Support matrix', 'Mismatched support']);
+    const TR = /[çğıöşüÇĞİÖŞÜ]|Toplam|Bölüm|Dönem|Kesinle|Başla|Bitiş|Kayıt|Kişi/;
+    for (const [name, sh] of Object.entries(sheets)) for (const c of sh.columns.filter(c => !s.departments.some(x => x.id === c))) assert.doesNotMatch(String(c), TR, name + ': ' + c);
+    for (const r of sheets.Periods.rows) assert.doesNotMatch(String(r[0]), TR);
+  } finally {
+    globalThis.__DIL = undefined;
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

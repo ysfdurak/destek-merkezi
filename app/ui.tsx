@@ -6,6 +6,7 @@ import LangSwitch from './lang-switch';
 import Dashboard from './dashboard';
 import BulkEntry from './bulk';
 import ReportCenter from './report-center';
+import {workbookOf} from '../lib/excel.mjs';
 import OrgEditor from './org-editor';
 import KurulumPanel from './kurulum';
 import {levels,plural,lower} from '../lib/org.mjs';
@@ -21,9 +22,9 @@ const roles:any={admin:'Sistem yöneticisi',manager:'Bölüm yetkilisi',auditor:
 const menu=[['overview','Genel bakış',LayoutDashboard],['dashboard','Dashboard',Gauge],['supports','Destek kayıtları',ArrowLeftRight],['approvals','Onay kutusu',CheckCheck],['mismatches','Uyumsuz destekler',TriangleAlert],['attendance','Veri ve kontroller',FileSpreadsheet],['reports','Raporlar',ChartNoAxesCombined],['definitions','Tanımlar ve kullanıcılar',UsersRound],['periods','Dönem yönetimi',CalendarClock],['settings','Parametreler',Settings2],['history','İşlem geçmişi',History]] as const;
 function Badge({status,children}:any){return <span className={'badge '+status}><i/>{children||statusName[status]}</span>}
 function Empty({text='Bu görünümde kayıt bulunmuyor.'}:any){return <div className="empty"><CheckCircle2 size={28}/><strong>{text}</strong><span>Filtreleri değiştirebilir veya yeni bir kayıt ekleyebilirsin.</span></div>}
-// Excel dosyası olarak indirir; sayılar sayı olarak kalır (Türkçe Excel'de toplanabilir).
+// Excel dosyası olarak indirir; sayı, tarih, süre ve yüzde gerçek hücre türüyle yazılır (lib/excel.mjs, M23).
 // rows bir dizi ise tek sayfa; { 'Sayfa adı': dizi } nesnesi ise her biri ayrı sayfa olur.
-async function download(name:string,rows:any){const XLSX:any=await import('xlsx');const wb=XLSX.utils.book_new();const sheets=Array.isArray(rows)?{Veri:rows}:rows;for(const [n,r] of Object.entries(sheets))XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(r as any[]),n.slice(0,31));XLSX.writeFile(wb,name);}
+async function download(name:string,rows:any){const XLSX:any=await import('xlsx');XLSX.writeFile(workbookOf(XLSX,rows),name);}
 const round2=(x:number)=>Math.round(x*100)/100;
 const localNow=()=>new Date(Date.now()+3*3600000).toISOString().slice(0,16);
 export default function App(){
