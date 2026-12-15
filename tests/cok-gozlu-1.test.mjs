@@ -208,3 +208,27 @@ test('M71 toplu destek şablonu: gerçek tarih hücresi, ertesi gün, açıklama
   assert.equal(b.rows.length, 0);
   assert.ok(b.errors.every(e => /örnek satır/i.test(e)), b.errors.join('\n'));
 });
+
+// Örnek alan: M26 işlem geçmişinde yalnız "Örnek çalışma alanı hazırlandı" vardı; M50 gece açılan alanda bugünün
+// puantajı herkes için 18:30'a kadar "İşe geldi" diye hazırdı.
+test('M26/M50 örnek alanın işlem geçmişi kararları izler; bugünün puantajı gün bitmeden gelmez', async () => {
+  const { today, mismatches, scoped } = await import('../lib/domain.mjs');
+  for (const at of [now, new Date('2026-12-15T22:40:00Z')]) {
+    const s = demoState(at);
+    const ev = (action, code) => s.events.some(e => e.action === action && e.detail.startsWith(code));
+    for (const r of s.supports) {
+      assert.ok(ev('Destek onaya gönderildi', r.code), r.code + ' gönderim');
+      const was = r.status === 'cancelled' ? r.cancelledFrom : r.status;
+      if (r.decidedAt && was === 'approved') assert.ok(ev(r.source === 'auto' ? 'Otomatik onay' : 'Destek onaylandı', r.code), r.code + ' onay');
+      if (was === 'rejected') assert.ok(ev('Destek reddedildi', r.code), r.code + ' ret');
+      if (r.status === 'cancelled') assert.ok(ev('Destek geri çekildi', r.code), r.code + ' geri çekme');
+    }
+    const times = s.events.map(e => e.time);
+    assert.deepEqual(times, [...times].sort().reverse(), 'geçmiş yeniden eskiye');
+    const ayse = s.users.find(u => u.id === 'u-top');
+    assert.ok(scoped(s, ayse).events.length > 1, 'bölüm yetkilisi kendi işlemlerini görür');
+    const d = today(at);
+    assert.deepEqual(s.attendance.filter(a => a.date === d).map(a => [a.personId, a.status, a.label]), [['p2', 'absent', 'Yıllık izin']], at.toISOString());
+    assert.equal(mismatches(s, s.supports.find(r => r.code === 'DST-0003'))[0]?.code, 'absent', 'uyumsuzluk örneği sürer');
+  }
+});

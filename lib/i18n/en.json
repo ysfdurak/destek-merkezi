@@ -1179,5 +1179,7 @@
  "Kişi bazında kayıtlar": "Records per person",
  "Net süre": "Net time",
  "Her kişi her kayıt için ayrı satırda; puantajla sicil ve tarihten eşleştirilir.": "One row per person per record; matches the timesheet by staff ID and date.",
- "Kişi bazında": "Per person"
+ "Kişi bazında": "Per person",
+ "{0} · {1}": "{0} · {1}",
+ "Yıllık izin": "Annual leave"
 }
