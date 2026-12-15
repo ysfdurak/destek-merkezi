@@ -8,6 +8,7 @@ Sürüm numarası üç yerde aynıdır: `package.json`, `server/surum.mjs` ve bu
 Çok gözlü tarama düzeltmeleri (15 Aralık 2026).
 
 - **Otomatik onay kendiliğinden çalışır:** demo alanında arka plan kuralları alan açıldığında/okunduğunda (dakikada en çok bir kez) çalışır; süresi dolan kayıt artık "Kuralları çalıştır" beklemez. Otomatik onay işlem geçmişinde düğmeye basana değil "Sistem"e yazılır.
+- **Örnek alanın karar bilgisi tutarlı:** her onay/ret karar veren ve zamanla gelir; sistem onayı "Sistem"e ve süresinin dolduğu ana yazılır; hiçbir kayıt girilmeden onaya gönderilmiş görünmez. Onay süresi raporu karar zamanı olmayan kaydı sessizce düşürmez, notta söyler.
 
 ## [1.8.0] - 2026-11-30
 
