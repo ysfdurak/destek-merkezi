@@ -66,7 +66,7 @@ test('local application serves assets, sets up accounts and enforces approval ro
   assert.equal(view.actor.id,'u-sev');
   assert.equal(view.canTest,false);
   assert.equal((await action('rules',{},view.revision,manager)).status,400);
-  assert.equal((await action('decision',{id:'r2',status:'rejected',reason:'Test ret'},view.revision,manager)).status,200);
+  assert.equal((await action('decision',{id:'r2',status:'rejected',reason:'Test ret gerekçesi'},view.revision,manager)).status,200);
   assert.equal((await action('rules',{},view.revision)).status,409);
   assert.equal((await state()).state.supports.find(row=>row.id==='r2').status,'rejected');
   assert.equal((await request('/api/mail-test',{},manager)).status,403);

@@ -76,6 +76,8 @@ export function candidates(code, { keys = false } = {}) {
   const out = [];
   walk.fullAncestor(ast, (n, st, anc) => {
     const parent = anc[anc.length - 2];
+    // Dosya başlıklarını tanıyan eş ad listeleri çevrilmez: İngilizce arayüzde de Türkçe başlıklı dosya tanınır.
+    if (anc.some(x => x.type === 'Property' && x.key?.name === 'aliases')) return;
     if (n.type === 'Literal' && typeof n.value === 'string') {
       if (!parent) return;
       if ((parent.type === 'Property' || parent.type === 'MethodDefinition' || parent.type === 'PropertyDefinition') && parent.key === n && !parent.computed) {

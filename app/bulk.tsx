@@ -1,10 +1,10 @@
 // Toplu destek girişi.
 // 1) Kişileri sabitle: kişileri ve tarih aralığını (ör. 3 gün) seç, vardiyayı seç → her kişi ve gün için satır oluşur.
 // 2) Satırları kontrol et: vardiyalı satırda saat ve mola vardiyadan gelir (değiştirilemez); vardiyasız satırda elle girilir.
-// Aynı tarih ve vardiyadaki (veya aynı saatlerdeki) kişiler tek destek kaydında birleşir. Aynı kişi aynı gün iki kez girilemez.
+// Aynı tarih ve vardiyadaki (veya aynı saatlerdeki) kişiler tek destek kaydında birleşir. Aynı kişinin saatleri çakışan iki satırı girilemez.
 import React, { useState } from 'react';
 import { Copy, Trash2, Upload, Download, X, Pin, Plus } from 'lucide-react';
-import { addDays, instant, today, writable, isActive, shiftTimes, shiftBreak, netHours, durationText } from '../lib/domain.mjs';
+import { addDays, instant, today, writable, isActive, shiftTimes, shiftBreak, netHours, durationText, overlapping } from '../lib/domain.mjs';
 import { SUPPORT_FIELDS, guessMapping, buildSupportRows, supportTemplate, supportTemplateBook } from '../lib/import.mjs';
 
 let rowKey = 0;
@@ -27,10 +27,11 @@ export default function BulkEntry({ s, u, busy, error, onSubmit, onClose, downlo
 
   // Satırın gerçek başlangıç/bitişi (vardiyalı ise vardiyadan)
   const timesOf = (r: any) => { const sh = shiftOf(r.shiftId); if (sh) return shiftTimes(sh, r.date); const endDate = r.endTime <= r.startTime ? addDays(r.date, 1) : r.date; return { start: r.date + 'T' + r.startTime, end: endDate + 'T' + r.endTime, breakMinutes: +r.breakMinutes || 0 }; };
-  // Aynı kişi aynı gün: satırlar arasında veya mevcut kayıtlarla
-  const dupKeys = (() => { const seen = new Map<string, number>(); rows.filter(r => r.personId).forEach(r => seen.set(r.personId + r.date, (seen.get(r.personId + r.date) ?? 0) + 1)); return seen; })();
-  const existing = (r: any) => r.personId && s.supports.find((x: any) => isActive(x) && x.personIds.includes(r.personId) && x.start.slice(0, 10) === r.date);
-  const rowProblem = (r: any) => !r.personId ? '' : (dupKeys.get(r.personId + r.date) ?? 0) > 1 ? 'Bu kişi bu tarihte iki kez var' : existing(r) ? 'Bu tarihte zaten kaydı var (' + existing(r).code + ')' : '';
+  // Aynı kişinin çakışan saatleri: satırlar arasında veya mevcut kayıtlarla. Aynı gün ayrı saatler girilebilir.
+  const complete = (r: any) => r.personId && r.date && (shiftOf(r.shiftId) || (r.startTime && r.endTime));
+  const clashesRow = (r: any) => { const a = timesOf(r); return rows.some(x => { if (x.key === r.key || x.personId !== r.personId || !complete(x)) return false; const b = timesOf(x); return a.start < b.end && a.end > b.start; }); };
+  const existing = (r: any) => { const t = timesOf(r); return overlapping(s, r.personId, t.start, t.end); };
+  const rowProblem = (r: any) => !complete(r) ? '' : clashesRow(r) ? 'Bu kişinin aynı saatlerde başka satırı var' : existing(r) ? 'Bu saatlerde zaten kaydı var (' + existing(r).code + ')' : '';
 
   function applyPin() {
     setLocalError('');

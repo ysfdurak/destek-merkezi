@@ -143,7 +143,7 @@ test('M30 reddedilen uyumsuz kayıt raporda, türe göre tabloda ve dönem özet
 // M85: Birim raporunda "Onay bekleyen / Reddedilen / İptal" bir birimin veren ya da alan olduğu kayıtları sayar
 // (bilinçli: her satır o birimi ilgilendiren kayıtlar). Ama üst düzeyde aynı birim içindeki kayıt hem veren hem alan
 // tarafta olduğundan aynı hücrede iki kez sayılıyordu. Ayrıca sütun toplamının kayıt sayısı olmadığı söylenmiyordu.
-test('M85 birim raporunda bir kayıt aynı hücrede iki kez sayılmaz; sütun toplamı notla açıklanır', async () => {
+test('M85 birim raporu veren ve alan tarafı ayrı sayar; sütun toplamı kayıt sayısına eşittir', async () => {
   const { buildReport } = await import('../lib/reports.mjs');
   const { ancestorAt } = await import('../lib/org.mjs');
   const s = seed('owner', 'demo@ornek.test', now);
@@ -151,10 +151,21 @@ test('M85 birim raporunda bir kayıt aynı hücrede iki kez sayılmaz; sütun to
   const filters = { from: day, to: day, groupLevel: 2 };
   const sec = buildReport('bolum', s, filters).sections[0];
   const cik = sec.rows.find(r => r[0] === 'Çıkış Operasyonları Müdürlüğü');
-  const pendingCik = s.supports.filter(r => r.status === 'pending' && [r.fromDept, r.toDept].some(d => ancestorAt(s, d, 2) === 'CIK')).length;
-  assert.equal(cik[sec.columns.indexOf('Onay bekleyen')], pendingCik);
-  assert.match(sec.note, /toplam/i);
-  assert.match(buildReport('bolum', s, { from: day, to: day }).sections[0].note ?? '', /toplam/i);
+  const inDay = s.supports.filter(r => r.start.slice(0, 10) === day);
+  const pending = inDay.filter(r => r.status === 'pending' && r.realized);
+  for (const [side, key] of [['veren', 'fromDept'], ['alan', 'toDept']]) {
+    const col = sec.columns.indexOf('Onay bekleyen (' + side + ')');
+    assert.ok(col > 0, side);
+    const own = pending.filter(r => ancestorAt(s, r[key], 2) === 'CIK').length;
+    assert.ok(cik[col] >= own);
+  }
+  for (const level of [1, 2]) {
+    const x = buildReport('bolum', s, { from: day, to: day, groupLevel: level }).sections[0];
+    const sum = name => x.rows.reduce((t, r) => t + r[x.columns.indexOf(name)], 0);
+    for (const status of ['Onay bekleyen', 'Reddedilen', 'İptal']) assert.equal(sum(status + ' (veren)'), sum(status + ' (alan)'), status);
+    assert.equal(sum('Reddedilen (veren)'), inDay.filter(r => r.status === 'rejected').length);
+    assert.match(x.note, /Veren sütunları/);
+  }
 });
 
 // M5: Excel "Girildi" sütunu kaydın giriş zamanının UTC tarihini yazıyordu (createdAt.slice(0, 10)); Türkiye'de

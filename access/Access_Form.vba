@@ -243,8 +243,8 @@ Private Sub Decide(ByVal decision As String)
     a = Requests(Me.lstRequests.ListIndex + 1)
     If a(8) <> "1" Then Exit Sub
     reason = Trim$(Nz(Me.txtReason, ""))
-    If decision = "rejected" And Len(reason) = 0 Then
-        Me.txtStatus = "Ret gerekcesi zorunlu."
+    If decision = "rejected" And Len(reason) < 10 Then
+        Me.txtStatus = "Ret gerekcesi en az 10 karakter olmali."
         Me.txtReason.SetFocus
         Exit Sub
     End If
