@@ -225,3 +225,24 @@ test('M14 değişiklik yapılmadan onaya gönderme onaylı ve bekleyen kaydı ye
   const { readFileSync } = await import('node:fs');
   assert.match(readFileSync(new URL('../app/ui.tsx', import.meta.url), 'utf8'), /disabled=\{busy\|\|\(modal\.type==='support'&&unchangedResubmit\(modal\.value,form\)\)\}/);
 });
+
+// M27: bitişi geçmiş "Planlanan destek" kabul ediliyor, onaylansa da hiçbir zaman kesinleşmiyordu. Kural belgedeki
+// "bitişi henüz gelmemiş destek yalnızca planlanan olarak girilir" kuralının simetriği: bitişi geçmiş destek
+// planlanan olarak girilemez. Örnek alan da bu kuralı sağlar (hata defteri: örnek veri iş kurallarını sağlar).
+test('M27 bitişi geçmiş destek planlanan olarak girilemez; örnek alandaki planlanan kayıtlar gönderildiğinde gelecekteydi', async () => {
+  const { addDays, today, instant } = await import('../lib/domain.mjs');
+  const s = seed('owner', 'owner@example.com', now);
+  const top = s.users.find(x => x.id === 'u-top');
+  const d = addDays(today(now), -3);
+  const p = { fromDept: 'TOP', toDept: 'SEV', personIds: ['p1'], start: d + 'T09:00', end: d + 'T12:00', breakMinutes: 0 };
+  assert.throws(() => applyAction(s, top, 'support', { ...p, realized: false }, now), /planlanan/);
+  applyAction(s, top, 'support', { ...p, realized: true }, now);
+  // Devam eden destek (başladı, bitmedi) planlanan girilebilir.
+  const t = today(now);
+  s.supports = s.supports.filter(r => !r.personIds.includes('p2'));
+  applyAction(s, top, 'support', { fromDept: 'TOP', toDept: 'MAL', personIds: ['p2'], start: t + 'T12:00', end: t + 'T18:00', breakMinutes: 0, realized: false }, now);
+  for (const at of moments) {
+    const x = demoState(at);
+    for (const r of x.supports) if (!r.realized) assert.ok(instant(r.end) > new Date(r.submittedAt), 'planlanan kayıt geçmişe girilmiş: ' + r.code + ' @ ' + at.toISOString());
+  }
+});
