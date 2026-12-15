@@ -343,3 +343,40 @@ test('M9 İngilizce arayüzde Dashboard Excel sayfa adları ve başlıkları İn
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+// M31: üstünde başlık satırı olan puantaj dosyası eşleştirilemiyordu: sütunlar "__EMPTY", "__EMPTY_1"… diye geliyor,
+// başlık satırı veri sayılıyor ("10 satır okundu"), başlık satırı seçilemiyordu.
+test('M31 başlık satırı bulunur, seçilebilir; kütüphane yer tutucu adları görünmez', async () => {
+  const XLSX = await import('xlsx');
+  const { detectHeaderRow, recordsFrom, guessMapping, buildRows } = await import('../lib/import.mjs');
+  const aoa = [['Aralık 2026 Puantaj Listesi - İstanbul DM'], ['Sicil No', 'Ad Soyad', 'Tarih', 'Puantaj Kodu', 'Giriş', 'Çıkış', 'Net Saat'],
+    ...Array.from({ length: 9 }, (_, i) => ['100' + (i % 6 + 1), 'Kişi ' + i, '2026-12-0' + (i + 1), 'Geldi', '07:30', '16:30', 8])];
+  // Dosya gerçekten Excel'den okunuyormuş gibi: yaz, oku, arayüzdeki gibi satır dizisine çevir.
+  const ws = XLSX.utils.aoa_to_sheet(aoa), wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Puantaj');
+  const read = XLSX.read(XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }), { type: 'buffer' });
+  const rows = XLSX.utils.sheet_to_json(read.Sheets[read.SheetNames[0]], { header: 1, raw: true, defval: '' });
+  const h = detectHeaderRow(rows);
+  assert.equal(h, 1);
+  const { headers, records, rowOffset } = recordsFrom(rows, h);
+  assert.equal(records.length, 9, 'başlık satırı veri sayılmamalı');
+  assert.deepEqual(headers, ['Sicil No', 'Ad Soyad', 'Tarih', 'Puantaj Kodu', 'Giriş', 'Çıkış', 'Net Saat']);
+  assert.equal(rowOffset, 3);
+  const mapping = guessMapping(headers, 'attendance');
+  assert.equal(mapping.code, 'Sicil No');
+  assert.equal(mapping.date, 'Tarih');
+  // Kullanıcı başka satır seçebilir (ör. ilk satır): boş başlıklar okunur adla gelir, __EMPTY görünmez.
+  const first = recordsFrom(rows, 0);
+  assert.ok(first.headers.every(x => !/__EMPTY/.test(x)), first.headers.join(', '));
+  assert.deepEqual(first.headers.slice(0, 3), ['Aralık 2026 Puantaj Listesi - İstanbul DM', 'Sütun B', 'Sütun C']);
+  // Satır numaraları Excel'deki satırlarla aynı: 3. satırdaki hatalı tarih "Satır 3" diye bildirilir.
+  const bad = recordsFrom([...rows.slice(0, 2), ['1001', 'X', 'tarih değil', 'Geldi', '', '', ''], ...rows.slice(3)], 1);
+  const out = buildRows(bad.records, mapping, 'attendance', { Geldi: 'present' }, bad.rowOffset);
+  assert.match(out.errors.join('\n'), /Satır 3\b/);
+  // Arayüz bu yolu kullanır ve başlık satırı seçici gösterir.
+  const { readFileSync } = await import('node:fs');
+  const ui = readFileSync(new URL('../app/ui.tsx', import.meta.url), 'utf8');
+  assert.match(ui, /detectHeaderRow\(aoa\)/);
+  assert.match(ui, /aria-label="Başlık satırı"/);
+  assert.doesNotMatch(ui, /sheet_to_json\(wb\.Sheets\[wb\.SheetNames\[0\]\],\{raw:true/);
+});

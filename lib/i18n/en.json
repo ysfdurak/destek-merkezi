@@ -1092,5 +1092,8 @@
  "Birimler": "Units",
  "Destek matrisi": "Support matrix",
  "Uyumsuz destek (açık)": "Mismatched support (open)",
- "Uyumsuz destek (toplam)": "Mismatched support (total)"
+ "Uyumsuz destek (toplam)": "Mismatched support (total)",
+ "Başlık satırı": "Header row",
+ "{0}. satır: ": "Row {0}: ",
+ "Sütun {0}": "Column {0}"
 }
