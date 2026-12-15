@@ -245,3 +245,10 @@ table.sortable th.sorted{color:#1e7661}
 /* Eylem satırı dar ekranda alta sarar; Raporlar önizlemesinde "Tümünü yazdır" 390 px'te kartın dışında kalıyordu (M19) */
 .detail-buttons{flex-wrap:wrap}
 @media (max-width:640px){.panel-head{flex-wrap:wrap}.panel-head>.detail-buttons{width:100%}}
+
+/* Erişilebilirlik (çok gözlü tarama, ciddiyet 1): "İçeriğe geç" yalnız klavye odağında görünür (M73); ana ekrandaki
+   "Gösterge paneli" bağlantısı 18 px yükseklikteydi, dokunma hedefi en az 32 px (M62). */
+.skip-link{position:absolute;left:12px;top:-60px;z-index:300;background:#fff;color:var(--teal-dark);border:2px solid var(--teal);border-radius:7px;padding:10px 14px;font-size:13px;font-weight:650}
+.skip-link:focus{top:12px}
+.content:focus{outline:none}
+.panel-foot button{min-height:32px;padding:4px 8px;border-radius:6px}

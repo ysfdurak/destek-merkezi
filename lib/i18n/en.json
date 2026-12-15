@@ -1124,5 +1124,12 @@
  "vardiya": "shift",
  "Puantaj": "Timesheet",
  "SÜRE (SA:DK)": "TIME (H:MM)",
- "sa": "h"
+ "sa": "h",
+ "Bu alan": "This field",
+ "{0} zorunlu.": "{0} is required.",
+ "{0} en az {1} olmalı.": "{0} must be at least {1}.",
+ "{0} en fazla {1} olmalı.": "{0} must be at most {1}.",
+ "{0} en az {1} karakter olmalı.": "{0} must be at least {1} characters.",
+ "{0} geçerli değil.": "{0} is not valid.",
+ "İçeriğe geç": "Skip to content"
 }

@@ -327,5 +327,61 @@ class SenaryoTesti(unittest.TestCase):
         self.assertIsNone(re.search(r"\d{4}-\d{2}-\d{2}", sayfa.locator("main").inner_text()))
 
 
+    def test_m60_m73_odak_geri_doner_gecerli_ekran_ve_icerige_gec(self):
+        # Escape odağı <body>'ye düşürüyordu; yan menüde geçerli ekran işaretli değildi, "İçeriğe geç" yoktu.
+        sayfa = self._demo()
+        senaryo.menu(sayfa, "Destek kayıtları")
+        self.assertEqual(sayfa.locator("aside nav button[aria-current=page]").inner_text().strip(), "Destek kayıtları")
+        satir = sayfa.locator("main tbody tr").first
+        satir.focus()
+        sayfa.keyboard.press("Enter")
+        sayfa.locator("[role=dialog]").wait_for()
+        sayfa.keyboard.press("Escape")
+        sayfa.locator("[role=dialog]").first.wait_for(state="detached")
+        self.assertTrue(satir.evaluate("e => e === document.activeElement"), "odak satıra dönmedi")
+        yeni = sayfa.get_by_role("button", name="Yeni destek")
+        yeni.focus()
+        sayfa.keyboard.press("Enter")
+        sayfa.locator("[role=dialog]").wait_for()
+        sayfa.keyboard.press("Escape")
+        sayfa.locator("[role=dialog]").first.wait_for(state="detached")
+        self.assertTrue(yeni.evaluate("e => e === document.activeElement"), "odak Yeni destek'e dönmedi")
+        sayfa.reload()
+        sayfa.wait_for_selector("main h1")
+        sayfa.keyboard.press("Tab")
+        self.assertEqual(sayfa.evaluate("document.activeElement.textContent"), "İçeriğe geç")
+        sayfa.keyboard.press("Enter")
+        self.assertEqual(sayfa.evaluate("document.activeElement.id"), "icerik")
+
+    def test_m45_m58_m82_gecersiz_alan_uygulama_iletisi(self):
+        # Boş ret gerekçesi, eksi mola ve geçersiz parametre yalnız tarayıcı balonuyla (ya da hiç) uyarıyordu;
+        # eksi mola canlı özette net süreyi artırıyordu.
+        sayfa = self._demo()
+        senaryo.menu(sayfa, "Onay kutusu")
+        sayfa.locator("main .approval-card").first.get_by_role("button", name="Reddet").click()
+        sayfa.get_by_role("button", name="Gerekçeyle reddet").click()
+        self.assertIn("Ret gerekçesi zorunlu.", sayfa.locator("[role=dialog] [role=alert]").inner_text())
+        sayfa.keyboard.press("Escape")
+        senaryo.menu(sayfa, "Genel bakış")
+        sayfa.get_by_role("button", name="Yeni destek").click()
+        dlg = sayfa.locator("[role=dialog]")
+        dlg.get_by_label("Başlangıç tarih ve saat").fill("2026-12-30T09:00")
+        dlg.get_by_label("Bitiş tarih ve saat").fill("2026-12-30T10:00")
+        dlg.get_by_label("Mola (dakika)").fill("-1")
+        self.assertIn("kişi başı 1:00 saat", dlg.locator(".calculation").inner_text())
+        sayfa.get_by_role("button", name="Onaya gönder").click()
+        self.assertIn("Mola (dakika) en az 0 olmalı.", dlg.locator("[role=alert]").inner_text())
+        sayfa.keyboard.press("Escape")
+        self._ekran(sayfa, "Parametreler")
+        sayfa.locator("main input[type=number]").first.fill("0")
+        sayfa.get_by_role("button", name="Parametreleri kaydet").click()
+        self.assertIn("en az 1 olmalı", sayfa.locator("main [role=alert]").inner_text())
+
+    def test_m62_ana_ekran_gosterge_paneli_baglantisi_dokunma_hedefi(self):
+        sayfa = self._demo()
+        yukseklik = sayfa.locator(".panel-foot button").evaluate("b => b.getBoundingClientRect().height")
+        self.assertGreaterEqual(yukseklik, 24)
+
+
 if __name__ == "__main__":
     unittest.main()
