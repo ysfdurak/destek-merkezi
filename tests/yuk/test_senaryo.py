@@ -383,5 +383,27 @@ class SenaryoTesti(unittest.TestCase):
         self.assertGreaterEqual(yukseklik, 24)
 
 
+    def test_m37_m38_m75_telefonda_kayan_tablo_ipucu_ve_geri_bildirim_icerigi_ortmez(self):
+        # 390 px'te tablolar ve sekmeler kartın dışına taşıyordu ama kaydırma ipucu yoktu; sayfa sonunu
+        # "Geri bildirim ver" düğmesi örtüyordu.
+        sayfa = self._demo(genislik=390)
+        senaryo.menu(sayfa, "Destek kayıtları")
+        kap = sayfa.locator("main .table-scroll").first
+        olcu = kap.evaluate("e => ({ tasar: e.scrollWidth > e.clientWidth, arka: getComputedStyle(e).backgroundImage })")
+        self.assertTrue(olcu["tasar"])
+        self.assertIn("radial-gradient", olcu["arka"], "kayan tabloda kenar gölgesi (kaydırma ipucu) yok")
+        self._ekran(sayfa, "Tanımlar ve kullanıcılar")
+        self.assertIn("radial-gradient", sayfa.locator("main .sub-tabs").evaluate("e => getComputedStyle(e).backgroundImage"))
+        sayfa.goto(self.adres.rstrip("/") + "/#/kayitlar")
+        sayfa.wait_for_selector("main h1")
+        sayfa.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)")
+        sayfa.wait_for_timeout(200)
+        alt = sayfa.evaluate("""() => { const h = document.querySelector('[data-geri-bildirim]'); const d = h && h.shadowRoot.querySelector('button');
+            const son = [...document.querySelectorAll('main footer > span')].map(e => e.getBoundingClientRect().bottom);
+            return { dugme: d ? d.getBoundingClientRect().top : null, icerik: Math.max(...son) }; }""")
+        if alt["dugme"] is not None:
+            self.assertLessEqual(alt["icerik"], alt["dugme"], alt)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -252,3 +252,11 @@ table.sortable th.sorted{color:#1e7661}
 .skip-link:focus{top:12px}
 .content:focus{outline:none}
 .panel-foot button{min-height:32px;padding:4px 8px;border-radius:6px}
+
+/* Telefon düzeni (ciddiyet 1). Yana kayan tablo ve sekme şeridi kaydırılabildiğini kenarda gölgeyle söyler: 390 px'te
+   personel tablosunda Durum/Düzenle, kayıt listesinde Durum ekran dışındaydı ve kaydırma ipucu yoktu (M37, M38).
+   Gölge yalnız içerik taşınca görünür (local arka plan kaydırılınca kenarı örter). */
+.table-scroll,.sub-tabs{background:linear-gradient(to right,#fff 30%,#fff0) left center/32px 100% no-repeat local,linear-gradient(to left,#fff 30%,#fff0) right center/32px 100% no-repeat local,radial-gradient(farthest-side at 0 50%,#173d3533,#0000) left center/14px 100% no-repeat scroll,radial-gradient(farthest-side at 100% 50%,#173d3533,#0000) right center/14px 100% no-repeat scroll}
+.sub-tabs{background-color:transparent}
+/* Sağ alttaki "Geri bildirim ver" düğmesi sayfanın sonunu örtmesin: içerik düğmenin üstüne kadar kaydırılabilir (M75). */
+.content>footer{padding-bottom:84px}
