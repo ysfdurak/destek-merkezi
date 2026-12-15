@@ -1100,5 +1100,9 @@
  " kayıt karşı bölümün onayında": " records awaiting the other department",
  " kayıt onay bekliyor": " records awaiting approval",
  " kayıt senden onay bekliyor": " records awaiting your approval",
- "Önceki karar (artık geçerli değil)": "Earlier decision (no longer valid)"
+ "Önceki karar (artık geçerli değil)": "Earlier decision (no longer valid)",
+ "Sıralama": "Sort",
+ "Destek tarihi (yeniden eskiye)": "Support date (newest first)",
+ "Destek tarihi (eskiden yeniye)": "Support date (oldest first)",
+ "Giriş zamanı (yeniden eskiye)": "Entry time (newest first)"
 }

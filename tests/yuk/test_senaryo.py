@@ -194,5 +194,18 @@ class SenaryoTesti(unittest.TestCase):
                 self.assertNotIn("Sonuçlandırabileceğin bekleyen kayıt yok", kutu, rol)
 
 
+    def test_m24_kayit_listesi_destek_tarihine_gore_sirali(self):
+        # Liste "DESTEK / TARİH" sütunuyla açılıyor ama giriş sırasıyla geliyordu (14 Ara, 15 Ara, 12 Ara, 8 Ara, 12 Ara…).
+        sayfa = self._demo()
+        senaryo.menu(sayfa, "Destek kayıtları")
+        kayitlar = sayfa.evaluate("fetch('/api/state').then(r => r.json()).then(v => v.state.supports.map(r => [r.code, r.start]))")
+        bekle = lambda ters: [k for k, _ in sorted(kayitlar, key=lambda x: (x[1], x[0]), reverse=ters)]
+        gorunen = lambda: sayfa.locator("main tbody tr strong.code").all_inner_texts()
+        self.assertEqual(gorunen(), bekle(True), "varsayılan: destek tarihi, yeniden eskiye")
+        sayfa.get_by_label("Sıralama").select_option("date-asc")
+        sayfa.wait_for_timeout(200)
+        self.assertEqual(gorunen(), bekle(False), "eskiden yeniye")
+
+
 if __name__ == "__main__":
     unittest.main()
