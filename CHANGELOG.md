@@ -31,6 +31,7 @@ Sürüm numarası üç yerde aynıdır: `package.json`, `server/surum.mjs` ve bu
 Ciddiyet 1 (toplu) düzeltmeleri:
 
 - **İngilizce arayüz (M7, M8, M35, M36, M72):** Türkçe açılmış alan İngilizceye geçince hiyerarşi düzey adları ("All bölüms", "Bölüm level support", "Giver bölüm", "Bölüms" sayfası) ve işlem geçmişi (“Örnek çalışma alanı hazırlandı”, “Destek onaylandı”) Türkçe kalıyordu; düzey adları ve geçmiş ekranda sözlükle çevrilir, Türkçe harfli (çevrilmemiş) düzey adına "s" eklenmez. Sekme başlığı arayüz dilinde ve ekranın adıyla. Birimler ve çoğullar: "3:45 h · 1 person", "30.6 h", "4 system approvals", "median 1 day". İngilizce Excel sayfa adları 31 karakterde kesilmez ("Giver-receiver matrix", "Entry delay"). Türkçe geçmişte iç kodlar görünmez: "önceki durum: Onaylandı", "Puantaj · 9 satır".
+- **Tarih, süre ve sayı yazımı (M11, M41, M64, M67, M68, M80, M84; M10'un liste kısmı):** kişinin okuduğu tarih her yerde gg.aa.yyyy (puantaj tabloları, rapor alt başlığı, rapor ve baskı hücreleri, dönem listesi, kayıt geçmişi; İngilizcede gg/aa/yyyy); listelerdeki kısa tarih ("8 Ara") gün sayısını sıfırla doldurmaz ("08 Ara" yok) ve bu yıldan başka yılı yazar ("31 Ara 2099"). Liste ve uyumsuz destek tablosunun TÜR sütunu kişi sayısını tekrarlamak yerine kişi başı net süreyi gösterir ("30:00 sa"; 30 saatlik destek "06:00–12:00 (+1 gün)" diye 6 saat gibi okunuyordu). Puantaj süresi ss:dd ("8:30 sa", önizlemede "8,5" yazıyordu). Giriş gecikmesi notunda ondalık virgül ("1,9 gün"). Aynı gün ikinci kayıt iletisinde tarih gg.aa.yyyy.
 
 ## [1.8.0] - 2026-11-30
 

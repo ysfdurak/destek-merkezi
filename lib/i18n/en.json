@@ -1122,5 +1122,7 @@
  "personel": "staff",
  "mola": "break",
  "vardiya": "shift",
- "Puantaj": "Timesheet"
+ "Puantaj": "Timesheet",
+ "SÜRE (SA:DK)": "TIME (H:MM)",
+ "sa": "h"
 }

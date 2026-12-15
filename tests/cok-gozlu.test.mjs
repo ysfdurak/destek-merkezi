@@ -305,7 +305,8 @@ test('M23 Excel çıktısında tarih, süre ve yüzde gerçek sayı hücresi ve 
   const { display } = await import('../lib/excel.mjs');
   assert.equal(display({ type: 'duration', value: 7.5 }), '7:30');
   assert.equal(display({ type: 'percent', value: 0.138 }), '%13,8');
-  assert.equal(display({ type: 'datetime', value: '2026-12-14T15:30' }), '2026-12-14 15:30');
+  // Ekranda tarih gg.aa.yyyy (ciddiyet 1, M67): ISO yazım listedeki "15 Ara" ile karışıyordu.
+  assert.equal(display({ type: 'datetime', value: '2026-12-14T15:30' }), '14.12.2026 15:30');
 });
 function scopeFirst(s, { from, to }) {
   return s.supports.find(r => r.start.slice(0, 10) >= from && r.start.slice(0, 10) <= to);

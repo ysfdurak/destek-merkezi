@@ -79,6 +79,6 @@ export default function ReportCenter({ s, u, idx, download, route = {}, onRoute 
         </div></div>
       <div className="panel-pad">{report ? <ReportView report={report} /> : <div className="empty"><strong>Geçerli bir tarih aralığı ve bölüm seçin.</strong></div>}</div>
     </section>
-    {printing && createPortal(<div className="print-root"><div className="print-head"><strong>Destek Merkezi</strong><span>Oluşturma: {new Date().toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' })} · {u.name}</span></div>{printing.map((r: any) => <ReportView key={r.kind} report={r} print />)}</div>, document.body)}
+    {printing && createPortal(<div className="print-root"><div className="print-head"><strong>Destek Merkezi</strong><span>Oluşturma: {new Date().toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })} · {u.name}</span></div>{printing.map((r: any) => <ReportView key={r.kind} report={r} print />)}</div>, document.body)}
   </>;
 }

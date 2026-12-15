@@ -41,7 +41,7 @@ function snapshot(s) {
     receivedMAL: dept('MAL')[2] ?? 0,
     personCount: p1?.[3] ?? 0,
     personDays: p1?.[4] ?? 0,
-    days: section(ozet, 'Güne göre').rows.map(r => display(r[0])),
+    days: section(ozet, 'Güne göre').rows.map(r => r[0]?.value ?? display(r[0])),
     openMismatch: section(uyumsuz, 'Kayıtlar').rows.filter(r => String(r[7]).startsWith('Açık')).length,
     list: rows.map(r => ({ code: r[0], start: display(r[1]), end: display(r[2]), net: display(r.at(-7)), status: r.at(-5), cls: r.at(-4) }))
   };

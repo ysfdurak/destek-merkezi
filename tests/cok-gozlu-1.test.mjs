@@ -90,3 +90,26 @@ test('M8/M72 işlem geçmişindeki saklanan metinler sözlükte; ekranda iç kod
   for (const d of ['DST-0001 · önceki durum: Approved · değişen: record type, description', 'Timesheet · 9 satır'.replace('Timesheet', 'Puantaj'), '0 otomatik onay, 1 bildirim taslağı', '7 gün otomatik onay · 7 gün geriye dönük giriş'])
     assert.doesNotMatch(translateText(en, d), TR, d);
 });
+
+// M41, M64, M67: tarih üç biçimde (15 Ara, 2026-12-15, 15.12.2026), iletide ISO tarih, notta "1.9 gün".
+test('M41/M64/M67 kişinin okuduğu tarih gg.aa.yyyy, ondalık virgül; iletide ISO tarih yok', async () => {
+  const { dateText, dateTimeText, numText, applyAction } = await import('../lib/domain.mjs');
+  const { display } = await import('../lib/excel.mjs');
+  const { buildReport } = await import('../lib/reports.mjs');
+  assert.equal(dateText('2026-12-15'), '15.12.2026');
+  assert.equal(dateTimeText('2026-12-15T07:30'), '15.12.2026 07:30');
+  assert.equal(numText(1.94), '1,9');
+  assert.equal(display({ type: 'date', value: '2026-12-15' }), '15.12.2026');
+  const s = demoState();
+  const rep = buildReport('gecikme', s, { from: '2026-11-18', to: '2026-12-15' });
+  assert.match(rep.subtitle, /^18\.11\.2026 – 15\.12\.2026/);
+  assert.doesNotMatch(rep.sections[0].note, /\d\.\d gün/, rep.sections[0].note);
+  const mm = buildReport('uyumsuz', s, { from: '2026-11-18', to: '2026-12-15' });
+  for (const row of mm.sections[1].rows) assert.doesNotMatch(row[1], /\d{4}-\d{2}-\d{2}/, row[1]);
+  // Aynı kişiye aynı gün ikinci kayıt: ileti gg.aa.yyyy
+  const r = s.supports.find(x => x.code === 'DST-0001');
+  assert.throws(() => applyAction(s, s.users[0], 'support', { fromDept: r.fromDept, toDept: r.toDept, personIds: r.personIds, start: r.start.slice(0, 10) + 'T20:00', end: r.start.slice(0, 10) + 'T21:00', breakMinutes: 0, realized: false, note: '' }, now),
+    e => e.message.includes(dateText(r.start) + ' tarihinde') && !/\d{4}-\d{2}-\d{2}/.test(e.message));
+  globalThis.__DIL = 'en';
+  try { assert.equal(dateText('2026-12-15'), '15/12/2026'); assert.equal(numText(1.94), '1.9'); } finally { globalThis.__DIL = undefined; }
+});

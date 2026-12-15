@@ -303,5 +303,29 @@ class SenaryoTesti(unittest.TestCase):
         self.assertEqual(turkce, [], "İngilizce geçmişte Türkçe satır")
 
 
+    def _destek_gir(self, sayfa, **alanlar):
+        """Sunucuya doğrudan destek kaydı gönderir (arayüzün kullandığı uç); yanıt JSON'unu döndürür."""
+        kayit = {"fromDept": "TOP", "toDept": "SEV", "personIds": ["p1"], "breakMinutes": 0, "realized": False, "note": "", "shiftId": None, **alanlar}
+        return sayfa.evaluate("""async p => { const g = await (await fetch('/api/state')).json();
+            const r = await fetch('/api/state', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'support', payload: p, revision: g.revision }) });
+            return { ok: r.ok, body: await r.json() }; }""", kayit)
+
+    def test_m11_m67_m80_m84_liste_yili_suresi_ve_tarih_bicimi(self):
+        # 2099'daki destek listede "31 Ara" (yılsız), 30 saatlik destek "06:00–12:00 (+1 gün)" (6 saat gibi),
+        # Onay kutusunda "07 Ara", puantajda ISO tarih "2026-12-15".
+        import re
+        sayfa = self._demo()
+        self.assertTrue(self._destek_gir(sayfa, start="2099-12-31T09:00", end="2099-12-31T12:00")["ok"])
+        sayfa.reload()
+        senaryo.menu(sayfa, "Destek kayıtları")
+        satir = sayfa.locator("main tbody tr").first.inner_text()
+        self.assertIn("2099", satir)
+        self.assertIn("3:00 sa", satir)
+        senaryo.menu(sayfa, "Onay kutusu")
+        self.assertIsNone(re.search(r"\b0\d (Oca|Şub|Mar|Nis|May|Haz|Tem|Ağu|Eyl|Eki|Kas|Ara)\b", sayfa.locator("main").inner_text()))
+        self._ekran(sayfa, "Veri ve kontroller")
+        self.assertIsNone(re.search(r"\d{4}-\d{2}-\d{2}", sayfa.locator("main").inner_text()))
+
+
 if __name__ == "__main__":
     unittest.main()
