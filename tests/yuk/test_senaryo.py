@@ -15,6 +15,7 @@ import subprocess
 import tempfile
 import time
 import unittest
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -89,6 +90,32 @@ class SenaryoTesti(unittest.TestCase):
         sayfa.wait_for_load_state("networkidle")
         self.assertEqual((konsol, hatali), ([], []), "çıkıştan sonraki açılış ekranı hata üretmemeli")
         bag.close()
+
+    def test_demo_alanlari_dolunca_ayrilan_alanla_girer(self):
+        # 15 Aralık 2026: yük 200 alanı doldurunca ajan dört gece hiç içeri giremedi. Alan yükten önce ayrılır.
+        senaryo.hazirla(self.adres)
+        self.addCleanup(senaryo.AYRILAN.clear)
+        basliklar = {"Host": senaryo.ALAN_ADI, "X-Forwarded-Proto": "https", "Origin": f"https://{senaryo.ALAN_ADI}", "Content-Type": "application/json"}
+        durum = 201
+        once = set(os.listdir(os.path.join(self.veri, "demo")))
+        try:
+            while durum == 201:
+                try:
+                    durum = urllib.request.urlopen(urllib.request.Request(self.adres + "api/demo", data=b"{}", headers=basliklar), timeout=30).status
+                except urllib.error.HTTPError as e:
+                    durum = e.code
+            self.assertEqual(durum, 503, "alanlar dolunca yeni ziyaretçi 503 almalı (sınır yerinde)")
+            for rol in senaryo.ROLLER:
+                for _ in range(2):  # her persona yeni tarayıcı oturumu açar
+                    bag = self.tarayici.new_context(viewport={"width": 1280, "height": 800})
+                    bag.set_default_timeout(15000)
+                    sayfa = bag.new_page()
+                    senaryo.basla(sayfa, self.adres, rol)
+                    senaryo.ADIMLAR[rol][0][1](sayfa)
+                    bag.close()
+        finally:  # sonraki testler yeni alan açabilsin
+            for ad in set(os.listdir(os.path.join(self.veri, "demo"))) - once:
+                os.remove(os.path.join(self.veri, "demo", ad))
 
     def test_senaryo_her_rolde_butun_adimlari_tamamlar(self):
         takilan = []
