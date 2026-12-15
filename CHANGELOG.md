@@ -15,6 +15,7 @@ Sürüm numarası üç yerde aynıdır: `package.json`, `server/surum.mjs` ve bu
 - **Birim raporu:** üst düzeyde (müdürlük…) aynı birim içindeki bekleyen/reddedilen/iptal kayıt aynı hücrede iki kez sayılıyordu; artık bir kez. Not, bu sütunların toplamının kayıt sayısı olmadığını söyler.
 - **Excel "Girildi" Türkiye tarihiyle:** kayıt listesinin Girildi sütunu UTC tarihini yazıyordu; 00:00–03:00 arasında girilen kayıt bir önceki güne düşüyordu. Giriş gecikmesi zaten Türkiye saatiyle hesaplanıyordu.
 - **Puantaj kontrol listesi:** destek günü bitmeden (bugün ya da ileri tarihli planlı kayıt) "Puantaj verisi yok" uyarısı çıkmaz; geri çekilen ve reddedilen kaydın uyarısı listede görünmez; başlık açık ve incelenen uyarı sayısını satırlarla tutarlı gösterir.
+- **Değişiklik yapılmadan gönderme onayı bozmaz:** onaylı ya da bekleyen kayıtta "Düzenle" → hiçbir alan değişmeden "Onaya gönder" artık kaydı yeniden onaya düşürmez (Kesinleşen sayısı düşmüyordu, bekleyenin süresi uzamıyordu); düğme bir alan değişene kadar kapalıdır, sunucu da reddeder. Reddedilen ve iptal edilen kayıt değişmeden yeniden gönderilebilir.
 
 ## [1.8.0] - 2026-11-30
 

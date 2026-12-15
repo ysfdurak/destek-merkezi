@@ -195,3 +195,33 @@ test('M33 gün bitmeden puantaj yokluğu uyarı değildir; kontrol listesi geri 
   assert.ok(after.rows.every(x => x.request.status !== 'cancelled' && x.request.status !== 'rejected'));
   assert.equal(after.open.length + after.reviewed, after.rows.length);
 });
+
+// M14: onaylı kayıtta "Düzenle" → değişiklik yapmadan "Onaya gönder" kaydı yeniden onaya düşürüyor, Kesinleşen'den
+// çıkarıyordu. Değişiklik yoksa sunucu reddeder ve kayıt olduğu gibi kalır; arayüz düğmeyi kapatır.
+test('M14 değişiklik yapılmadan onaya gönderme onaylı ve bekleyen kaydı yeniden onaya düşürmez', async () => {
+  const { counted, unchangedResubmit } = await import('../lib/domain.mjs');
+  const s = seed('owner', 'owner@example.com', now);
+  const admin = s.users[0];
+  const r0 = () => s.supports.find(r => r.id === 'r0');
+  assert.equal(r0().status, 'approved');
+  const form = { ...structuredClone(r0()), breakMinutes: String(r0().breakMinutes), personIds: [...r0().personIds].reverse() };
+  assert.equal(unchangedResubmit(r0(), form), true);
+  assert.throws(() => applyAction(s, admin, 'support', form, now), /değişiklik yok/);
+  assert.equal(r0().status, 'approved');
+  assert.equal(counted(s, r0()), true);
+  // Bekleyen kayıt da değişmeden gönderilince süresi uzamaz.
+  const r2 = s.supports.find(r => r.id === 'r2'), sent = r2.submittedAt;
+  assert.throws(() => applyAction(s, admin, 'support', structuredClone(r2), now), /değişiklik yok/);
+  assert.equal(s.supports.find(r => r.id === 'r2').submittedAt, sent);
+  // Bir alan değişince yine yeniden onaya gider.
+  applyAction(s, admin, 'support', { ...structuredClone(r0()), note: 'Not değişti' }, now);
+  assert.equal(r0().status, 'pending');
+  // Geri çekilen kayıt değişmeden yeniden gönderilebilir.
+  const top = s.users.find(x => x.id === 'u-top');
+  applyAction(s, top, 'cancel', { id: 'r2', kind: 'withdraw' }, now);
+  applyAction(s, top, 'support', structuredClone(s.supports.find(r => r.id === 'r2')), now);
+  assert.equal(s.supports.find(r => r.id === 'r2').status, 'pending');
+  // Arayüz düğmeyi değişiklik olana kadar kapatır.
+  const { readFileSync } = await import('node:fs');
+  assert.match(readFileSync(new URL('../app/ui.tsx', import.meta.url), 'utf8'), /disabled=\{busy\|\|\(modal\.type==='support'&&unchangedResubmit\(modal\.value,form\)\)\}/);
+});
