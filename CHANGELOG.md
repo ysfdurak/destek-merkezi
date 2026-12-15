@@ -14,6 +14,7 @@ Sürüm numarası üç yerde aynıdır: `package.json`, `server/surum.mjs` ve bu
 - **Uyumsuz destek raporu tutarlı:** reddedilen ve geri çekilen kayıt, Uyumsuz destekler ekranı ve dönem özetinde olduğu gibi raporda da uyumsuzluk sayılmaz ve "Açık" listelenmez.
 - **Birim raporu:** üst düzeyde (müdürlük…) aynı birim içindeki bekleyen/reddedilen/iptal kayıt aynı hücrede iki kez sayılıyordu; artık bir kez. Not, bu sütunların toplamının kayıt sayısı olmadığını söyler.
 - **Excel "Girildi" Türkiye tarihiyle:** kayıt listesinin Girildi sütunu UTC tarihini yazıyordu; 00:00–03:00 arasında girilen kayıt bir önceki güne düşüyordu. Giriş gecikmesi zaten Türkiye saatiyle hesaplanıyordu.
+- **Puantaj kontrol listesi:** destek günü bitmeden (bugün ya da ileri tarihli planlı kayıt) "Puantaj verisi yok" uyarısı çıkmaz; geri çekilen ve reddedilen kaydın uyarısı listede görünmez; başlık açık ve incelenen uyarı sayısını satırlarla tutarlı gösterir.
 
 ## [1.8.0] - 2026-11-30
 

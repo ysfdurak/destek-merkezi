@@ -170,3 +170,28 @@ test('M5 kayıt listesinin Girildi sütunu ve giriş gecikmesi Türkiye tarihine
   const delay = buildReport('gecikme', s, filters).sections[0].rows;
   assert.equal(delay.find(r => r[0] === 'Ertesi gün')[1], 1, 'desteğin günü 14 Ara, giriş 15 Ara (TR): ertesi gün');
 });
+
+// M33: gelecek tarihli planlı destek "Puantaj verisi yok" uyarısı veriyor, geri çekilen kayıt kontrol listesinde
+// kalıyor ve başlıktaki "N açık uyarı" satır sayısını tutmuyordu.
+test('M33 gün bitmeden puantaj yokluğu uyarı değildir; kontrol listesi geri çekilen kaydı göstermez, sayılar satırları tutar', async () => {
+  const { attendanceChecks, issues, addDays, today } = await import('../lib/domain.mjs');
+  const s = seed('owner', 'owner@example.com', now);
+  const top = s.users.find(x => x.id === 'u-top');
+  const t = today(now);
+  for (const d of [addDays(t, 1), addDays(t, 7)]) applyAction(s, top, 'support', { fromDept: 'TOP', toDept: 'MAL', personIds: ['p1'], start: d + 'T09:00', end: d + 'T12:00', breakMinutes: 0, realized: false }, now);
+  const future = s.supports.filter(r => r.start.slice(0, 10) > t);
+  assert.equal(future.length, 2);
+  for (const r of future) assert.deepEqual(issues(s, r, null, now), [], 'ileri tarihli kayıtta puantaj uyarısı');
+  // Günü geçmiş ve puantajı olmayan kayıtta uyarı yine çıkar.
+  const past = { ...future[0], start: addDays(t, -2) + 'T09:00', end: addDays(t, -2) + 'T12:00' };
+  assert.deepEqual(issues(s, past, null, now).map(x => x.code), ['missing']);
+  // Geri çekilen kayıt listeden düşer; açık + incelenen = satır.
+  const withIssue = s.supports.find(r => r.code === 'DST-0003'); // Mert işe gelmedi
+  const before = attendanceChecks(s, undefined, now);
+  assert.ok(before.rows.some(x => x.request.id === withIssue.id));
+  applyAction(s, top, 'cancel', { id: withIssue.id, kind: 'withdraw', reason: 'test' }, now);
+  const after = attendanceChecks(s, undefined, now);
+  assert.ok(!after.rows.some(x => x.request.id === withIssue.id), 'geri çekilen kayıt kontrol listesinde');
+  assert.ok(after.rows.every(x => x.request.status !== 'cancelled' && x.request.status !== 'rejected'));
+  assert.equal(after.open.length + after.reviewed, after.rows.length);
+});
