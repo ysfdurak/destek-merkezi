@@ -246,3 +246,23 @@ test('M27 bitişi geçmiş destek planlanan olarak girilemez; örnek alandaki pl
     for (const r of x.supports) if (!r.realized) assert.ok(instant(r.end) > new Date(r.submittedAt), 'planlanan kayıt geçmişe girilmiş: ' + r.code + ' @ ' + at.toISOString());
   }
 });
+
+// M52: "Personel bazında kesinleşen destek" raporu bekleyen kaydın uyumsuzluğunu "Uyumsuz kayıt" sütununda sayıyordu.
+test('M52 personel raporunda uyumsuz kayıt sütunu yalnız kesinleşen kayıtları sayar', async () => {
+  const { buildReport } = await import('../lib/reports.mjs');
+  const { addDays, today } = await import('../lib/domain.mjs');
+  const s = seed('owner', 'owner@example.com', now);
+  // Mert'in (p2) bugünkü bekleyen kaydı (DST-0003) işe gelmediği güne düşüyor: uyumsuz ama kesinleşmemiş.
+  const pending = s.supports.find(r => r.code === 'DST-0003');
+  assert.equal(pending.status, 'pending');
+  // Mert'in dün kesinleşmiş, puantajla uyumlu bir kaydı da olsun.
+  const y = addDays(today(now), -1);
+  s.attendance.push({ id: 'p2:' + y, personId: 'p2', date: y, status: 'present', start: y + 'T07:00', end: y + 'T18:00' });
+  s.supports.push({ ...structuredClone(s.supports.find(r => r.id === 'r0')), id: 'x1', code: 'DST-0099', personIds: ['p2'], start: y + 'T09:00', end: y + 'T12:00' });
+  const sec = buildReport('personel', s, { from: y, to: today(now) }).sections[0];
+  const col = sec.columns.indexOf('Uyumsuz kayıt');
+  const mert = sec.rows.find(r => r[0] === 'Mert Kaya');
+  assert.ok(mert, 'Mert kesinleşen kaydıyla raporda');
+  assert.equal(mert[3], 1);
+  assert.equal(mert[col], 0, 'bekleyen kaydın uyumsuzluğu kesinleşen tablosunda sayıldı');
+});

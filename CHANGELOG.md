@@ -17,6 +17,7 @@ Sürüm numarası üç yerde aynıdır: `package.json`, `server/surum.mjs` ve bu
 - **Puantaj kontrol listesi:** destek günü bitmeden (bugün ya da ileri tarihli planlı kayıt) "Puantaj verisi yok" uyarısı çıkmaz; geri çekilen ve reddedilen kaydın uyarısı listede görünmez; başlık açık ve incelenen uyarı sayısını satırlarla tutarlı gösterir.
 - **Değişiklik yapılmadan gönderme onayı bozmaz:** onaylı ya da bekleyen kayıtta "Düzenle" → hiçbir alan değişmeden "Onaya gönder" artık kaydı yeniden onaya düşürmez (Kesinleşen sayısı düşmüyordu, bekleyenin süresi uzamıyordu); düğme bir alan değişene kadar kapalıdır, sunucu da reddeder. Reddedilen ve iptal edilen kayıt değişmeden yeniden gönderilebilir.
 - **Geçmiş tarihli planlanan destek girilemez:** bitişi geçmiş destek "Planlanan" olarak gönderilemez (simetrik kural: bitişi gelmemiş destek gerçekleşen olarak girilemiyordu). Önceden geçmiş tarihli planlanan kayıt onaylansa da hiçbir zaman kesinleşmiyordu. Formda kayıt türü saatlerden otomatik seçilir; uygun olmayan seçenek kapalıdır. Örnek alandaki planlanan kayıt bitişi geçtiyse ertesi güne alınır.
+- **Personel raporu:** "Personel bazında kesinleşen destek" tablosunun "Uyumsuz kayıt" sütunu bekleyen (kesinleşmemiş) kaydın uyumsuzluğunu da sayıyordu; artık yalnız kesinleşen kayıtları sayar.
 
 ## [1.8.0] - 2026-11-30
 
