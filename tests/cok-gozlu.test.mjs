@@ -85,3 +85,33 @@ test('M18 kayıt listesi baskıda üst birim sütunlarını gizler ve tablo sayf
   const view = readFileSync(new URL('../app/report-center.tsx', import.meta.url), 'utf8');
   assert.match(view, /<ReportView key=\{r\.kind\} report=\{r\} print \/>/, 'yazdırma görünümü print kipinde çizilmeli');
 });
+
+// M21: puantaj şablonu bugünün tarihli ve gerçek sicilli (1001, 1003, 1002) örnek satırlar içeriyordu; değiştirilmeden
+// yüklenince Selin Aydın'ın 07:30–18:30 puantajı "3,5 sa" oldu, Mert "İzinli" oldu. Örnek satırlar artık açıkça
+// ÖRNEK sicilli ve içe aktarmada (tarayıcı ve sunucu) reddedilir.
+test('M21 şablondaki örnek satırlar gerçek puantajı ezemez', async () => {
+  const { readFileSync } = await import('node:fs');
+  const imp = await import('../lib/import.mjs');
+  const s = seed('owner', 'demo@ornek.test', now);
+  const tpl = imp.attendanceTemplate('2026-12-15');
+  assert.ok(tpl.length >= 2);
+  for (const row of tpl) assert.ok(!s.people.some(p => p.code === row.Sicil), 'şablonda gerçek sicil: ' + row.Sicil);
+  const headers = Object.keys(tpl[0]);
+  const { rows, errors } = imp.buildRows(tpl, imp.guessMapping(headers, 'attendance'), 'attendance');
+  assert.equal(rows.length, 0);
+  assert.equal(errors.length, tpl.length);
+  assert.ok(errors.every(e => /örnek satır/i.test(e)), errors.join('\n'));
+  // Sunucu da (Access, API) örnek sicili kabul etmez; personel tanımında ÖRNEK sicilli biri olsa bile.
+  s.people.push({ id: 'px', code: 'ÖRNEK-1', name: 'Örnek', deptId: 'TOP', active: true });
+  const before = structuredClone(s.attendance);
+  assert.throws(() => applyAction(s, s.users[0], 'import', { kind: 'attendance', rows: [{ code: 'ÖRNEK-1', date: '2026-12-15', status: 'present' }] }, now), /örnek satır/i);
+  assert.deepEqual(s.attendance, before);
+  // Toplu destek şablonu da gerçek sicil taşımaz.
+  const bulk = imp.supportTemplate('2026-12-15', 'A');
+  const b = imp.buildSupportRows(bulk, imp.guessMapping(Object.keys(bulk[0]), imp.SUPPORT_FIELDS), s.people, s.shifts);
+  assert.equal(b.rows.length, 0);
+  assert.ok(b.errors.every(e => /örnek satır/i.test(e)), b.errors.join('\n'));
+  // Arayüz şablonu bu işlevlerden indirir.
+  assert.match(readFileSync(new URL('../app/ui.tsx', import.meta.url), 'utf8'), /download\('puantaj-sablon\.xlsx',attendanceTemplate\(today\(\)\)\)/);
+  assert.match(readFileSync(new URL('../app/bulk.tsx', import.meta.url), 'utf8'), /download\('toplu-destek-sablon\.xlsx', supportTemplate\(today\(\), shifts\[0\]\?\.id \?\? ''\)\)/);
+});

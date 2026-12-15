@@ -10,6 +10,7 @@ Sürüm numarası üç yerde aynıdır: `package.json`, `server/surum.mjs` ve bu
 - **Otomatik onay kendiliğinden çalışır:** demo alanında arka plan kuralları alan açıldığında/okunduğunda (dakikada en çok bir kez) çalışır; süresi dolan kayıt artık "Kuralları çalıştır" beklemez. Otomatik onay işlem geçmişinde düğmeye basana değil "Sistem"e yazılır.
 - **Örnek alanın karar bilgisi tutarlı:** her onay/ret karar veren ve zamanla gelir; sistem onayı "Sistem"e ve süresinin dolduğu ana yazılır; hiçbir kayıt girilmeden onaya gönderilmiş görünmez. Onay süresi raporu karar zamanı olmayan kaydı sessizce düşürmez, notta söyler.
 - **Yazdırılan kayıt listesi sayfaya sığar:** baskıda (A4 yatay) üst birim sütunları gizlenir (Excel'de kalır), hücre metni kayar ve çok sütunlu tablo küçük yazıyla basılır; Durum, Sınıf, Girildi, Karar ve Gerekçe sütunları artık kesilmez.
+- **Şablonlar gerçek veriyi ezemez:** puantaj ve toplu destek şablonlarındaki örnek satırlar gerçek sicil yerine `ÖRNEK-1…` taşır ve içe aktarmada (tarayıcıda ve sunucuda) "Şablondaki örnek satır" diye reddedilir. Önceden değiştirilmeden yüklenen puantaj şablonu bugünün gerçek puantajını eziyordu.
 
 ## [1.8.0] - 2026-11-30
 
