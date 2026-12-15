@@ -13,6 +13,7 @@ Sürüm numarası üç yerde aynıdır: `package.json`, `server/surum.mjs` ve bu
 - **Şablonlar gerçek veriyi ezemez:** puantaj ve toplu destek şablonlarındaki örnek satırlar gerçek sicil yerine `ÖRNEK-1…` taşır ve içe aktarmada (tarayıcıda ve sunucuda) "Şablondaki örnek satır" diye reddedilir. Önceden değiştirilmeden yüklenen puantaj şablonu bugünün gerçek puantajını eziyordu.
 - **Uyumsuz destek raporu tutarlı:** reddedilen ve geri çekilen kayıt, Uyumsuz destekler ekranı ve dönem özetinde olduğu gibi raporda da uyumsuzluk sayılmaz ve "Açık" listelenmez.
 - **Birim raporu:** üst düzeyde (müdürlük…) aynı birim içindeki bekleyen/reddedilen/iptal kayıt aynı hücrede iki kez sayılıyordu; artık bir kez. Not, bu sütunların toplamının kayıt sayısı olmadığını söyler.
+- **Excel "Girildi" Türkiye tarihiyle:** kayıt listesinin Girildi sütunu UTC tarihini yazıyordu; 00:00–03:00 arasında girilen kayıt bir önceki güne düşüyordu. Giriş gecikmesi zaten Türkiye saatiyle hesaplanıyordu.
 
 ## [1.8.0] - 2026-11-30
 

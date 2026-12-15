@@ -156,3 +156,17 @@ test('M85 birim raporunda bir kayıt aynı hücrede iki kez sayılmaz; sütun to
   assert.match(sec.note, /toplam/i);
   assert.match(buildReport('bolum', s, { from: day, to: day }).sections[0].note ?? '', /toplam/i);
 });
+
+// M5: Excel "Girildi" sütunu kaydın giriş zamanının UTC tarihini yazıyordu (createdAt.slice(0, 10)); Türkiye'de
+// 00:00–03:00 arasında girilen kayıt bir önceki güne düşüyordu. Ekrandaki "Giriş" ve giriş gecikmesi Türkiye saatine göre.
+test('M5 kayıt listesinin Girildi sütunu ve giriş gecikmesi Türkiye tarihine göre', async () => {
+  const { buildReport } = await import('../lib/reports.mjs');
+  const s = seed('owner', 'demo@ornek.test', now);
+  s.supports = [{ ...s.supports[0], id: 'm5', code: 'DST-0100', start: '2026-12-14T20:00', end: '2026-12-14T23:00', realized: true,
+    createdAt: '2026-12-14T22:30:00.000Z', submittedAt: '2026-12-14T22:30:00.000Z' }]; // 15 Ara 01:30 TR
+  const filters = { from: '2026-12-14', to: '2026-12-15' };
+  const sec = buildReport('liste', s, filters).sections[0];
+  assert.equal(sec.rows[0][sec.columns.indexOf('Girildi')], '2026-12-15');
+  const delay = buildReport('gecikme', s, filters).sections[0].rows;
+  assert.equal(delay.find(r => r[0] === 'Ertesi gün')[1], 1, 'desteğin günü 14 Ara, giriş 15 Ara (TR): ertesi gün');
+});
