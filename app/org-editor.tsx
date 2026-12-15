@@ -1,7 +1,7 @@
 // Tanımlar → Hiyerarşi: düzeylerin adları ve sayısı, üst düzey birimleri, ağaç görünümü.
 import React, { useEffect, useState } from 'react';
 import { Plus, Trash2, Save, ChevronRight } from 'lucide-react';
-import { levels, MAX_LEVELS, plural, lower, unitsOf } from '../lib/org.mjs';
+import { rawLevels as levels, MAX_LEVELS, plural, lower, unitsOf } from '../lib/org.mjs';
 
 export default function OrgEditor({ s, busy, action, open }: any) {
   const current = levels(s);

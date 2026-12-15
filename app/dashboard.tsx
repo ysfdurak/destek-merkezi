@@ -2,7 +2,7 @@
 // Hesaplar lib/dashboard.mjs içinde; bu dosya yalnızca gösterir. Saat veya adam-saat gösterilmez.
 import React, { useMemo, useState } from 'react';
 import { Download, TriangleAlert, ArrowUpRight } from 'lucide-react';
-import { dashboard, autoGrain, analytics } from '../lib/dashboard.mjs';
+import { dashboard, autoGrain, analytics, dashboardSheets } from '../lib/dashboard.mjs';
 import { access, addDays, today } from '../lib/domain.mjs';
 import DeptPicker from './dept-picker';
 import OrgFilter, { orgDeptSet } from './org-filter';
@@ -39,7 +39,7 @@ function CountBars({ series }: any) {
       </g>;
     })}
   </svg>
-    {h && <div className="chart-tip"><strong>{h.label}</strong><span><i style={{ background: C.final }} />Kesinleşen {h.final}</span><span><i style={{ background: C.pending }} />Onay bekleyen {h.pending}</span><span>Planlanan {h.planned} · Reddedilen {h.rejected} · İptal {h.cancelled}</span><span>Destek veren kişi {h.people}</span></div>}
+    {h && <div className="chart-tip"><strong>{h.label}</strong><span><i style={{ background: C.final }} />Kesinleşen {h.final}</span><span><i style={{ background: C.pending }} />Onay bekleyen {h.pending}</span><span>Planlanan {h.planned} · Reddedilen {h.rejected} · İptal {h.cancelled}</span><span>Destek veren kişi (ret ve iptal hariç) {h.people}</span></div>}
   </div>;
 }
 
@@ -109,14 +109,8 @@ export default function Dashboard({ s, u, idx, deptName: baseDeptName, onOpenMis
   const grainName: any = { day: 'gün', week: 'hafta', month: 'ay' };
 
   function exportXlsx() {
-    const sheets: any = {
-      'Özet': [{ 'Başlangıç': from, 'Bitiş': to, [plural(L1)]: deptIds.length === s.departments.length ? 'Tümü' : deptIds.map(baseDeptName).join(', '), 'Gruplama düzeyi': G, 'Toplam kayıt': d.kpi.total, 'Kesinleşen': d.kpi.final, 'Onay bekleyen': d.kpi.pending, 'Planlanan': d.kpi.planned, 'Reddedilen': d.count.rejected, 'İptal edilen': d.count.cancelled, 'Destek veren kişi': d.kpi.people, 'Ret oranı': d.kpi.rejectRate == null ? '' : Math.round(d.kpi.rejectRate * 10000) / 10000 }],
-      'Dönemler': d.series.map((p: any) => ({ 'Dönem': p.label, 'Başlangıç': p.from, 'Bitiş': p.to, 'Toplam': p.total, 'Kesinleşen': p.final, 'Onay bekleyen': p.pending, 'Planlanan': p.planned, 'Reddedilen': p.rejected, 'İptal': p.cancelled, 'Destek veren kişi': p.people })),
-      'Bölümler': d.byDept.map((x: any) => ({ 'Bölüm': deptName(x.deptId), 'Verilen (kesinleşen)': x.givenFinal, 'Alınan (kesinleşen)': x.receivedFinal, 'Destek veren kişi': x.people, 'Onay bekleyen': x.pending, 'Reddedilen': x.rejected, 'İptal': x.cancelled })),
-      'Destek matrisi': d.matrixDepts.map((f: string) => Object.fromEntries([['Veren \\ Alan', deptName(f)], ...d.matrixDepts.map((t: string) => [deptName(t), d.matrix[f]?.[t] ?? 0])]))
-    };
-    if (showMismatch) sheets['Uyumsuz destek'] = [{ 'Kayıt': d.mismatch.count, 'İnceleme bekleyen': d.mismatch.open, 'Kişi': d.mismatch.people, ...Object.fromEntries(d.mismatch.byCode.map((c: any) => [codeName[c.code], c.count])) }];
-    download('destek-dashboard-' + from + '_' + to + '.xlsx', sheets);
+    const scope = deptIds.length === s.departments.length ? 'Tümü' : deptIds.map(baseDeptName).join(', ');
+    download('destek-dashboard-' + from + '_' + to + '.xlsx', dashboardSheets(d, { from, to, scope, groupName: G, deptName, mismatch: showMismatch }));
   }
 
   const matrixMax = d ? Math.max(1, ...d.matrixDepts.flatMap((f: string) => d.matrixDepts.map((t: string) => d.matrix[f]?.[t] ?? 0))) : 1;
@@ -137,9 +131,11 @@ export default function Dashboard({ s, u, idx, deptName: baseDeptName, onOpenMis
     </section>
     {!d ? <section className="panel"><div className="empty"><strong>Geçerli bir tarih aralığı ve en az bir bölüm seçin.</strong></div></section> : <>
       <div className="stats dash-kpis">
-        <div className="stat"><span>Kesinleşen destek</span><strong>{d.kpi.final}<em>kayıt</em></strong><small>Onaylı ve gerçekleşen · toplam {d.kpi.total} kayıt</small></div>
+        {/* Planlanan (onaylı ama gerçekleşmemiş) kayıt "Onay bekleyen" kartının altında yazıyordu; başka bir durum (M57). */}
+        <div className="stat"><span>Kesinleşen destek</span><strong>{d.kpi.final}<em>kayıt</em></strong><small>Onaylı ve gerçekleşen · toplam {d.kpi.total} kayıt</small><small>Onaylı, henüz gerçekleşmemiş (planlanan): {d.kpi.planned} kayıt</small></div>
         <div className="stat"><span>Destek veren kişi</span><strong>{d.kpi.people}<em>kişi</em></strong><small>Kesinleşen desteklerde yer alan farklı personel</small></div>
-        <div className="stat"><span>Onay bekleyen</span><strong>{d.kpi.pending}<em>kayıt</em></strong><small>Planlanan (onaylı, gerçekleşmemiş) {d.kpi.planned} kayıt</small></div>
+        {/* Kart seçili dönemi sayar; Genel bakış tümünü. Aynı etiket iki ayrı sayıyı gösteriyordu (M39). */}
+        <div className="stat"><span>Onay bekleyen (seçili dönemde)</span><strong>{d.kpi.pending}<em>kayıt</em></strong><small>Desteğin başladığı gün seçili aralıkta olan, karşı bölüm kararı bekleyen kayıtlar</small></div>
         <div className="stat"><span>Ret oranı</span><strong>{pct(d.kpi.rejectRate)}</strong><small>Karar verilen kayıtlarda · {d.kpi.cancelled} kayıt geri çekildi/iptal</small></div>
       </div>
       <section className="panel"><div className="panel-head"><div><h2>Destek kayıtları</h2><p>{grainName[grain]} bazında · desteğin başladığı güne göre</p></div><div className="legend"><span><i style={{ background: C.final }} />Kesinleşen</span><span><i style={{ background: C.pending }} />Onay bekleyen</span></div></div><CountBars series={d.series} /></section>

@@ -139,6 +139,12 @@ table.heatmap .week-start{box-shadow:inset 2px 0 0 #c9d6cf}
   .print-root th{background:#f1f4f2}
   .print-root tr{break-inside:avoid}
   .print-root .report-section{break-inside:auto}
+  /* Ekrandaki tablolar tek satırda kalır (white-space:nowrap) ve yana kayar; kâğıtta kayma yok. Baskıda hücre metni
+     kaydırılır, çok sütunlu tablo küçük yazıyla basılır; böylece kayıt listesinin sağ sütunları kesilmez (M18). */
+  .print-root table{white-space:normal}
+  .print-root th{letter-spacing:0}
+  .print-root table.wide{font-size:7.5pt}
+  .print-root table.wide th,.print-root table.wide td{padding:2px 3px;overflow-wrap:break-word}
 }
 .shift-fixed{display:grid;gap:3px;align-content:center;padding:10px 12px;border:1px dashed #cfe0d7;border-radius:10px;background:#f6fbf9;font-size:13px;color:#33463d}.shift-fixed span{font-size:12px;color:#5d6c64}
 .pin-box{margin-top:16px;border:1px solid #dfe8e3;border-radius:12px;padding:14px 16px;background:#fbfdfc}
@@ -231,3 +237,26 @@ table.sortable th.sorted{color:#1e7661}
 [hidden] {
   display: none !important;
 }
+
+/* Puantaj içe aktarma: başlık satırı seçimi (M31) */
+.inline-field{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px;font-size:13px;font-weight:600}
+.inline-field select{max-width:100%;min-width:0;width:auto}
+
+/* Eylem satırı dar ekranda alta sarar; Raporlar önizlemesinde "Tümünü yazdır" 390 px'te kartın dışında kalıyordu (M19) */
+.detail-buttons{flex-wrap:wrap}
+@media (max-width:640px){.panel-head{flex-wrap:wrap}.panel-head>.detail-buttons{width:100%}}
+
+/* Erişilebilirlik (çok gözlü tarama, ciddiyet 1): "İçeriğe geç" yalnız klavye odağında görünür (M73); ana ekrandaki
+   "Gösterge paneli" bağlantısı 18 px yükseklikteydi, dokunma hedefi en az 32 px (M62). */
+.skip-link{position:absolute;left:12px;top:-60px;z-index:300;background:#fff;color:var(--teal-dark);border:2px solid var(--teal);border-radius:7px;padding:10px 14px;font-size:13px;font-weight:650}
+.skip-link:focus{top:12px}
+.content:focus{outline:none}
+.panel-foot button{min-height:32px;padding:4px 8px;border-radius:6px}
+
+/* Telefon düzeni (ciddiyet 1). Yana kayan tablo ve sekme şeridi kaydırılabildiğini kenarda gölgeyle söyler: 390 px'te
+   personel tablosunda Durum/Düzenle, kayıt listesinde Durum ekran dışındaydı ve kaydırma ipucu yoktu (M37, M38).
+   Gölge yalnız içerik taşınca görünür (local arka plan kaydırılınca kenarı örter). */
+.table-scroll,.sub-tabs{background:linear-gradient(to right,#fff 30%,#fff0) left center/32px 100% no-repeat local,linear-gradient(to left,#fff 30%,#fff0) right center/32px 100% no-repeat local,radial-gradient(farthest-side at 0 50%,#173d3533,#0000) left center/14px 100% no-repeat scroll,radial-gradient(farthest-side at 100% 50%,#173d3533,#0000) right center/14px 100% no-repeat scroll}
+.sub-tabs{background-color:transparent}
+/* Sağ alttaki "Geri bildirim ver" düğmesi sayfanın sonunu örtmesin: içerik düğmenin üstüne kadar kaydırılabilir (M75). */
+.content>footer{padding-bottom:84px}

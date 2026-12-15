@@ -1,8 +1,7 @@
-import { due, record, runRules } from '../lib/domain.mjs';
+import { SYSTEM, due, record, runRules } from '../lib/domain.mjs';
 
 const ADDRESS = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
 const GUID = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
-const SYSTEM = { name: 'Sistem' };
 export const validAddress = value => typeof value === 'string' && ADDRESS.test(value) && value.length <= 254;
 
 export function graphClient(config, { fetcher = fetch, secret = process.env.DESTEK_GRAPH_SECRET } = {}) {

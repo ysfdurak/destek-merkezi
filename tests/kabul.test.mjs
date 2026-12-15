@@ -7,6 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { seed, applyAction, runRules, counted, mismatches } from '../lib/domain.mjs';
 import { buildReport } from '../lib/reports.mjs';
+import { display } from '../lib/excel.mjs';
 
 const T = iso => new Date(iso);
 const FILTER = { from: '2026-11-01', to: '2026-11-07', shiftId: 'all', groupLevel: 1 };
@@ -35,14 +36,14 @@ function snapshot(s) {
     final: value(ozet, 'Kesinleşen (onaylı ve gerçekleşen)'),
     pending: value(ozet, 'Onay bekleyen'),
     rejected: value(ozet, 'Reddedilen'),
-    mismatch: value(ozet, 'Uyumsuz destek (açık / toplam)'),
+    mismatch: value(ozet, 'Uyumsuz destek (açık)') + ' / ' + value(ozet, 'Uyumsuz destek (toplam)'),
     givenTOP: dept('TOP')[1] ?? 0,
     receivedMAL: dept('MAL')[2] ?? 0,
     personCount: p1?.[3] ?? 0,
     personDays: p1?.[4] ?? 0,
-    days: section(ozet, 'Güne göre').rows.map(r => r[0]),
+    days: section(ozet, 'Güne göre').rows.map(r => r[0]?.value ?? display(r[0])),
     openMismatch: section(uyumsuz, 'Kayıtlar').rows.filter(r => String(r[7]).startsWith('Açık')).length,
-    list: rows.map(r => ({ code: r[0], start: r[1], end: r[2], net: r.at(-7), status: r.at(-5), cls: r.at(-4) }))
+    list: rows.map(r => ({ code: r[0], start: display(r[1]), end: display(r[2]), net: display(r.at(-7)), status: r.at(-5), cls: r.at(-4) }))
   };
 }
 

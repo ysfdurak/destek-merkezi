@@ -142,5 +142,354 @@ class SenaryoTesti(unittest.TestCase):
         self.assertEqual(takilan, [], "adım tamamlanamadı")
 
 
+    # ---- Çok gözlü tarama (15 Aralık 2026): arayüz hatalarının koruma testleri ----
+    def _demo(self, genislik=1280, rol=None, yukseklik=844):
+        """Yeni bağlamda yeni örnek alan açar (her test kendi alanında çalışır)."""
+        bag = self.tarayici.new_context(viewport={"width": genislik, "height": yukseklik})
+        bag.set_default_timeout(15000)
+        self.addCleanup(bag.close)
+        senaryo.vekil_kur(bag, self.adres)
+        sayfa = bag.new_page()
+        sayfa.goto(self.adres)
+        sayfa.locator("main button:visible").filter(has_text="Örnek verilerle dene").click()
+        sayfa.wait_for_selector("text=Genel bakış")
+        if rol:
+            sayfa.locator("select").first.select_option(rol)
+            sayfa.wait_for_timeout(700)
+        return sayfa
+
+    def _ekran(self, sayfa, ad):
+        """Yan menüden ekran açar; "Yönetim ve raporlar" altındakiler için önce o bölümü açar."""
+        ac = sayfa.get_by_role("button", name="Menüyü aç")
+        if ac.count() and ac.first.is_visible():
+            ac.first.click()
+        diger = sayfa.locator("aside details.nav-more")
+        if not diger.evaluate("d => d.open"):
+            diger.locator("summary").click()
+        sayfa.locator("aside button").filter(has_text=ad).first.click()
+        sayfa.wait_for_timeout(300)
+
+    def test_m34_kayit_satiri_klavyeyle_acilir(self):
+        # Satır odaklanabiliyordu ama Enter/Boşluk pencereyi açmıyordu: odak açılan pencerenin "Kapat" düğmesine
+        # geçiyor, aynı tuş onu tıklıyordu.
+        sayfa = self._demo()
+        senaryo.menu(sayfa, "Destek kayıtları")
+        for tus in ("Enter", " "):
+            satir = sayfa.locator("main tbody tr").first
+            satir.focus()
+            sayfa.keyboard.press(tus)
+            sayfa.wait_for_timeout(300)
+            self.assertEqual(sayfa.locator("[role=dialog]").count(), 1, f"{tus!r} kaydı açmadı")
+            sayfa.keyboard.press("Escape")
+            sayfa.locator("[role=dialog]").first.wait_for(state="detached")
+
+
+    def test_m6_genel_bakis_onay_sayisi_gelen_kutusuyla_ayni(self):
+        # Genel bakış "Onay bekleyen" ve "N kayıt onay bekliyor" karşı bölümde bekleyenleri de sayıyordu: Ayşe'de 2,
+        # rozet ve gelen kutusunda 1; Okan'da "1 kayıt onay bekliyor", gelen kutusu boş.
+        import re
+        for rol in ("u-top", "u-sev", "u-mal", "u-stk", ""):
+            sayfa = self._demo(rol=rol or None)
+            kart = sayfa.locator(".stat").filter(has_text="onay bekleyen").first
+            sayi = int(kart.locator("strong").inner_text().split()[0].replace("kayıt", ""))
+            oncelik = sayfa.locator(".attention-row").filter(has_text="senden onay bekliyor").inner_text()
+            self.assertEqual(int(re.match(r"\d+", oncelik).group()), sayi, rol)
+            rozet = sayfa.locator("aside nav button").filter(has_text="Onay kutusu").locator("b")
+            self.assertEqual(int(rozet.inner_text()) if rozet.count() else 0, sayi, f"{rol}: rozet")
+            senaryo.menu(sayfa, "Onay kutusu")
+            sayfa.wait_for_timeout(300)
+            kutu = sayfa.locator("main").inner_text()
+            if sayi == 0:
+                self.assertIn("Sonuçlandırabileceğin bekleyen kayıt yok", kutu, rol)
+            else:
+                self.assertNotIn("Sonuçlandırabileceğin bekleyen kayıt yok", kutu, rol)
+
+
+    def test_m24_kayit_listesi_destek_tarihine_gore_sirali(self):
+        # Liste "DESTEK / TARİH" sütunuyla açılıyor ama giriş sırasıyla geliyordu (14 Ara, 15 Ara, 12 Ara, 8 Ara, 12 Ara…).
+        sayfa = self._demo()
+        senaryo.menu(sayfa, "Destek kayıtları")
+        kayitlar = sayfa.evaluate("fetch('/api/state').then(r => r.json()).then(v => v.state.supports.map(r => [r.code, r.start]))")
+        bekle = lambda ters: [k for k, _ in sorted(kayitlar, key=lambda x: (x[1], x[0]), reverse=ters)]
+        gorunen = lambda: sayfa.locator("main tbody tr strong.code").all_inner_texts()
+        self.assertEqual(gorunen(), bekle(True), "varsayılan: destek tarihi, yeniden eskiye")
+        sayfa.get_by_label("Sıralama").select_option("date-asc")
+        sayfa.wait_for_timeout(200)
+        self.assertEqual(gorunen(), bekle(False), "eskiden yeniye")
+
+
+    def test_m19_raporlar_eylem_satiri_telefonda_sarar(self):
+        # 390 px'te önizleme eylem satırı kartın dışına taşıyordu: "Tümünü yazdır" görünmüyor, kaydırılamıyordu.
+        sayfa = self._demo(genislik=390)
+        self._ekran(sayfa, "Raporlar")
+        # Ölçüm kaydırmadan yapılır: scrollIntoView taşan düğmeyi overflow:hidden kartın içinde kaydırıp gizlerdi.
+        olcu = sayfa.get_by_role("button", name="Tümünü yazdır").evaluate(
+            "b => { const p = b.closest('.panel'); return { sag: b.getBoundingClientRect().right, kart: p.getBoundingClientRect().right,"
+            " kayma: p.scrollLeft, sayfa: document.documentElement.scrollWidth }; }")
+        self.assertLessEqual(olcu["sag"], olcu["kart"] + 0.5, f"düğme kartın dışında: {olcu}")
+        self.assertEqual(olcu["kayma"], 0)
+        self.assertLessEqual(olcu["sayfa"], 390)
+
+
+    def test_m17_ekranin_adresi_var_yenileme_geri_ve_dil_yeri_korur(self):
+        # Adres her ekranda "/" kalıyordu: yenileme Genel bakış'a dönüyor, geri tuşu uygulamadan çıkıyor, "English"
+        # seçili raporu, tarihleri ve arama metnini siliyordu.
+        sayfa = self._demo()
+        senaryo.menu(sayfa, "Destek kayıtları")
+        self.assertTrue(sayfa.url.endswith("#/kayitlar"), sayfa.url)
+        sayfa.get_by_label("Kayıt ara").fill("Ece")
+        sayfa.wait_for_timeout(200)
+        self.assertIn("ara=Ece", sayfa.url)
+        sayfa.reload()
+        sayfa.wait_for_selector("main h1")
+        self.assertEqual(sayfa.locator("main h1").inner_text(), "Destek kayıtları")
+        self.assertEqual(sayfa.get_by_label("Kayıt ara").input_value(), "Ece")
+        # Kayıt açılınca adres kaydı gösterir; yenileyince aynı kayıt açılır.
+        kod = sayfa.locator("main tbody tr strong.code").first.inner_text()
+        sayfa.locator("main tbody tr").first.click()
+        sayfa.wait_for_timeout(200)
+        self.assertIn("kayit=" + kod, sayfa.url)
+        sayfa.reload()
+        sayfa.locator("[role=dialog]").wait_for()
+        self.assertIn(kod, sayfa.locator("[role=dialog]").inner_text())
+        sayfa.keyboard.press("Escape")
+        sayfa.locator("[role=dialog]").first.wait_for(state="detached")
+        self.assertNotIn("kayit=", sayfa.url)
+        # Raporlar: Personel raporu ve başlangıç tarihi dil değişiminden sonra da seçili.
+        self._ekran(sayfa, "Raporlar")
+        sayfa.locator(".report-card").filter(has_text="Personel raporu").click()
+        sayfa.get_by_label("Başlangıç").fill("2026-11-20")
+        sayfa.wait_for_timeout(200)
+        self.assertIn("rapor=personel", sayfa.url)
+        self.assertIn("bas=2026-11-20", sayfa.url)
+        sayfa.locator("aside").get_by_role("button", name="English").click()
+        sayfa.locator("html[lang=en]").wait_for(state="attached")
+        sayfa.wait_for_selector("main h1")
+        self.assertNotEqual(sayfa.locator("main h1").inner_text(), "Workforce, in the right place.")
+        self.assertIn("rapor=personel", sayfa.url)
+        self.assertEqual(sayfa.get_by_label("Start").input_value(), "2026-11-20")
+        self.assertEqual(sayfa.locator(".report-card.selected").count(), 1)
+        self.assertEqual(sayfa.locator(".report-card").nth(3).get_attribute("class"), "report-card selected")
+        # Geri tuşu uygulamadan çıkmaz, önceki ekrana döner.
+        sayfa.go_back()
+        sayfa.wait_for_timeout(300)
+        self.assertIn("#/kayitlar", sayfa.url)
+        self.assertEqual(sayfa.locator("main h1").inner_text(), "Support records")
+
+
+    # ---- Ciddiyet 1 (toplu) ----
+    def test_m7_m8_turkce_alan_ingilizceye_gecince_duzey_adlari_gecmis_ve_baslik_ingilizce(self):
+        # Türkçe açılan alan İngilizceye geçince "All bölüms", "Bölüm level support", geçmişte "Örnek çalışma alanı
+        # hazırlandı", "Destek onaylandı"; sekme başlığı Türkçe kalıyordu.
+        import re
+        sayfa = self._demo()
+        senaryo.menu(sayfa, "Onay kutusu")
+        sayfa.locator("main .approval-card").first.get_by_role("button", name="Onayla", exact=True).click()
+        sayfa.locator(".toast").filter(has_text="onaylandı").wait_for()
+        sayfa.locator("aside").get_by_role("button", name="English").click()
+        sayfa.locator("html[lang=en]").wait_for(state="attached")
+        sayfa.wait_for_selector("main h1")
+        self.assertNotIn("Bölümler arası", sayfa.title())
+        sayfa.goto(self.adres.rstrip("/") + "/#/kayitlar")
+        sayfa.wait_for_selector("main h1")
+        secenekler = sayfa.locator("select[aria-label=Department] option").all_inner_texts()
+        self.assertIn("All departments", secenekler)
+        self.assertIn("Support records", sayfa.title())
+        sayfa.goto(self.adres.rstrip("/") + "/#/gecmis")
+        sayfa.wait_for_selector(".timeline strong")
+        metin = sayfa.locator(".timeline strong, .timeline p").all_inner_texts()
+        self.assertTrue(any("Support approved" in x for x in metin), metin)
+        turkce = [x for x in metin if re.search(r"[çğıöşüÇĞİÖŞÜ]", x)]
+        self.assertEqual(turkce, [], "İngilizce geçmişte Türkçe satır")
+
+
+    def _destek_gir(self, sayfa, **alanlar):
+        """Sunucuya doğrudan destek kaydı gönderir (arayüzün kullandığı uç); yanıt JSON'unu döndürür."""
+        kayit = {"fromDept": "TOP", "toDept": "SEV", "personIds": ["p1"], "breakMinutes": 0, "realized": False, "note": "", "shiftId": None, **alanlar}
+        return sayfa.evaluate("""async p => { const g = await (await fetch('/api/state')).json();
+            const r = await fetch('/api/state', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'support', payload: p, revision: g.revision }) });
+            return { ok: r.ok, body: await r.json() }; }""", kayit)
+
+    def test_m11_m67_m80_m84_liste_yili_suresi_ve_tarih_bicimi(self):
+        # 2099'daki destek listede "31 Ara" (yılsız), 30 saatlik destek "06:00–12:00 (+1 gün)" (6 saat gibi),
+        # Onay kutusunda "07 Ara", puantajda ISO tarih "2026-12-15".
+        import re
+        sayfa = self._demo()
+        self.assertTrue(self._destek_gir(sayfa, start="2099-12-31T09:00", end="2099-12-31T12:00")["ok"])
+        sayfa.reload()
+        senaryo.menu(sayfa, "Destek kayıtları")
+        satir = sayfa.locator("main tbody tr").first.inner_text()
+        self.assertIn("2099", satir)
+        self.assertIn("3:00 sa", satir)
+        senaryo.menu(sayfa, "Onay kutusu")
+        self.assertIsNone(re.search(r"\b0\d (Oca|Şub|Mar|Nis|May|Haz|Tem|Ağu|Eyl|Eki|Kas|Ara)\b", sayfa.locator("main").inner_text()))
+        self._ekran(sayfa, "Veri ve kontroller")
+        self.assertIsNone(re.search(r"\d{4}-\d{2}-\d{2}", sayfa.locator("main").inner_text()))
+
+
+    def test_m60_m73_odak_geri_doner_gecerli_ekran_ve_icerige_gec(self):
+        # Escape odağı <body>'ye düşürüyordu; yan menüde geçerli ekran işaretli değildi, "İçeriğe geç" yoktu.
+        sayfa = self._demo()
+        senaryo.menu(sayfa, "Destek kayıtları")
+        self.assertEqual(sayfa.locator("aside nav button[aria-current=page]").inner_text().strip(), "Destek kayıtları")
+        satir = sayfa.locator("main tbody tr").first
+        satir.focus()
+        sayfa.keyboard.press("Enter")
+        sayfa.locator("[role=dialog]").wait_for()
+        sayfa.keyboard.press("Escape")
+        sayfa.locator("[role=dialog]").first.wait_for(state="detached")
+        self.assertTrue(satir.evaluate("e => e === document.activeElement"), "odak satıra dönmedi")
+        yeni = sayfa.get_by_role("button", name="Yeni destek")
+        yeni.focus()
+        sayfa.keyboard.press("Enter")
+        sayfa.locator("[role=dialog]").wait_for()
+        sayfa.keyboard.press("Escape")
+        sayfa.locator("[role=dialog]").first.wait_for(state="detached")
+        self.assertTrue(yeni.evaluate("e => e === document.activeElement"), "odak Yeni destek'e dönmedi")
+        sayfa.reload()
+        sayfa.wait_for_selector("main h1")
+        sayfa.keyboard.press("Tab")
+        self.assertEqual(sayfa.evaluate("document.activeElement.textContent"), "İçeriğe geç")
+        sayfa.keyboard.press("Enter")
+        self.assertEqual(sayfa.evaluate("document.activeElement.id"), "icerik")
+
+    def test_m45_m58_m82_gecersiz_alan_uygulama_iletisi(self):
+        # Boş ret gerekçesi, eksi mola ve geçersiz parametre yalnız tarayıcı balonuyla (ya da hiç) uyarıyordu;
+        # eksi mola canlı özette net süreyi artırıyordu.
+        sayfa = self._demo()
+        senaryo.menu(sayfa, "Onay kutusu")
+        sayfa.locator("main .approval-card").first.get_by_role("button", name="Reddet").click()
+        sayfa.get_by_role("button", name="Gerekçeyle reddet").click()
+        self.assertIn("Ret gerekçesi zorunlu.", sayfa.locator("[role=dialog] [role=alert]").inner_text())
+        sayfa.keyboard.press("Escape")
+        senaryo.menu(sayfa, "Genel bakış")
+        sayfa.get_by_role("button", name="Yeni destek").click()
+        dlg = sayfa.locator("[role=dialog]")
+        dlg.get_by_label("Başlangıç tarih ve saat").fill("2026-12-30T09:00")
+        dlg.get_by_label("Bitiş tarih ve saat").fill("2026-12-30T10:00")
+        dlg.get_by_label("Mola (dakika)").fill("-1")
+        self.assertIn("kişi başı 1:00 saat", dlg.locator(".calculation").inner_text())
+        sayfa.get_by_role("button", name="Onaya gönder").click()
+        self.assertIn("Mola (dakika) en az 0 olmalı.", dlg.locator("[role=alert]").inner_text())
+        sayfa.keyboard.press("Escape")
+        self._ekran(sayfa, "Parametreler")
+        sayfa.locator("main input[type=number]").first.fill("0")
+        sayfa.get_by_role("button", name="Parametreleri kaydet").click()
+        self.assertIn("en az 1 olmalı", sayfa.locator("main [role=alert]").inner_text())
+
+    def test_m62_ana_ekran_gosterge_paneli_baglantisi_dokunma_hedefi(self):
+        sayfa = self._demo()
+        yukseklik = sayfa.locator(".panel-foot button").evaluate("b => b.getBoundingClientRect().height")
+        self.assertGreaterEqual(yukseklik, 24)
+
+
+    def test_m37_m38_m75_telefonda_kayan_tablo_ipucu_ve_geri_bildirim_icerigi_ortmez(self):
+        # 390 px'te tablolar ve sekmeler kartın dışına taşıyordu ama kaydırma ipucu yoktu; sayfa sonunu
+        # "Geri bildirim ver" düğmesi örtüyordu.
+        sayfa = self._demo(genislik=390)
+        senaryo.menu(sayfa, "Destek kayıtları")
+        kap = sayfa.locator("main .table-scroll").first
+        olcu = kap.evaluate("e => ({ tasar: e.scrollWidth > e.clientWidth, arka: getComputedStyle(e).backgroundImage })")
+        self.assertTrue(olcu["tasar"])
+        self.assertIn("radial-gradient", olcu["arka"], "kayan tabloda kenar gölgesi (kaydırma ipucu) yok")
+        self._ekran(sayfa, "Tanımlar ve kullanıcılar")
+        self.assertIn("radial-gradient", sayfa.locator("main .sub-tabs").evaluate("e => getComputedStyle(e).backgroundImage"))
+        sayfa.goto(self.adres.rstrip("/") + "/#/kayitlar")
+        sayfa.wait_for_selector("main h1")
+        sayfa.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)")
+        sayfa.wait_for_timeout(200)
+        alt = sayfa.evaluate("""() => { const h = document.querySelector('[data-geri-bildirim]'); const d = h && h.shadowRoot.querySelector('button');
+            const son = [...document.querySelectorAll('main footer > span')].map(e => e.getBoundingClientRect().bottom);
+            return { dugme: d ? d.getBoundingClientRect().top : null, icerik: Math.max(...son) }; }""")
+        if alt["dugme"] is not None:
+            self.assertLessEqual(alt["icerik"], alt["dugme"], alt)
+
+
+    def test_m47_m53_m55_m76_m77_m78_m79_m83_m46_liste_ve_form_metinleri(self):
+        sayfa = self._demo()
+        istekler = []
+        sayfa.on("response", lambda r: "/api/state" in r.url and r.request.method == "POST" and istekler.append(r.status))
+        # M47: Türkçe arayüzde "Dashboard" yok
+        self.assertNotIn("Dashboard", sayfa.locator("body").inner_text())
+        # M55, M78: yöneticinin kartı; çok kişili kayıtta kişi adlı uyarı
+        senaryo.menu(sayfa, "Onay kutusu")
+        kutu = sayfa.locator("main").inner_text()
+        self.assertIn("Sistem yöneticisi olarak sen de sonuçlandırabilirsin", kutu)
+        self.assertNotIn("Bölüm yetkilisi olarak senden", kutu)
+        self.assertIn("Mert Kaya: İşe gelmediği gün", kutu)
+        # M53: lokasyonlar arası destek iki lokasyonu da gösterir (Stok Kontrol, Bursa → Toplama, İstanbul)
+        senaryo.menu(sayfa, "Destek kayıtları")
+        self.assertIn("Bursa Operasyon Merkezi → İstanbul Dağıtım Merkezi", sayfa.locator("main tbody").inner_text())
+        # M76: sicil ve Türkçe harfsiz arama
+        for q in ("1006", "Bora Sahin", "selin aydin"):
+            sayfa.get_by_label("Kayıt ara").fill(q)
+            sayfa.wait_for_timeout(150)
+            self.assertGreater(sayfa.locator("main tbody tr").count(), 0, q)
+        sayfa.get_by_label("Kayıt ara").fill("")
+        # M77: ters tarih aralığı
+        sayfa.get_by_label("Başlangıç tarihi").fill("2026-12-12")
+        sayfa.get_by_label("Bitiş tarihi").fill("2026-12-10")
+        self.assertIn("Bitiş tarihi başlangıçtan önce", sayfa.locator("main [role=alert]").inner_text())
+        # M79: ayrıntıda "DESTEK ALAN"
+        sayfa.get_by_role("button", name="Filtreleri temizle").click()
+        sayfa.locator("main tbody tr").first.click()
+        self.assertIn("DESTEK ALAN", sayfa.locator("[role=dialog]").inner_text())
+        sayfa.keyboard.press("Escape")
+        # M83, M46: alan bölüm listesinde veren yok; aynı gün ikinci kayıt sunucuya gitmeden söylenir
+        senaryo.menu(sayfa, "Genel bakış")
+        sayfa.get_by_role("button", name="Yeni destek").click()
+        dlg = sayfa.locator("[role=dialog]")
+        veren = dlg.get_by_label("Destek veren bölüm")
+        alan = [o.strip() for o in dlg.get_by_label("Destek alan bölüm").locator("option").all_inner_texts()]
+        self.assertFalse(any(o.startswith(veren.locator("option:checked").inner_text().split(" · ")[0]) for o in alan), alan)
+        dlg.locator(".person-picker label").filter(has_text="Ece Yılmaz").click()
+        sayfa.get_by_role("button", name="Onaya gönder").click()
+        self.assertIn("zaten destek kaydı var", dlg.locator("[role=alert]").inner_text())
+        self.assertEqual(istekler, [], "yerelde görülen hata sunucuya gönderildi (konsolda 400)")
+
+    def test_m39_m44_m48_m54_m56_m57_m63_etiketler_ve_rol_metinleri(self):
+        sayfa = self._demo()
+        # M44: dipnot parametreden
+        sayfa.get_by_role("button", name="Yeni destek").click()
+        self.assertIn("7 günden eski tarihler", sayfa.locator("[role=dialog]").inner_text())
+        sayfa.keyboard.press("Escape")
+        # M39, M57: Gösterge paneli kartları
+        self._ekran(sayfa, "Gösterge paneli")
+        kartlar = sayfa.locator("main .dash-kpis").inner_text()
+        self.assertIn("Onay bekleyen (seçili dönemde)", kartlar)
+        self.assertNotIn("Planlanan (onaylı, gerçekleşmemiş)", sayfa.locator("main .stat").filter(has_text="Onay bekleyen").inner_text())
+        # M48: süzgeçsiz ekranda genel ipucu yok
+        self._ekran(sayfa, "Dönem yönetimi")
+        self.assertNotIn("Filtreleri değiştirebilir", sayfa.locator("main").inner_text())
+        # M54: bölüm adı değişince rol seçicide yeni ad
+        self._ekran(sayfa, "Tanımlar ve kullanıcılar")
+        sayfa.locator("main .sub-tabs button").nth(1).click()
+        sayfa.locator("main tbody tr").filter(has_text="Toplama").get_by_role("button", name="Düzenle").click()
+        sayfa.locator("[role=dialog]").get_by_label("Ad / tanım").fill("Toplama Hattı")
+        sayfa.locator("[role=dialog]").get_by_role("button", name="Kaydet").click()
+        sayfa.locator(".toast").filter(has_text="Tanım kaydedildi").wait_for()
+        self.assertIn("Ayşe · Toplama Hattı · Bölüm yetkilisi", sayfa.locator(".test-bar select option").all_inner_texts())
+        # M63: toplu girişte hatalı satır geçerlileri engellemez
+        senaryo.menu(sayfa, "Genel bakış")
+        sayfa.get_by_role("button", name="Toplu giriş").click()
+        import tempfile
+        with tempfile.NamedTemporaryFile("w", suffix=".csv", delete=False, encoding="utf-8") as f:
+            f.write("\ufeffTarih,Sicil,Başlangıç,Bitiş,Mola (dk)\n2026-12-20,1001,09:00,12:00,0\n2026-12-20,9999,09:00,12:00,0\n")
+        self.addCleanup(os.unlink, f.name)
+        sayfa.locator("[role=dialog] input[type=file]").set_input_files(f.name)
+        sayfa.locator("[role=dialog] .bulk-table tbody tr").first.wait_for()
+        self.assertEqual(sayfa.locator("[role=dialog] .bulk-table tbody tr").count(), 1)
+        self.assertIn("9999", sayfa.locator("[role=dialog] [role=status]").inner_text())
+        self.assertIn("1 satır → 1 destek kaydı (aynı tarih ve saatteki kişiler tek kayıtta birleşir).", sayfa.locator("[role=dialog] .modal-footer").inner_text())
+        # M56: rapor izleyicisi Onay kutusunda bekleyenleri salt okunur görür
+        sayfa = self._demo(rol="u-read")
+        self.assertIn("kayıt karşı bölüm onayında", sayfa.locator("main").inner_text())
+        senaryo.menu(sayfa, "Onay kutusu")
+        main = sayfa.locator("main").inner_text()
+        self.assertIn("Salt okunur görünüm", main)
+        self.assertNotIn("incele ve sonuçlandır", main)
+        self.assertGreater(sayfa.locator("main tbody tr").count(), 0)
+
+
 if __name__ == "__main__":
     unittest.main()

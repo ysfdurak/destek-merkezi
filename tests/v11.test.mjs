@@ -300,7 +300,9 @@ test('dashboard: dönemler, kayıt sınıfları, kişi sayısı ve matris (saat 
   const late = new Date('2026-11-04T16:00:00Z');
   const s = seed('o', 'o@example.com', late);
   const d = dashboard(s, { from: '2026-11-04', to: '2026-11-04' });
-  assert.deepEqual(d.count, { final: 2, pending: 4, planned: 0, rejected: 1, cancelled: 0 });
+  // 19:00'da örnek alandaki planlanan kayıt (09–15) ertesi güne alınır: planlanan kayıt geçmişe girilemez (M27).
+  assert.deepEqual(d.count, { final: 2, pending: 3, planned: 0, rejected: 1, cancelled: 0 });
+  assert.equal(s.supports.find(r => r.id === 'r5').start, '2026-11-05T09:00');
   assert.equal(d.kpi.people, 2);               // r0: Ece, r1: Can
   assert.equal(d.matrix.MAL.TOP, 1);
   assert.equal(d.kpi.rejectRate, 1 / 3);
@@ -394,7 +396,9 @@ test('hiyerarşi: düzey adları, birimler, toplama ve filtre', async () => {
   assert.equal(d.matrix.CIK.CIK, 1);
   // Raporda düzey adı ve üst birim sütunları
   const rep = buildReport('bolum', s, { from: '2026-11-04', to: '2026-11-04', groupLevel: 2 });
-  assert.equal(rep.title, 'Müdürlük raporu');
+  // Kart ve önizleme aynı adı taşır (çok gözlü tarama M42); düzey alt başlıkta.
+  assert.equal(rep.title, 'Birim raporu');
+  assert.match(rep.subtitle, /Müdürlük düzeyinde/);
   assert.equal(rep.sections[0].columns[0], 'Müdürlük');
   const list = buildReport('liste', s, { from: '2026-11-04', to: '2026-11-04' });
   assert.ok(list.sections[0].columns.includes('Veren müdürlük') && list.sections[0].columns.includes('Alan direktörlük'));

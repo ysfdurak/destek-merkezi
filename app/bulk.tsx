@@ -5,7 +5,7 @@
 import React, { useState } from 'react';
 import { Copy, Trash2, Upload, Download, X, Pin, Plus } from 'lucide-react';
 import { addDays, instant, today, writable, isActive, shiftTimes, shiftBreak, netHours, durationText } from '../lib/domain.mjs';
-import { SUPPORT_FIELDS, guessMapping, buildSupportRows } from '../lib/import.mjs';
+import { SUPPORT_FIELDS, guessMapping, buildSupportRows, supportTemplate, supportTemplateBook } from '../lib/import.mjs';
 
 let rowKey = 0;
 const newRow = (date: string, extra: any = {}) => ({ key: ++rowKey, date, shiftId: '', startTime: '09:00', endTime: '13:00', breakMinutes: 0, personId: '', ...extra });
@@ -17,7 +17,7 @@ export default function BulkEntry({ s, u, busy, error, onSubmit, onClose, downlo
   const [rows, setRows] = useState<any[]>([]);
   const [pin, setPin] = useState<any>({ personIds: [], from: addDays(today(), -2), to: today(), shiftId: '', startTime: '09:00', endTime: '13:00', breakMinutes: 0, skipSunday: false });
   const [copyDate, setCopyDate] = useState(today());
-  const [localError, setLocalError] = useState('');
+  const [localError, setLocalError] = useState(''), [skipped, setSkipped] = useState<string[]>([]);
   const loc = s.departments.find((d: any) => d.id === head.fromDept)?.locationId;
   const shifts = (s.shifts ?? []).filter((x: any) => x.active !== false && (!x.locationId || x.locationId === loc));
   const shiftOf = (id: string) => shifts.find((x: any) => x.id === id);
@@ -53,7 +53,7 @@ export default function BulkEntry({ s, u, busy, error, onSubmit, onClose, downlo
     setLocalError('');
   }
   async function fromExcel(f: File) {
-    setLocalError('');
+    setLocalError(''); setSkipped([]);
     try {
       const XLSX: any = await import('xlsx');
       const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
@@ -63,7 +63,10 @@ export default function BulkEntry({ s, u, busy, error, onSubmit, onClose, downlo
       const missing = SUPPORT_FIELDS.filter(x => x.required && !mapping[x.key]).map(x => x.label);
       if (missing.length) throw new Error('Sütun bulunamadı: ' + missing.join(', ') + '. Şablondaki başlıkları kullanın.');
       const { rows: parsed, errors } = buildSupportRows(records, mapping, people, shifts);
-      if (errors.length) throw new Error(errors.slice(0, 15).join('\n'));
+      // Hatalı satır geçerli satırları engellemez: geçerliler tabloya gelir, atlananlar listelenir (M63). Kayıt yine
+      // "Onaya gönder"de topluca denetlenir.
+      if (!parsed.length) throw new Error(errors.slice(0, 15).join('\n') || 'Dosyada alınacak satır yok.');
+      setSkipped(errors);
       setRows([...rows.filter(r => r.personId), ...parsed.map((p: any) => { const sh = shiftOf(p.shiftId); return newRow(p.date, sh ? { ...p, startTime: sh.start, endTime: sh.end, breakMinutes: shiftBreak(sh) } : p); })]);
     } catch (e: any) { setLocalError(e.message); }
   }
@@ -114,7 +117,7 @@ export default function BulkEntry({ s, u, busy, error, onSubmit, onClose, downlo
       <div className="bulk-tools">
         <span className="bulk-copy"><input type="date" aria-label="Kopyalanacak tarih" value={copyDate} onChange={e => setCopyDate(e.target.value)} /><button className="button small" onClick={copyLastDay}><Copy size={14} />Son günü bu tarihe kopyala</button></span>
         <label className="button small"><Upload size={14} />Excel'den doldur<input type="file" accept=".xlsx,.xls,.csv" hidden onChange={e => { const f = e.target.files?.[0]; if (f) fromExcel(f); e.target.value = ''; }} /></label>
-        <button className="button small" onClick={() => download('toplu-destek-sablon.xlsx', [{ Tarih: today(), Sicil: people[0]?.code ?? '1001', Vardiya: shifts[0]?.id ?? '', 'Başlangıç': '', 'Bitiş': '', 'Mola (dk)': '' }, { Tarih: today(), Sicil: people[1]?.code ?? '1002', Vardiya: '', 'Başlangıç': '13:00', 'Bitiş': '17:00', 'Mola (dk)': 0 }])}><Download size={14} />Şablon</button>
+        <button className="button small" onClick={() => download('toplu-destek-sablon.xlsx', supportTemplateBook(supportTemplate(today(), shifts[0]?.id ?? ''), shifts))}><Download size={14} />Şablon</button>
         <button className="button small" onClick={() => setRows([...rows, newRow(rows.at(-1)?.date ?? today(), rows.at(-1) ? { shiftId: rows.at(-1).shiftId, startTime: rows.at(-1).startTime, endTime: rows.at(-1).endTime, breakMinutes: rows.at(-1).breakMinutes } : {})])}><Plus size={14} />Boş satır</button>
       </div>
       {rows.length > 0 ? <div className="table-scroll"><table className="bulk-table"><thead><tr><th>TARİH</th><th>VARDİYA</th><th>BAŞLANGIÇ</th><th>BİTİŞ</th><th>MOLA (DK)</th><th>NET</th><th>PERSONEL</th><th><span className="sr-only">İşlemler</span></th></tr></thead><tbody>
@@ -129,8 +132,9 @@ export default function BulkEntry({ s, u, busy, error, onSubmit, onClose, downlo
           <td className="row-actions"><button className="icon-button" aria-label="Satırı çoğalt" title="Satırı çoğalt" onClick={() => { const i = rows.findIndex(x => x.key === r.key); const c = [...rows]; c.splice(i + 1, 0, { ...r, key: ++rowKey, personId: '' }); setRows(c); }}><Copy size={15} /></button><button className="icon-button" aria-label="Satırı sil" onClick={() => setRows(rows.filter(x => x.key !== r.key))}><Trash2 size={15} /></button></td>
         </tr>; })}
       </tbody></table></div> : <div className="empty"><strong>Henüz satır yok.</strong><span>Kişileri sabitleyip günleri seçin, son günü kopyalayın veya Excel'den doldurun.</span></div>}
+      {skipped.length > 0 && <div className="alert" role="status" style={{ whiteSpace: 'pre-line' }}>{`${skipped.length} satır alınmadı; düzeltip dosyayı yeniden yükleyebilir ya da satırı elle ekleyebilirsin.`}{'\n' + skipped.slice(0, 15).join('\n')}</div>}
       {(localError || error) && <div className="alert danger" role="alert" style={{ whiteSpace: 'pre-line' }}>{localError || error}</div>}
     </div>
-    <div className="modal-footer"><span className="muted">{filled.length} satır · {groupsCount} destek kaydı oluşacak. Tek satırda hata varsa hiçbiri kaydedilmez.</span><div className="detail-buttons">{rows.length > 0 && <button className="button" onClick={() => setRows([])}>Satırları temizle</button>}<button className="button" onClick={onClose}>Vazgeç</button><button className="button primary" disabled={busy || !filled.length} onClick={submit}>Onaya gönder</button></div></div>
+    <div className="modal-footer"><span className="muted">{`${filled.length} satır → ${groupsCount} destek kaydı (aynı tarih ve saatteki kişiler tek kayıtta birleşir).`} Tek satırda hata varsa hiçbiri kaydedilmez.</span><div className="detail-buttons">{rows.length > 0 && <button className="button" onClick={() => setRows([])}>Satırları temizle</button>}<button className="button" onClick={onClose}>Vazgeç</button><button className="button primary" disabled={busy || !filled.length} onClick={submit}>Onaya gönder</button></div></div>
   </section></div>;
 }

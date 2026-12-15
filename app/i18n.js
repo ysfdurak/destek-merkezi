@@ -39,11 +39,17 @@ export const __tn = (n, s) => {
 export const __L = () => (LANG === 'en' ? 'en-GB' : 'tr-TR');
 /** Sunucudan gelen hazır Türkçe iletileri (hata vb.) çevirir */
 export const tMessage = (s) => (D ? translateText(D, s) : s);
+// Kullanıcı verisinde saklanan ama sözlükte karşılığı olan metinler (hiyerarşi düzey adları, işlem geçmişi) ekranda
+// arayüzün diliyle gösterilir: Türkçe açılan alan İngilizceye geçince Türkçe kalıyordu (M7, M8). lib/org.mjs kullanır.
+globalThis.__tVeri = tMessage;
+// Sekme başlığı arayüz diliyle (sunucunun gönderdiği başlık Türkçedir; M7). app/ui.tsx ekran adını ekler.
+if (typeof document !== 'undefined' && D) document.title = __t('Destek Merkezi · Bölümler arası işgücü desteği takibi');
 
 /** Dili değiştirip sayfayı yeniden yükler */
 export function setLang(l) {
   document.cookie = `destek_dil=${l}; Path=/; Max-Age=31536000; SameSite=Lax`;
+  // Adres yalnız #'ten sonra değişeceği için location.replace sayfayı yeniden yüklemezdi: ekran (#/raporlar…) korunarak
+  // yeniden yüklenir (M17). ?lang= varsa o kaldırılarak gidilir.
   const u = new URL(location.href);
-  u.searchParams.delete('lang');
-  location.replace(u.toString());
+  if (u.searchParams.has('lang')) { u.searchParams.delete('lang'); location.replace(u.toString()); } else location.reload();
 }

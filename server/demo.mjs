@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, readdirSync, rmSync, statSync, utimesSync } from
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { openStore } from './store.mjs';
-import { sampleHistory, seed, today } from '../lib/domain.mjs';
+import { SYSTEM, runRules, sampleHistory, seed, today } from '../lib/domain.mjs';
 import { translateState } from './i18n.mjs';
 
 const FILE = /^[a-f0-9]{32}\.sqlite$/;
@@ -45,6 +45,18 @@ export function demoManager({ dir, ttlHours = 72, max = 200, perIpHour = 10, pas
     try { utimesSync(join(dir, name), time, time); } catch {}
   }
 
+  // Arka plan kuralları (otomatik onay, son gün hatırlatması) demo alanında zamanlayıcıyla değil, alan
+  // açıldığında/okunduğunda çalışır: binlerce dosyayı dakikada bir açmak yerine yalnız kullanılan alan işlenir.
+  // Dakikada en fazla bir kez; bir şey değişmezse dosyaya yazılmaz.
+  function rules(entry, now = Date.now()) {
+    if (now - (entry.rulesAt ?? 0) < 60000) return;
+    entry.rulesAt = now;
+    entry.store.update(({ state }) => {
+      const r = runRules(state, SYSTEM, new Date(now));
+      return Boolean(r.approved || r.queued);
+    });
+  }
+
   // Çerezdeki anahtara ait alanı açar; yoksa veya süresi dolmuşsa null döner.
   function storeFor(token) {
     if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token)) return null;
@@ -58,6 +70,7 @@ export function demoManager({ dir, ttlHours = 72, max = 200, perIpHour = 10, pas
       open.set(name, entry);
     }
     touch(name, entry);
+    try { rules(entry); } catch (error) { console.error('Demo kural hatası:', error.message); }
     return entry.store;
   }
 
