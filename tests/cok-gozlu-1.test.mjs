@@ -232,3 +232,16 @@ test('M26/M50 örnek alanın işlem geçmişi kararları izler; bugünün puanta
     assert.equal(mismatches(s, s.supports.find(r => r.code === 'DST-0003'))[0]?.code, 'absent', 'uyumsuzluk örneği sürer');
   }
 });
+
+// Sözlüğe kısa sözcük eklemek derlemede koddaki aynı dizgiyi de çevirir: "personel" anahtarı İngilizce arayüzde rapor
+// kimliğini 'staff' yaptı, adresteki "rapor=personel" dil değişince Dönem özetine döndü (bu düzeltme turunda yakalandı).
+// Rapor kimlikleri, ekran adresleri ve içe aktarma eş adları sözlükte anahtar olamaz. Önceden eklenmiş dört eş ad
+// ("gün", "başlangıç", "bitiş", "saat") ayrıca soruldu; listeye yenisi eklenmesin.
+test('Sözlük kod kimliklerini (rapor, adres, içe aktarma eş adı) çevirmez', async () => {
+  const { REPORTS } = await import('../lib/reports.mjs');
+  const { SLUGS } = await import('../lib/route.mjs');
+  const { FIELDS, SUPPORT_FIELDS } = await import('../lib/import.mjs');
+  const known = new Set(['gün', 'başlangıç', 'bitiş', 'saat']);
+  const ids = [...REPORTS.map(r => r.id), ...Object.values(SLUGS).filter(Boolean), ...[...FIELDS.attendance, ...SUPPORT_FIELDS].flatMap(f => f.aliases).filter(a => !known.has(a))];
+  assert.deepEqual(ids.filter(k => Object.hasOwn(en, k)), []);
+});

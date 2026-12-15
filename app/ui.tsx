@@ -4,7 +4,7 @@ import {MoreHorizontal,LayoutDashboard,ArrowLeftRight,CheckCheck,CalendarClock,F
 import LocalAccess from './local-access';
 import LangSwitch from './lang-switch';
 // @ts-ignore: JavaScript modülü
-import {tMessage} from './i18n.js';
+import {tMessage,LANG} from './i18n.js';
 import {parseRoute,routeHash} from '../lib/route.mjs';
 import Dashboard from './dashboard';
 import BulkEntry from './bulk';
@@ -29,9 +29,13 @@ const mailStatus=(status:string)=>({draft:'Taslak',sending:'Gönderiliyor',accep
 const roles:any={admin:'Sistem yöneticisi',manager:'Bölüm yetkilisi',auditor:'Rapor izleyicisi'};
 // İşlem geçmişi ekranda: saklanan iç kodlar (approved, attendance) adlarıyla (M72); alan İngilizce arayüzde açılınca
 // Türkçe saklanmış eylem ve ayrıntı sözlükle çevrilir (M8). Değişen alan adları tek tek çevrilir.
-const fieldName:any={'veren bölüm':'veren bölüm','alan bölüm':'alan bölüm',personel:'personel','başlangıç':'başlangıç','bitiş':'bitiş',mola:'mola','kayıt türü':'kayıt türü','açıklama':'açıklama',vardiya:'vardiya'};
+// Alan adlarının İngilizcesi burada: "personel", "mola", "vardiya" gibi kısa sözcükler sözlüğe girerse derleme kodun
+// başka yerindeki aynı dizgiyi de çevirir (rapor kimliği 'personel', içe aktarma eş adları).
+// Sözlükte olan alan adları ("veren bölüm", "kayıt türü"…) çalışma anında sözlükten çevrilir.
+const fieldEn:any={personel:'staff',mola:'break',vardiya:'shift'};
+const fieldName=(x:string)=>LANG==='en'?fieldEn[x]??tMessage(x):x;
 const importKind:any={attendance:'Puantaj'};
-function eventLine(e:any){const d=String(e.detail??'').replace(/(önceki durum: )(pending|approved|rejected|cancelled)\b/,(m:string,p:string,c:string)=>p+statusName[c]).replace(/^(attendance) · /,(m:string,k:string)=>importKind[k]+' · ').replace(/(değişen: )(.*)$/,(m:string,p:string,list:string)=>p+list.split(', ').map((x:string)=>fieldName[x]??x).join(', '));return {action:tMessage(e.action),detail:tMessage(d),user:e.user==='Sistem'?tMessage(e.user):e.user}}
+function eventLine(e:any){const d=String(e.detail??'').replace(/(önceki durum: )(pending|approved|rejected|cancelled)\b/,(m:string,p:string,c:string)=>p+statusName[c]).replace(/^(attendance) · /,(m:string,k:string)=>importKind[k]+' · ').replace(/(değişen: )(.*)$/,(m:string,p:string,list:string)=>p+list.split(', ').map(fieldName).join(', '));return {action:tMessage(e.action),detail:tMessage(d),user:e.user==='Sistem'?tMessage(e.user):e.user}}
 const menu=[['overview','Genel bakış',LayoutDashboard],['dashboard','Gösterge paneli',Gauge],['supports','Destek kayıtları',ArrowLeftRight],['approvals','Onay kutusu',CheckCheck],['mismatches','Uyumsuz destekler',TriangleAlert],['attendance','Veri ve kontroller',FileSpreadsheet],['reports','Raporlar',ChartNoAxesCombined],['definitions','Tanımlar ve kullanıcılar',UsersRound],['periods','Dönem yönetimi',CalendarClock],['settings','Parametreler',Settings2],['history','İşlem geçmişi',History]] as const;
 function Badge({status,children}:any){return <span className={'badge '+status}><i/>{children||statusName[status]}</span>}
 // İpucu sayfaya göre verilir: süzgeci ve "Yeni destek"i olmayan ekranlarda (Dönem yönetimi, Parametreler, boş Onay
