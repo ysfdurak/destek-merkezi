@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Download, Printer, FileSpreadsheet, Files } from 'lucide-react';
 import { REPORTS, buildReport, buildAll, SHEET_NAMES } from '../lib/reports.mjs';
-import { display } from '../lib/excel.mjs';
+import { display, infoSheet } from '../lib/excel.mjs';
 import { access, addDays, today } from '../lib/domain.mjs';
 import DeptPicker from './dept-picker';
 import OrgFilter, { orgDeptSet } from './org-filter';
@@ -15,10 +15,11 @@ function ReportView({ report, print = false }: any) {
   return <div className="report-doc">
     <h2>{report.title}</h2><p className="report-sub">{report.subtitle}</p>
     {report.sections.map((sec: any) => {
+      if (sec.excelOnly) return <p key={sec.title} className="footnote">{`${sec.title}: ${sec.rows.length} satır, yalnız Excel çıktısında.`}</p>;
       const keep = sec.columns.map((_: string, i: number) => i).filter((i: number) => !(print && sec.printHide?.includes(i)));
       return <section key={sec.title} className="report-section">
       <h3>{sec.title}</h3>
-      {sec.rows.length ? <div className="table-scroll"><table className={print && keep.length > 10 ? 'wide' : undefined}><thead><tr>{keep.map((i: number) => <th key={i}>{sec.columns[i]}</th>)}</tr></thead><tbody>{sec.rows.map((r: any[], k: number) => <tr key={k}>{keep.map((j: number) => { const v = r[j]; return <td key={j}>{display(v)}</td>; })}</tr>)}</tbody></table></div> : <p className="muted">Bu bölümde kayıt yok.</p>}
+      {sec.rows.length ? <div className="table-scroll"><table className={print && keep.length > 10 ? 'wide' : undefined}><thead><tr>{keep.map((i: number) => <th key={i}>{sec.columns[i]}</th>)}</tr></thead><tbody>{sec.rows.map((r: any[], k: number) => <tr key={k}>{keep.map((j: number) => { const v = r[j]; return <td key={j}>{display(v)}</td>; })}</tr>)}</tbody></table></div> : <p className="muted">Seçili dönem ve filtrede kayıt yok.</p>}
       {sec.note && <p className="footnote">{sec.note}</p>}
       {print && sec.printNote && <p className="footnote">{sec.printNote}</p>}
     </section>; })}
@@ -26,8 +27,10 @@ function ReportView({ report, print = false }: any) {
 }
 
 // Excel: her bölüm ayrı sayfa. Sayfa adları en fazla 31 karakter ve benzersiz olmalı.
-export function toSheets(reports: any[]) {
-  const sheets: any = {}, used = new Set<string>();
+// info: ilk sayfa "Bilgi" (rapor, dönem, kapsam, oluşturan, zaman; M81).
+export function toSheets(reports: any[], info?: any) {
+  const sheets: any = {}, used = new Set<string>(['Bilgi']);
+  if (info) sheets['Bilgi'] = infoSheet([['Rapor', reports.map(r => r.title).join(', ')], ['Dönem', reports[0]?.subtitle], ['Oluşturan', info.by], ['Oluşturma zamanı', info.at]]);
   for (const r of reports) for (const sec of r.sections) {
     let name = (sec.sheet ?? (SHEET_NAMES as any)[sec.title] ?? sec.title).replace(/[\\/?*[\]:]/g, ' ').slice(0, 31);
     for (let i = 2; used.has(name); i++) name = name.slice(0, 28) + ' ' + i;
@@ -52,6 +55,7 @@ export default function ReportCenter({ s, u, idx, download, route = {}, onRoute 
   const stamp = from + '_' + to;
   useEffect(() => { onRoute?.({ rapor: kind, bas: from, bit: to }); }, [kind, from, to]);
 
+  const meta = () => ({ by: u.name, at: new Date().toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) });
   function print(reports: any[]) {
     setPrinting(reports);
     // Yazdırma görünümü çizildikten sonra tarayıcının yazdır penceresi açılır; "PDF olarak kaydet" seçilebilir.
@@ -72,9 +76,9 @@ export default function ReportCenter({ s, u, idx, download, route = {}, onRoute 
     <section className="panel">
       <div className="panel-head"><div><h2>Önizleme</h2><p>Seçili rapor, yukarıdaki filtrelerle</p></div>
         <div className="detail-buttons">
-          <button className="button" disabled={!report} onClick={() => download('rapor-' + (kind === 'bolum' ? 'birim' : kind) + '-' + stamp + '.xlsx', toSheets([report]))}><Download size={15} />Excel'e aktar</button>
+          <button className="button" disabled={!report} onClick={() => download('rapor-' + (kind === 'bolum' ? 'birim' : kind) + '-' + stamp + '.xlsx', toSheets([report], meta()))}><Download size={15} />Excel'e aktar</button>
           <button className="button" disabled={!report} onClick={() => print([report])}><Printer size={15} />Yazdır / PDF</button>
-          <button className="button primary" disabled={!valid} onClick={() => download('destek-raporlari-' + stamp + '.xlsx', toSheets(buildAll(s, filters, idx)))}><Files size={15} />Tümünü Excel'e aktar</button>
+          <button className="button primary" disabled={!valid} onClick={() => download('destek-raporlari-' + stamp + '.xlsx', toSheets(buildAll(s, filters, idx), meta()))}><Files size={15} />Tümünü Excel'e aktar</button>
           <button className="button" disabled={!valid} onClick={() => print(buildAll(s, filters, idx))}><Printer size={15} />Tümünü yazdır</button>
         </div></div>
       <div className="panel-pad">{report ? <ReportView report={report} /> : <div className="empty"><strong>Geçerli bir tarih aralığı ve bölüm seçin.</strong></div>}</div>

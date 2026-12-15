@@ -5,7 +5,7 @@
 import React, { useState } from 'react';
 import { Copy, Trash2, Upload, Download, X, Pin, Plus } from 'lucide-react';
 import { addDays, instant, today, writable, isActive, shiftTimes, shiftBreak, netHours, durationText } from '../lib/domain.mjs';
-import { SUPPORT_FIELDS, guessMapping, buildSupportRows, supportTemplate } from '../lib/import.mjs';
+import { SUPPORT_FIELDS, guessMapping, buildSupportRows, supportTemplate, supportTemplateBook } from '../lib/import.mjs';
 
 let rowKey = 0;
 const newRow = (date: string, extra: any = {}) => ({ key: ++rowKey, date, shiftId: '', startTime: '09:00', endTime: '13:00', breakMinutes: 0, personId: '', ...extra });
@@ -117,7 +117,7 @@ export default function BulkEntry({ s, u, busy, error, onSubmit, onClose, downlo
       <div className="bulk-tools">
         <span className="bulk-copy"><input type="date" aria-label="Kopyalanacak tarih" value={copyDate} onChange={e => setCopyDate(e.target.value)} /><button className="button small" onClick={copyLastDay}><Copy size={14} />Son günü bu tarihe kopyala</button></span>
         <label className="button small"><Upload size={14} />Excel'den doldur<input type="file" accept=".xlsx,.xls,.csv" hidden onChange={e => { const f = e.target.files?.[0]; if (f) fromExcel(f); e.target.value = ''; }} /></label>
-        <button className="button small" onClick={() => download('toplu-destek-sablon.xlsx', supportTemplate(today(), shifts[0]?.id ?? ''))}><Download size={14} />Şablon</button>
+        <button className="button small" onClick={() => download('toplu-destek-sablon.xlsx', supportTemplateBook(supportTemplate(today(), shifts[0]?.id ?? ''), shifts))}><Download size={14} />Şablon</button>
         <button className="button small" onClick={() => setRows([...rows, newRow(rows.at(-1)?.date ?? today(), rows.at(-1) ? { shiftId: rows.at(-1).shiftId, startTime: rows.at(-1).startTime, endTime: rows.at(-1).endTime, breakMinutes: rows.at(-1).breakMinutes } : {})])}><Plus size={14} />Boş satır</button>
       </div>
       {rows.length > 0 ? <div className="table-scroll"><table className="bulk-table"><thead><tr><th>TARİH</th><th>VARDİYA</th><th>BAŞLANGIÇ</th><th>BİTİŞ</th><th>MOLA (DK)</th><th>NET</th><th>PERSONEL</th><th><span className="sr-only">İşlemler</span></th></tr></thead><tbody>

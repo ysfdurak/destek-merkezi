@@ -151,3 +151,60 @@ test('M76 arama Türkçe harf ve büyük/küçük harf farkını katlar', async 
   const ui = readFileSync(new URL('../app/ui.tsx', import.meta.url), 'utf8');
   assert.match(ui, /person\(id\)\?\.code\]\)\]\.join\(' '\)\)\.includes\(fold\(search\)\)/, 'arama sicili de tarar');
 });
+
+// Excel biçimi: M29, M43, M69, M71, M81.
+test('M29 kayıt listesinin kişi bazında sayfası: kişi başına satır, sicil ve tarihle', async () => {
+  const { buildReport } = await import('../lib/reports.mjs');
+  const s = demoState();
+  const f = { from: '2026-11-18', to: '2026-12-15' };
+  const rep = buildReport('liste', s, f);
+  const per = rep.sections.find(x => x.excelOnly);
+  assert.ok(per, 'kişi bazında bölüm yok');
+  assert.deepEqual(per.columns.slice(0, 4), ['Kayıt', 'Sicil', 'Personel', 'Tarih']);
+  assert.equal(per.rows.length, rep.sections[0].rows.reduce((n, r) => n + r[rep.sections[0].columns.indexOf('Kişi')], 0));
+  for (const row of per.rows) assert.ok(s.people.some(p => p.code === row[1] && p.name === row[2]), row.join(' | '));
+  assert.match(readFileSync(new URL('../app/report-center.tsx', import.meta.url), 'utf8'), /if \(sec\.excelOnly\) return/, 'ekranda ve baskıda gösterilmez');
+});
+
+test('M43/M69/M81 Excel: matris toplamı, boş sayfada başlık, süzgeç ve bilgi sayfası', async () => {
+  const XLSX = await import('xlsx');
+  const { workbookOf, infoSheet } = await import('../lib/excel.mjs');
+  const { buildReport } = await import('../lib/reports.mjs');
+  const { dashboard, dashboardSheets } = await import('../lib/dashboard.mjs');
+  const { applyAction } = await import('../lib/domain.mjs');
+  const s = demoState();
+  const f = { from: '2026-11-18', to: '2026-12-15' };
+  const m = dashboardSheets(dashboard(s, f), { ...f, scope: 'Tümü', groupName: 'Bölüm', deptName: x => x })['Destek matrisi'];
+  assert.equal(m.columns.at(-1), 'Toplam');
+  for (const row of m.rows) assert.equal(row.at(-1), row.slice(1, -1).reduce((a, b) => a + b, 0));
+  // Tek uyumsuz kayıt reddedilince "Uyumsuz - bölüm" sayfası boş kalıyordu (başlık bile yok).
+  applyAction(s, s.users.find(u => u.id === 'u-sev'), 'decision', { id: s.supports.find(r => r.code === 'DST-0003').id, status: 'rejected', reason: 'Kişi izinliydi' }, now);
+  const sec = buildReport('bolum', s, { from: '2026-12-09', to: '2026-12-15' }).sections.find(x => x.sheet.startsWith('Uyumsuz'));
+  assert.equal(sec.rows.length, 0);
+  const list = buildReport('liste', s, f).sections[0];
+  const wb = XLSX.read(XLSX.write(workbookOf(XLSX, { Bilgi: infoSheet([['Rapor', 'Birim raporu'], ['Dönem', '18.11.2026 – 15.12.2026'], ['Boş', '']]), [sec.sheet]: { columns: sec.columns, rows: sec.rows }, Liste: { columns: list.columns, rows: list.rows } }), { type: 'buffer', bookType: 'xlsx' }), { type: 'buffer' });
+  assert.deepEqual(wb.SheetNames, ['Bilgi', sec.sheet, 'Liste']);
+  assert.deepEqual(XLSX.utils.sheet_to_json(wb.Sheets[sec.sheet], { header: 1 })[0], sec.columns, 'boş sayfada başlık');
+  assert.deepEqual(XLSX.utils.sheet_to_json(wb.Sheets.Bilgi, { header: 1 }), [['Bilgi', 'Değer'], ['Rapor', 'Birim raporu'], ['Dönem', '18.11.2026 – 15.12.2026']]);
+  assert.equal(wb.Sheets.Liste['!autofilter']?.ref, XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: list.rows.length, c: list.columns.length - 1 } }));
+  assert.match(readFileSync(new URL('../app/report-center.tsx', import.meta.url), 'utf8'), /Seçili dönem ve filtrede kayıt yok\./);
+});
+
+test('M71 toplu destek şablonu: gerçek tarih hücresi, ertesi gün, açıklama sayfası', async () => {
+  const XLSX = await import('xlsx');
+  const { workbookOf, FORMATS } = await import('../lib/excel.mjs');
+  const imp = await import('../lib/import.mjs');
+  const s = demoState();
+  const book = imp.supportTemplateBook(imp.supportTemplate('2026-12-15', 'A'), s.shifts);
+  const wb = XLSX.read(XLSX.write(workbookOf(XLSX, book), { type: 'buffer', bookType: 'xlsx' }), { type: 'buffer', cellNF: true });
+  assert.deepEqual(wb.SheetNames, ['Veri', 'Açıklama']);
+  const a2 = wb.Sheets.Veri.A2;
+  assert.deepEqual([a2.t, a2.z], ['n', FORMATS.date]);
+  assert.equal(imp.toDate(a2.v), '2026-12-16', 'örnek satır ertesi gün için');
+  assert.match(XLSX.utils.sheet_to_csv(wb.Sheets['Açıklama']), /A, B, C/);
+  // Değiştirilmeden yüklenen şablon yine "örnek satır" diye reddedilir (M21).
+  const recs = XLSX.utils.sheet_to_json(wb.Sheets.Veri, { raw: true, defval: '' });
+  const b = imp.buildSupportRows(recs, imp.guessMapping(Object.keys(recs[0]), imp.SUPPORT_FIELDS), s.people, s.shifts);
+  assert.equal(b.rows.length, 0);
+  assert.ok(b.errors.every(e => /örnek satır/i.test(e)), b.errors.join('\n'));
+});

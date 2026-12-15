@@ -113,7 +113,7 @@ test('M21 şablondaki örnek satırlar gerçek puantajı ezemez', async () => {
   assert.ok(b.errors.every(e => /örnek satır/i.test(e)), b.errors.join('\n'));
   // Arayüz şablonu bu işlevlerden indirir.
   assert.match(readFileSync(new URL('../app/ui.tsx', import.meta.url), 'utf8'), /download\('puantaj-sablon\.xlsx',attendanceTemplate\(today\(\)\)\)/);
-  assert.match(readFileSync(new URL('../app/bulk.tsx', import.meta.url), 'utf8'), /download\('toplu-destek-sablon\.xlsx', supportTemplate\(today\(\), shifts\[0\]\?\.id \?\? ''\)\)/);
+  assert.match(readFileSync(new URL('../app/bulk.tsx', import.meta.url), 'utf8'), /download\('toplu-destek-sablon\.xlsx', supportTemplateBook\(supportTemplate\(today\(\), shifts\[0\]\?\.id \?\? ''\), shifts\)\)/);
 });
 
 // M30: uyumsuz kayıt reddedilince uyumsuzluk raporu kendisiyle ve dönem özetiyle çelişiyordu: türe göre tablo
