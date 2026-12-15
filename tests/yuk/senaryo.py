@@ -66,10 +66,37 @@ def vekil_kur(baglam, adres, alan=ALAN_ADI):
     baglam.route(kaynak + "/**", ilet)
 
 
+# Gece yük testinde 1000 ziyaretçi 200 demo alanının (DEMO_MAX) hepsini ilk dakikada açar; tepede gelen ajan "Demo alanları
+# şu an dolu" yanıtı alıp hiçbir ekrana giremiyordu (15 Aralık 2026, dört gece 0 adım). Ajan bu işlevi yük başlamadan
+# çağırır: bir alan ayrılır, her persona aynı alana "Kaldığın yerden devam et" ile döner. Sınır gevşetilmedi.
+AYRILAN = {}
+
+
+def hazirla(adres):
+    """Ajan için bir demo alanı ayırır; çerezi basla() her yeni tarayıcı oturumuna koyar."""
+    u = urlsplit(adres)
+    if not vekil_gerekli(adres):  # canlı site ve HTTPS vekil: ziyaretçi gibi kendi alanını açar
+        return
+    b = http.client.HTTPConnection(u.hostname, u.port or 80, timeout=30)
+    try:
+        b.request("POST", "/api/demo", body="{}", headers={"Host": ALAN_ADI, "X-Forwarded-Proto": "https", "Origin": f"https://{ALAN_ADI}", "Content-Type": "application/json"})
+        y = b.getresponse()
+        govde = y.read()
+        if y.status != 201:
+            raise RuntimeError(f"demo alanı ayrılamadı: {y.status} {govde[:160].decode(errors='replace')}")
+        cerez = next(v for k, v in y.getheaders() if k.lower() == "set-cookie" and v.startswith("destek_demo="))
+        AYRILAN[adres] = cerez.split(";")[0].split("=", 1)[1]
+    finally:
+        b.close()
+
+
 def basla(sayfa, adres, rol):
     ADRES[id(sayfa)] = adres
     if vekil_gerekli(adres):
         vekil_kur(sayfa.context, adres)
+    if adres in AYRILAN:
+        u = urlsplit(adres)
+        sayfa.context.add_cookies([{"name": "destek_demo", "value": AYRILAN[adres], "domain": u.hostname, "path": "/", "httpOnly": True}])
     sayfa.goto(adres)
     # Demo kartı: yeni ziyaretçide "Örnek verilerle dene", alanı olanda "Kaldığın yerden devam et" (kullanıcının yolu)
     sayfa.locator("main button:visible").filter(has_text="Örnek verilerle dene").or_(
