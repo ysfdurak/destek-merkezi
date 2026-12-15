@@ -115,6 +115,8 @@ V1.2'de eklenen talep kanalı ve talep eden alanları formlardan, toplu girişte
 
 ### Aynı gün tekrar giriş engeli
 
+> 15 Aralık 2026'da değişti: yalnız saatleri çakışan kayıt engellenir (`lib/domain.mjs` → `overlapping`). Aşağısı V1.3 davranışıdır.
+
 Bir kişinin bir tarihte aktif (bekleyen, onaylı veya planlanan) destek kaydı varsa, aynı tarihe ikinci kayıt girilemez; saatler çakışmasa da. Hata mesajı mevcut kaydın numarasını verir. Reddedilen ve iptal edilen kayıtlar engel olmaz. Toplu girişte aynı kişinin aynı gün iki satırı veya mevcut kaydı varsa satır turuncu işaretlenir.
 
 Kodda: `applyAction` → `support`, "aynı kişiye aynı gün" kontrolü.
@@ -161,7 +163,7 @@ Kodda: `app/dept-picker.tsx`, `app/dashboard.tsx` (`FlowTable`, `DeptTable`, `He
 Vardiyalı destek sabittir; saat ve mola vardiya tanımından gelir. Farklı saatler için "Vardiya dışı / kısmi" seçin ya da vardiya tanımını güncelleyin. Tanımı değiştirmek eski kayıtları değiştirmez.
 
 **Aynı kişi aynı gün iki bölüme destek verdiyse ne yapılır?**
-V1.3 kuralı buna izin vermez; tek kayıtta en çok destek verilen bölüm seçilir ve not yazılır. Bu ihtiyaç sık doğarsa kural "aynı kişi + aynı alan bölüm + aynı gün" olarak gevşetilebilir.
+İki ayrı kayıt girilir; saatleri çakışmamalıdır (15 Aralık 2026'dan beri).
 
 ---
 

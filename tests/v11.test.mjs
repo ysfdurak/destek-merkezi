@@ -232,8 +232,8 @@ test('çalışma süresini aşan günlük destek uyuşmazlık olarak görünür'
   // Reddedilen destekler toplama girmez; uyuşmazlıkta otomatik onay bekler, engelleme açıksa giriş reddedilir
   applyAction(s, admin, 'import', { kind: 'attendance', rows: [{ code: '1001', date: '2026-11-04', status: 'present', hours: 4 }] }, now);
   applyAction(s, admin, 'settings', { days: 7, reminderHours: 24, blockIssues: true }, now);
-  // Aynı kişiye aynı gün ikinci kayıt zaten engellenir (Ece'nin 4 Kasım'da r0 kaydı var)
-  assert.throws(() => applyAction(s, top, 'support', { fromDept: 'TOP', toDept: 'MAL', personIds: ['p1'], start: '2026-11-04T05:00', end: '2026-11-04T07:00', breakMinutes: 0, realized: true }, now), /zaten destek kaydı var \(DST-0001\)/);
+  // Saatleri çakışan ikinci kayıt engellenir (Ece'nin 4 Kasım 08:00–12:00 r0 kaydı var)
+  assert.throws(() => applyAction(s, top, 'support', { fromDept: 'TOP', toDept: 'MAL', personIds: ['p1'], start: '2026-11-04T07:00', end: '2026-11-04T09:00', breakMinutes: 0, realized: true }, now), /aynı saatlerde başka bir destek kaydı var \(DST-0001\)/);
   // Uyuşmazlık engeli: işe gelmediği gün (Mert) için yeni kayıt reddedilir
   applyAction(s, admin, 'import', { kind: 'attendance', rows: [{ code: '1002', date: '2026-11-03', status: 'absent' }] }, now);
   assert.throws(() => applyAction(s, top, 'support', { fromDept: 'TOP', toDept: 'MAL', personIds: ['p2'], start: '2026-11-03T05:00', end: '2026-11-03T07:00', breakMinutes: 0, realized: true }, now), /uyuşmazlığı/);
@@ -285,12 +285,17 @@ test('uyumsuz destek iki bölümden biri tarafından gerekçeyle iptal edilir; u
   assert.equal(canDecide(sev, s.supports.find(r => r.id === 'r2')), false);
 });
 
-test('kapalı dönemde yalnızca yönetici geri çekebilir', () => {
+test('kapalı dönemde yönetici de önce dönem açar, sonra geri çeker', () => {
   const { s, top, admin } = setup();
   s.settings.entryBackDays = 1;
   const later = new Date('2026-11-06T10:00:00Z');
   assert.throws(() => applyAction(s, top, 'cancel', { id: 'r2', kind: 'withdraw' }, later), /dönemi kapalı/);
-  applyAction(s, admin, 'cancel', { id: 'r2', kind: 'withdraw', reason: 'Yönetici düzeltmesi' }, later);
+  const cancel = () => applyAction(s, admin, 'cancel', { id: 'r2', kind: 'withdraw', reason: 'Yönetici düzeltmesi' }, later);
+  assert.throws(cancel, /Önce Dönem yönetiminden/);
+  const day = s.supports.find(r => r.id === 'r2').start.slice(0, 10);
+  applyAction(s, admin, 'window', { dateFrom: day, dateTo: day, validFrom: '2026-11-06T08:00', validUntil: '2026-11-07T08:00', scope: 'all', reason: 'Düzeltme' }, later);
+  cancel();
+  assert.equal(s.supports.find(r => r.id === 'r2').status, 'cancelled');
 });
 
 test('dashboard: dönemler, kayıt sınıfları, kişi sayısı ve matris (saat hesabı yok)', async () => {
@@ -315,7 +320,7 @@ test('dashboard: dönemler, kayıt sınıfları, kişi sayısı ve matris (saat 
   assert.equal(a.volumes.length, 0);
 });
 
-test('toplu giriş: hepsi ya da hiçbiri; satır numarasıyla hata; aynı kişi aynı gün engellenir', () => {
+test('toplu giriş: hepsi ya da hiçbiri; satır numarasıyla hata; aynı kişinin çakışan saatleri engellenir', () => {
   const { s, top } = setup();
   const before = s.supports.length;
   const item = (row, person, date, shiftId = 'A') => ({ _row: row, fromDept: 'TOP', toDept: 'MAL', personIds: [person], date, shiftId, realized: true });
@@ -327,8 +332,9 @@ test('toplu giriş: hepsi ya da hiçbiri; satır numarasıyla hata; aynı kişi 
   assert.equal(s.supports.length, before + 3);
   assert.equal(new Set(s.supports.map(r => r.code)).size, s.supports.length);
   assert.equal(s.supports[0].requestChannel, undefined);
-  // Aynı gün tekrar giriş engellenir (vardiya farklı olsa da)
-  assert.throws(() => applyAction(s, top, 'supportBatch', { items: [item(1, 'p1', '2026-11-03', 'B')] }, now), /zaten destek kaydı var/);
+  // Saatleri çakışan tekrar giriş engellenir; aynı gün ardışık vardiya girilebilir
+  assert.throws(() => applyAction(s, top, 'supportBatch', { items: [item(1, 'p1', '2026-11-03')] }, now), /aynı saatlerde başka bir destek kaydı var/);
+  applyAction(s, top, 'supportBatch', { items: [item(1, 'p1', '2026-11-03', 'B')] }, now);
 });
 
 test('vardiya: A/B/C sabit saat ve mola; puantajda farklı vardiya uyumsuzluğu', async () => {

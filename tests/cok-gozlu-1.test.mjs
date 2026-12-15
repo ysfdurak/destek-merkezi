@@ -93,7 +93,7 @@ test('M8/M72 işlem geçmişindeki saklanan metinler sözlükte; ekranda iç kod
 
 // M41, M64, M67: tarih üç biçimde (15 Ara, 2026-12-15, 15.12.2026), iletide ISO tarih, notta "1.9 gün".
 test('M41/M64/M67 kişinin okuduğu tarih gg.aa.yyyy, ondalık virgül; iletide ISO tarih yok', async () => {
-  const { dateText, dateTimeText, numText, applyAction } = await import('../lib/domain.mjs');
+  const { dateText, dateTimeText, numText } = await import('../lib/domain.mjs');
   const { display } = await import('../lib/excel.mjs');
   const { buildReport } = await import('../lib/reports.mjs');
   assert.equal(dateText('2026-12-15'), '15.12.2026');
@@ -106,10 +106,6 @@ test('M41/M64/M67 kişinin okuduğu tarih gg.aa.yyyy, ondalık virgül; iletide 
   assert.doesNotMatch(rep.sections[0].note, /\d\.\d gün/, rep.sections[0].note);
   const mm = buildReport('uyumsuz', s, { from: '2026-11-18', to: '2026-12-15' });
   for (const row of mm.sections[1].rows) assert.doesNotMatch(row[1], /\d{4}-\d{2}-\d{2}/, row[1]);
-  // Aynı kişiye aynı gün ikinci kayıt: ileti gg.aa.yyyy
-  const r = s.supports.find(x => x.code === 'DST-0001');
-  assert.throws(() => applyAction(s, s.users[0], 'support', { fromDept: r.fromDept, toDept: r.toDept, personIds: r.personIds, start: r.start.slice(0, 10) + 'T20:00', end: r.start.slice(0, 10) + 'T21:00', breakMinutes: 0, realized: false, note: '' }, now),
-    e => e.message.includes(dateText(r.start) + ' tarihinde') && !/\d{4}-\d{2}-\d{2}/.test(e.message));
   globalThis.__DIL = 'en';
   try { assert.equal(dateText('2026-12-15'), '15/12/2026'); assert.equal(numText(1.94), '1.9'); } finally { globalThis.__DIL = undefined; }
 });

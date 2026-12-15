@@ -5,6 +5,17 @@ Sürüm numarası üç yerde aynıdır: `package.json`, `server/surum.mjs` ve bu
 
 ## [Yayımlanmamış]
 
+Ürün kararları (15 Aralık 2026). Kurallar: `docs/Kurallar_ve_Kararlar.md`, testler: `tests/kararlar-15-ara.test.mjs`.
+
+- **Puantaj gizliliği:** bölüm yöneticisi yalnız kendi bölümünün puantajını görür, izin/rapor kodu yalnız yöneticide kalır; rapor izleyicisi puantaj listesi görmez. Uyumsuzluk kontrolü aynı çalışır.
+- **Aynı gün iki destek:** yalnız saatleri çakışan kayıt engellenir.
+- **Çalışma süresi uyarıları:** günlük 11 saat, ara dinlenmesi ve vardiyalar arası 11 saat dinlenme için uyarı; kayıt engellenmez.
+- **Kapalı dönem:** yönetici de onaylı kaydı geri çekmeden önce dönem açar.
+- **Onay korunur:** onaylı planlanan destek aynı saat, kişi ve bölümlerle gerçekleşince yeniden onaya gitmez.
+- **Puantaj süresi saatlerden:** giriş ve çıkış varsa süre hesaplanır; dosyadaki süre saklanır, 30 dakikadan büyük fark gösterilir.
+- **Birim raporu veren ve alan sütunlarına ayrıldı.** İşe gelinmeyen gün onaylanırken uyarı çıkar. Destek en çok 1 yıl ileriye girilir. Ret gerekçesi en az 10 karakterdir (Access formunda da).
+- **İngilizce arayüz Türkçe başlıklı dosyayı tanır:** içe aktarma eş adları artık çevrilmiyor.
+
 Çok gözlü tarama düzeltmeleri (15 Aralık 2026).
 
 - **Otomatik onay kendiliğinden çalışır:** demo alanında arka plan kuralları alan açıldığında/okunduğunda (dakikada en çok bir kez) çalışır; süresi dolan kayıt artık "Kuralları çalıştır" beklemez. Otomatik onay işlem geçmişinde düğmeye basana değil "Sistem"e yazılır.

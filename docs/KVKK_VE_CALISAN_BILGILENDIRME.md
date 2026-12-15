@@ -18,7 +18,7 @@ Destek Merkezi, bölümler arası işgücü desteğini (kim, hangi gün, hangi b
 ## Nerede durur, kim görür, ne kadar kalır?
 
 - **Yer:** Uygulamanın kurulu olduğu bilgisayar ya da sunucu: `veri/destek.sqlite`. Bulut yoktur; e-posta açıksa yalnız hatırlatma iletisi Microsoft 365 üzerinden gider.
-- **Kim görür:** Yönetici her şeyi; bölüm yöneticisi kendi bölümünün ve onayına gelen kayıtları; izleyici yalnız okur. Yetkiler **Tanımlar ve kullanıcılar** ekranından verilir.
+- **Kim görür:** Yönetici her şeyi; bölüm yöneticisi kendi bölümünün ve onayına gelen kayıtları; izleyici yalnız okur. Puantajı bölüm yöneticisi yalnız kendi bölümü için ve izin/rapor ayrımı olmadan görür; izleyici puantaj listesini görmez. Yetkiler **Tanımlar ve kullanıcılar** ekranından verilir.
 - **Ne kadar:** Uygulama kayıtları kendiliğinden silmez. Saklama süresini kurum belirlemeli (ör. puantaj ve destek kayıtları için ilgili mevzuattaki saklama yükümlülüğüyle uyumlu bir süre).
 - **Yedekler:** Her gece `yedek/` klasörüne veritabanının **şifresiz** bir kopyası yazılır (küçük profilde 14, ortada 30, kurumsalda 90 kopya). Bu kopyalar aynı kişisel veriyi içerir.
 

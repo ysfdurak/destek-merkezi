@@ -8,6 +8,7 @@ düğmesini hiç bulamadı, ajan üç gece 0 adım tamamladı (9-13 Aralık 2026
 korumalı /api/state'i isteyip konsolda 401 görüyordu (görsel fark testi, 5 gün). İkisini de bu test yakalar.
 """
 import importlib.util
+from datetime import date, timedelta
 import os
 import shutil
 import socket
@@ -311,15 +312,16 @@ class SenaryoTesti(unittest.TestCase):
             return { ok: r.ok, body: await r.json() }; }""", kayit)
 
     def test_m11_m67_m80_m84_liste_yili_suresi_ve_tarih_bicimi(self):
-        # 2099'daki destek listede "31 Ara" (yılsız), 30 saatlik destek "06:00–12:00 (+1 gün)" (6 saat gibi),
+        # Ertesi yıldaki destek listede "31 Ara" (yılsız), 30 saatlik destek "06:00–12:00 (+1 gün)" (6 saat gibi),
         # Onay kutusunda "07 Ara", puantajda ISO tarih "2026-12-15".
         import re
         sayfa = self._demo()
-        self.assertTrue(self._destek_gir(sayfa, start="2099-12-31T09:00", end="2099-12-31T12:00")["ok"])
+        ileri = (date.today() + timedelta(days=364)).isoformat()  # en çok 1 yıl ileri girilir
+        self.assertTrue(self._destek_gir(sayfa, start=ileri + "T09:00", end=ileri + "T12:00")["ok"])
         sayfa.reload()
         senaryo.menu(sayfa, "Destek kayıtları")
         satir = sayfa.locator("main tbody tr").first.inner_text()
-        self.assertIn("2099", satir)
+        self.assertIn(ileri[:4], satir)
         self.assertIn("3:00 sa", satir)
         senaryo.menu(sayfa, "Onay kutusu")
         self.assertIsNone(re.search(r"\b0\d (Oca|Şub|Mar|Nis|May|Haz|Tem|Ağu|Eyl|Eki|Kas|Ara)\b", sayfa.locator("main").inner_text()))
@@ -352,6 +354,51 @@ class SenaryoTesti(unittest.TestCase):
         self.assertEqual(sayfa.evaluate("document.activeElement.textContent"), "İçeriğe geç")
         sayfa.keyboard.press("Enter")
         self.assertEqual(sayfa.evaluate("document.activeElement.id"), "icerik")
+
+    def test_kararlar_15_ara_onay_uyarisi_gerekce_ve_puantaj_gizliligi(self):
+        sayfa = self._demo(rol="u-sev")
+        senaryo.menu(sayfa, "Onay kutusu")
+        kart = sayfa.locator("main .approval-card").filter(has_text="DST-0003")
+        self.assertNotIn("Yıllık izin", kart.inner_text(), "izin türü bölüm yöneticisine gösterildi")
+        # Kısa ret gerekçesi kabul edilmez
+        kart.get_by_role("button", name="Reddet").click()
+        dlg = sayfa.locator("[role=dialog]")
+        dlg.get_by_label("Ret gerekçesi").press_sequentially("olmaz")
+        sayfa.get_by_role("button", name="Gerekçeyle reddet").click()
+        self.assertIn("en az 10 karakter", dlg.locator("[role=alert]").inner_text())
+        sayfa.keyboard.press("Escape")
+        # İşe gelmediği gün: onay tek tıkla geçmez
+        kart.get_by_role("button", name="Onayla").click()
+        self.assertIn("işe gelmemiş görünüyor", dlg.inner_text())
+        self._goruntu(sayfa, "onay-uyarisi")
+        sayfa.get_by_role("button", name="Yine de onayla").click()
+        kart.wait_for(state="detached")
+        # Puantaj ekranı yalnız kendi bölümünü listeler
+        self._ekran(sayfa, "Veri ve kontroller")
+        liste = sayfa.locator("section.panel").filter(has_text="Yüklü puantaj verileri").inner_text()
+        self.assertIn("Selin Aydın", liste)
+        self.assertNotIn("Ece Yılmaz", liste)
+        self.assertNotIn("Raporlu", liste)
+        self._goruntu(sayfa, "puantaj")
+
+    def _goruntu(self, sayfa, ad):
+        klasor = os.environ.get("DESTEK_GORUNTU")
+        if klasor:
+            sayfa.screenshot(path=os.path.join(klasor, ad + ".png"))
+
+    def test_kararlar_15_ara_calisma_suresi_uyarisi(self):
+        sayfa = self._demo()
+        sayfa.get_by_role("button", name="Yeni destek").click()
+        dlg = sayfa.locator("[role=dialog]")
+        gun = (date.today() + timedelta(days=3)).isoformat()
+        dlg.get_by_label("Başlangıç tarih ve saat").fill(gun + "T06:00")
+        dlg.get_by_label("Bitiş tarih ve saat").fill(gun + "T20:00")
+        dlg.locator(".person-picker label").filter(has_text="Ece Yılmaz").click()
+        self.assertIn("11 saat sınırını aşıyor", dlg.inner_text())
+        self.assertIn("ara dinlenmesi gerekir", dlg.inner_text())
+        self._goruntu(sayfa, "sure-uyarisi")
+        sayfa.get_by_role("button", name="Onaya gönder").click()
+        dlg.wait_for(state="detached")
 
     def test_m45_m58_m82_gecersiz_alan_uygulama_iletisi(self):
         # Boş ret gerekçesi, eksi mola ve geçersiz parametre yalnız tarayıcı balonuyla (ya da hiç) uyarıyordu;
@@ -435,7 +482,7 @@ class SenaryoTesti(unittest.TestCase):
         sayfa.locator("main tbody tr").first.click()
         self.assertIn("DESTEK ALAN", sayfa.locator("[role=dialog]").inner_text())
         sayfa.keyboard.press("Escape")
-        # M83, M46: alan bölüm listesinde veren yok; aynı gün ikinci kayıt sunucuya gitmeden söylenir
+        # M83, M46: alan bölüm listesinde veren yok; saati çakışan kayıt sunucuya gitmeden söylenir
         senaryo.menu(sayfa, "Genel bakış")
         sayfa.get_by_role("button", name="Yeni destek").click()
         dlg = sayfa.locator("[role=dialog]")
@@ -444,7 +491,7 @@ class SenaryoTesti(unittest.TestCase):
         self.assertFalse(any(o.startswith(veren.locator("option:checked").inner_text().split(" · ")[0]) for o in alan), alan)
         dlg.locator(".person-picker label").filter(has_text="Ece Yılmaz").click()
         sayfa.get_by_role("button", name="Onaya gönder").click()
-        self.assertIn("zaten destek kaydı var", dlg.locator("[role=alert]").inner_text())
+        self.assertIn("aynı saatlerde başka bir destek kaydı var", dlg.locator("[role=alert]").inner_text())
         self.assertEqual(istekler, [], "yerelde görülen hata sunucuya gönderildi (konsolda 400)")
 
     def test_m39_m44_m48_m54_m56_m57_m63_etiketler_ve_rol_metinleri(self):
