@@ -17,7 +17,7 @@ export default function BulkEntry({ s, u, busy, error, onSubmit, onClose, downlo
   const [rows, setRows] = useState<any[]>([]);
   const [pin, setPin] = useState<any>({ personIds: [], from: addDays(today(), -2), to: today(), shiftId: '', startTime: '09:00', endTime: '13:00', breakMinutes: 0, skipSunday: false });
   const [copyDate, setCopyDate] = useState(today());
-  const [localError, setLocalError] = useState('');
+  const [localError, setLocalError] = useState(''), [skipped, setSkipped] = useState<string[]>([]);
   const loc = s.departments.find((d: any) => d.id === head.fromDept)?.locationId;
   const shifts = (s.shifts ?? []).filter((x: any) => x.active !== false && (!x.locationId || x.locationId === loc));
   const shiftOf = (id: string) => shifts.find((x: any) => x.id === id);
@@ -53,7 +53,7 @@ export default function BulkEntry({ s, u, busy, error, onSubmit, onClose, downlo
     setLocalError('');
   }
   async function fromExcel(f: File) {
-    setLocalError('');
+    setLocalError(''); setSkipped([]);
     try {
       const XLSX: any = await import('xlsx');
       const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
@@ -63,7 +63,10 @@ export default function BulkEntry({ s, u, busy, error, onSubmit, onClose, downlo
       const missing = SUPPORT_FIELDS.filter(x => x.required && !mapping[x.key]).map(x => x.label);
       if (missing.length) throw new Error('Sütun bulunamadı: ' + missing.join(', ') + '. Şablondaki başlıkları kullanın.');
       const { rows: parsed, errors } = buildSupportRows(records, mapping, people, shifts);
-      if (errors.length) throw new Error(errors.slice(0, 15).join('\n'));
+      // Hatalı satır geçerli satırları engellemez: geçerliler tabloya gelir, atlananlar listelenir (M63). Kayıt yine
+      // "Onaya gönder"de topluca denetlenir.
+      if (!parsed.length) throw new Error(errors.slice(0, 15).join('\n') || 'Dosyada alınacak satır yok.');
+      setSkipped(errors);
       setRows([...rows.filter(r => r.personId), ...parsed.map((p: any) => { const sh = shiftOf(p.shiftId); return newRow(p.date, sh ? { ...p, startTime: sh.start, endTime: sh.end, breakMinutes: shiftBreak(sh) } : p); })]);
     } catch (e: any) { setLocalError(e.message); }
   }
@@ -129,8 +132,9 @@ export default function BulkEntry({ s, u, busy, error, onSubmit, onClose, downlo
           <td className="row-actions"><button className="icon-button" aria-label="Satırı çoğalt" title="Satırı çoğalt" onClick={() => { const i = rows.findIndex(x => x.key === r.key); const c = [...rows]; c.splice(i + 1, 0, { ...r, key: ++rowKey, personId: '' }); setRows(c); }}><Copy size={15} /></button><button className="icon-button" aria-label="Satırı sil" onClick={() => setRows(rows.filter(x => x.key !== r.key))}><Trash2 size={15} /></button></td>
         </tr>; })}
       </tbody></table></div> : <div className="empty"><strong>Henüz satır yok.</strong><span>Kişileri sabitleyip günleri seçin, son günü kopyalayın veya Excel'den doldurun.</span></div>}
+      {skipped.length > 0 && <div className="alert" role="status" style={{ whiteSpace: 'pre-line' }}>{`${skipped.length} satır alınmadı; düzeltip dosyayı yeniden yükleyebilir ya da satırı elle ekleyebilirsin.`}{'\n' + skipped.slice(0, 15).join('\n')}</div>}
       {(localError || error) && <div className="alert danger" role="alert" style={{ whiteSpace: 'pre-line' }}>{localError || error}</div>}
     </div>
-    <div className="modal-footer"><span className="muted">{filled.length} satır · {groupsCount} destek kaydı oluşacak. Tek satırda hata varsa hiçbiri kaydedilmez.</span><div className="detail-buttons">{rows.length > 0 && <button className="button" onClick={() => setRows([])}>Satırları temizle</button>}<button className="button" onClick={onClose}>Vazgeç</button><button className="button primary" disabled={busy || !filled.length} onClick={submit}>Onaya gönder</button></div></div>
+    <div className="modal-footer"><span className="muted">{`${filled.length} satır → ${groupsCount} destek kaydı (aynı tarih ve saatteki kişiler tek kayıtta birleşir).`} Tek satırda hata varsa hiçbiri kaydedilmez.</span><div className="detail-buttons">{rows.length > 0 && <button className="button" onClick={() => setRows([])}>Satırları temizle</button>}<button className="button" onClick={onClose}>Vazgeç</button><button className="button primary" disabled={busy || !filled.length} onClick={submit}>Onaya gönder</button></div></div>
   </section></div>;
 }

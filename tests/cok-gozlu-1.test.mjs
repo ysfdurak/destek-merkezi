@@ -113,3 +113,41 @@ test('M41/M64/M67 kişinin okuduğu tarih gg.aa.yyyy, ondalık virgül; iletide 
   globalThis.__DIL = 'en';
   try { assert.equal(dateText('2026-12-15'), '15/12/2026'); assert.equal(numText(1.94), '1.9'); } finally { globalThis.__DIL = undefined; }
 });
+
+// Metin ve etiketler: M40, M42, M51, M61, M65, M76.
+test('M40/M42/M51 rapor adları ve sütun adları ne saydığını söyler', async () => {
+  const { buildReport, REPORTS } = await import('../lib/reports.mjs');
+  const { dashboard } = await import('../lib/dashboard.mjs');
+  const s = demoState();
+  const f = { from: '2026-11-18', to: '2026-12-15' };
+  const bolum = buildReport('bolum', s, f);
+  assert.equal(bolum.title, REPORTS.find(r => r.id === 'bolum').name, 'kart ve önizleme aynı ad');
+  const gunluk = buildReport('ozet', s, f).sections.find(x => x.title === 'Güne göre');
+  assert.ok(gunluk.columns.includes('Destek veren kişi (ret ve iptal hariç)'), gunluk.columns.join(', '));
+  assert.deepEqual(dashboard(s, f).mismatch.byCode.map(x => x.code), ['absent', 'outside', 'shift', 'exceeds']);
+  assert.match(readFileSync(new URL('../app/ui.tsx', import.meta.url), 'utf8'), /puantajda başka vardiyada görünen kişiye vardiyalı destek/);
+});
+
+test('M61 yöneticiye kapalı dönem iletisi ne yapacağını söyler', async () => {
+  const { applyAction } = await import('../lib/domain.mjs');
+  const s = demoState();
+  const p = { fromDept: 'TOP', toDept: 'SEV', personIds: ['p1'], start: '2026-11-02T09:00', end: '2026-11-02T12:00', breakMinutes: 0, realized: true, note: '' };
+  assert.throws(() => applyAction(s, s.users[0], 'support', p, now), /Dönem yönetiminden/);
+  assert.throws(() => applyAction(s, s.users.find(u => u.id === 'u-top'), 'support', p, now), /Adminin dönem açması gerekiyor/);
+});
+
+test('M65 puantaj içe aktarmada R kodu ve "Net Saat" sütunu tanınır', async () => {
+  const { guessStatus, guessMapping } = await import('../lib/import.mjs');
+  for (const k of ['R', 'RP', 'Mİ', 'RT']) assert.equal(guessStatus(k), 'absent', k);
+  assert.equal(guessStatus('N'), 'present');
+  assert.equal(guessMapping(['Sicil', 'Tarih', 'Kod', 'Giriş', 'Çıkış', 'Net Saat'], 'attendance').hours, 'Net Saat');
+  assert.equal(guessMapping(['Sicil', 'Tarih', 'Kod', 'Giriş Saati', 'Çıkış Saati'], 'attendance').hours, '');
+});
+
+test('M76 arama Türkçe harf ve büyük/küçük harf farkını katlar', async () => {
+  const { fold } = await import('../lib/domain.mjs');
+  for (const [text, q] of [['Bora Şahin', 'bora sahin'], ['Selin Aydın', 'Selin aydin'], ['Selin Aydın', 'SELİN AYDIN'], ['İade kabul', 'iade'], ['Çağrı Öztürk', 'cagri ozturk']])
+    assert.ok(fold(text).includes(fold(q)), text + ' / ' + q);
+  const ui = readFileSync(new URL('../app/ui.tsx', import.meta.url), 'utf8');
+  assert.match(ui, /person\(id\)\?\.code\]\)\]\.join\(' '\)\)\.includes\(fold\(search\)\)/, 'arama sicili de tarar');
+});

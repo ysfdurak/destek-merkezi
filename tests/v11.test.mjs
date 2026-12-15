@@ -396,7 +396,9 @@ test('hiyerarşi: düzey adları, birimler, toplama ve filtre', async () => {
   assert.equal(d.matrix.CIK.CIK, 1);
   // Raporda düzey adı ve üst birim sütunları
   const rep = buildReport('bolum', s, { from: '2026-11-04', to: '2026-11-04', groupLevel: 2 });
-  assert.equal(rep.title, 'Müdürlük raporu');
+  // Kart ve önizleme aynı adı taşır (çok gözlü tarama M42); düzey alt başlıkta.
+  assert.equal(rep.title, 'Birim raporu');
+  assert.match(rep.subtitle, /Müdürlük düzeyinde/);
   assert.equal(rep.sections[0].columns[0], 'Müdürlük');
   const list = buildReport('liste', s, { from: '2026-11-04', to: '2026-11-04' });
   assert.ok(list.sections[0].columns.includes('Veren müdürlük') && list.sections[0].columns.includes('Alan direktörlük'));
