@@ -139,3 +139,20 @@ test('M30 reddedilen uyumsuz kayıt raporda, türe göre tabloda ve dönem özet
   assert.equal(counted.length, total, 'liste ile dönem özeti toplamı');
   assert.equal(counted.filter(row => /^Açık/.test(row[7])).length, open, 'liste ile dönem özeti açık sayısı');
 });
+
+// M85: Birim raporunda "Onay bekleyen / Reddedilen / İptal" bir birimin veren ya da alan olduğu kayıtları sayar
+// (bilinçli: her satır o birimi ilgilendiren kayıtlar). Ama üst düzeyde aynı birim içindeki kayıt hem veren hem alan
+// tarafta olduğundan aynı hücrede iki kez sayılıyordu. Ayrıca sütun toplamının kayıt sayısı olmadığı söylenmiyordu.
+test('M85 birim raporunda bir kayıt aynı hücrede iki kez sayılmaz; sütun toplamı notla açıklanır', async () => {
+  const { buildReport } = await import('../lib/reports.mjs');
+  const { ancestorAt } = await import('../lib/org.mjs');
+  const s = seed('owner', 'demo@ornek.test', now);
+  const day = s.supports[0].start.slice(0, 10);
+  const filters = { from: day, to: day, groupLevel: 2 };
+  const sec = buildReport('bolum', s, filters).sections[0];
+  const cik = sec.rows.find(r => r[0] === 'Çıkış Operasyonları Müdürlüğü');
+  const pendingCik = s.supports.filter(r => r.status === 'pending' && [r.fromDept, r.toDept].some(d => ancestorAt(s, d, 2) === 'CIK')).length;
+  assert.equal(cik[sec.columns.indexOf('Onay bekleyen')], pendingCik);
+  assert.match(sec.note, /toplam/i);
+  assert.match(buildReport('bolum', s, { from: day, to: day }).sections[0].note ?? '', /toplam/i);
+});
