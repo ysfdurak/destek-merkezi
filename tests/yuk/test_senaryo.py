@@ -322,7 +322,7 @@ class SenaryoTesti(unittest.TestCase):
         senaryo.menu(sayfa, "Destek kayıtları")
         satir = sayfa.locator("main tbody tr").first.inner_text()
         self.assertIn(ileri[:4], satir)
-        self.assertIn("3:00 sa", satir)
+        self.assertIn("3 sa", satir)
         senaryo.menu(sayfa, "Onay kutusu")
         self.assertIsNone(re.search(r"\b0\d (Oca|Şub|Mar|Nis|May|Haz|Tem|Ağu|Eyl|Eki|Kas|Ara)\b", sayfa.locator("main").inner_text()))
         self._ekran(sayfa, "Veri ve kontroller")
@@ -386,23 +386,85 @@ class SenaryoTesti(unittest.TestCase):
         if klasor:
             sayfa.screenshot(path=os.path.join(klasor, ad + ".png"))
 
-    def test_kararlar_15_ara_calisma_suresi_uyarisi(self):
-        sayfa = self._demo()
+    def _destek_formu(self, sayfa, gun, veren="TOP", alan="SEV", vardiya="A"):
         sayfa.get_by_role("button", name="Yeni destek").click()
         dlg = sayfa.locator("[role=dialog]")
-        gun = (date.today() + timedelta(days=3)).isoformat()
-        dlg.get_by_label("Başlangıç tarih ve saat").fill(gun + "T06:00")
-        dlg.get_by_label("Bitiş tarih ve saat").fill(gun + "T20:00")
+        dlg.get_by_label("Destek veren bölüm").select_option(veren)
+        dlg.get_by_label("Destek alan bölüm").select_option(alan)
+        dlg.get_by_label("Tarih").fill(gun)
+        dlg.get_by_label("Vardiya").select_option(vardiya)
+        return dlg
+
+    def test_vardiya_ve_kisi_basi_saat(self):
+        """Saat aralığı sorulmaz: kişi 7,5 ile gelir, üstteki sayı hepsine uygulanır, 7,5'i aşan kısım mesaidir."""
+        sayfa = self._demo()
+        gun = (date.today() - timedelta(days=1)).isoformat()
+        sayfa.get_by_role("button", name="Yeni destek").click()
+        dlg = sayfa.locator("[role=dialog]")
+        self.assertEqual(dlg.locator("input[type=datetime-local], input[type=time]").count(), 0)
+        for alan in ("Destek veren bölüm", "Destek alan bölüm", "Tarih", "Vardiya"):
+            self.assertEqual(dlg.get_by_label(alan).input_value(), "", alan)
+        sayfa.keyboard.press("Escape")
+        dlg = self._destek_formu(sayfa, gun, veren="MAL", alan="STK", vardiya="C")
+        for ad in ("Can Demir", "Bora Şahin"):
+            dlg.locator(".person-picker label").filter(has_text=ad).click()
+        saat = lambda ad: dlg.get_by_label(f"{ad} destek saati")
+        self.assertEqual([saat("Can Demir").input_value(), saat("Bora Şahin").input_value()], ["7.5", "7.5"])
+        self.assertTrue(dlg.get_by_role("button", name="Hepsine uygula").is_disabled())
+        dlg.get_by_label("Kişi başı destek saati").fill("3")
+        dlg.get_by_role("button", name="Hepsine uygula").click()
+        self.assertEqual([saat("Can Demir").input_value(), saat("Bora Şahin").input_value()], ["3", "3"])
+        self.assertIn("2 kişi · toplam 6 saat", dlg.locator(".calculation").inner_text())
+        saat("Bora Şahin").fill("9")
+        self.assertIn("mesai", dlg.locator(".person-item").filter(has_text="Bora Şahin").inner_text())
+        self._goruntu(sayfa, "destek-formu")
+        sayfa.get_by_role("button", name="Onaya gönder").click()
+        dlg.wait_for(state="detached")
+        kayit = sayfa.evaluate("fetch('/api/state').then(r => r.json()).then(v => v.state.supports[0])")
+        self.assertEqual(kayit["hours"], {"p4": 3, "p6": 9})
+        self.assertEqual(kayit["realized"], True)
+        senaryo.menu(sayfa, "Destek kayıtları")
+        sayfa.get_by_label("Mesai").select_option("1")
+        satir = sayfa.locator("main tbody tr").filter(has_text=kayit["code"])
+        self.assertIn("C vardiyası", satir.inner_text())
+        self.assertIn("sa mesai", satir.inner_text())
+        self._goruntu(sayfa, "kayit-listesi")
+        satir.click()
+        self.assertIn("9 sa", dlg.inner_text())
+        self._goruntu(sayfa, "kayit-ayrinti")
+
+    def test_eski_saat_aralikli_kayit_acilir_ve_cevrilir(self):
+        sayfa = self._demo()
+        gun = (date.today() + timedelta(days=4)).isoformat()
+        self.assertTrue(self._destek_gir(sayfa, start=gun + "T09:00", end=gun + "T12:00")["ok"])
+        sayfa.reload()
+        senaryo.menu(sayfa, "Destek kayıtları")
+        sayfa.locator("main tbody tr").filter(has_text="09:00–12:00").first.click()
+        dlg = sayfa.locator("[role=dialog]")
+        dlg.get_by_role("button", name="Düzenle").click()
+        self.assertIn("Saat aralığıyla girilmiş eski kayıt", dlg.inner_text())
+        self.assertIn("Henüz bir alan değiştirilmedi", dlg.inner_text())
+        dlg.get_by_role("button", name="Vardiya ve saate çevir").click()
+        self.assertEqual(dlg.locator(".person-hours input").input_value(), "3")
+        dlg.get_by_label("Vardiya").select_option("A")
+        sayfa.get_by_role("button", name="Onaya gönder").click()
+        dlg.wait_for(state="detached")
+        satir = sayfa.locator("main tbody tr").first.inner_text()
+        self.assertIn("A vardiyası", satir)
+        self.assertIn("3 sa", satir)
+
+    def test_kararlar_15_ara_calisma_suresi_uyarisi(self):
+        sayfa = self._demo()
+        dlg = self._destek_formu(sayfa, (date.today() + timedelta(days=3)).isoformat())
+        dlg.get_by_label("Kişi başı destek saati").fill("13")
         dlg.locator(".person-picker label").filter(has_text="Ece Yılmaz").click()
         self.assertIn("11 saat sınırını aşıyor", dlg.inner_text())
-        self.assertIn("ara dinlenmesi gerekir", dlg.inner_text())
-        self._goruntu(sayfa, "sure-uyarisi")
+        self.assertIn("5,5 saati mesai", dlg.inner_text())
         sayfa.get_by_role("button", name="Onaya gönder").click()
         dlg.wait_for(state="detached")
 
     def test_m45_m58_m82_gecersiz_alan_uygulama_iletisi(self):
-        # Boş ret gerekçesi, eksi mola ve geçersiz parametre yalnız tarayıcı balonuyla (ya da hiç) uyarıyordu;
-        # eksi mola canlı özette net süreyi artırıyordu.
+        # Boş ret gerekçesi, eksi saat ve geçersiz parametre yalnız tarayıcı balonuyla (ya da hiç) uyarıyordu.
         sayfa = self._demo()
         senaryo.menu(sayfa, "Onay kutusu")
         sayfa.locator("main .approval-card").first.get_by_role("button", name="Reddet").click()
@@ -410,14 +472,11 @@ class SenaryoTesti(unittest.TestCase):
         self.assertIn("Ret gerekçesi zorunlu.", sayfa.locator("[role=dialog] [role=alert]").inner_text())
         sayfa.keyboard.press("Escape")
         senaryo.menu(sayfa, "Genel bakış")
-        sayfa.get_by_role("button", name="Yeni destek").click()
-        dlg = sayfa.locator("[role=dialog]")
-        dlg.get_by_label("Başlangıç tarih ve saat").fill("2026-12-30T09:00")
-        dlg.get_by_label("Bitiş tarih ve saat").fill("2026-12-30T10:00")
-        dlg.get_by_label("Mola (dakika)").fill("-1")
-        self.assertIn("kişi başı 1:00 saat", dlg.locator(".calculation").inner_text())
+        dlg = self._destek_formu(sayfa, (date.today() + timedelta(days=3)).isoformat())
+        dlg.locator(".person-picker label").filter(has_text="Ece Yılmaz").click()
+        dlg.get_by_label("Ece Yılmaz destek saati").fill("-1")
         sayfa.get_by_role("button", name="Onaya gönder").click()
-        self.assertIn("Mola (dakika) en az 0 olmalı.", dlg.locator("[role=alert]").inner_text())
+        self.assertIn("Ece Yılmaz destek saati en az 0 olmalı.", dlg.locator("[role=alert]").inner_text())
         sayfa.keyboard.press("Escape")
         self._ekran(sayfa, "Parametreler")
         sayfa.locator("main input[type=number]").first.fill("0")
@@ -482,16 +541,15 @@ class SenaryoTesti(unittest.TestCase):
         sayfa.locator("main tbody tr").first.click()
         self.assertIn("DESTEK ALAN", sayfa.locator("[role=dialog]").inner_text())
         sayfa.keyboard.press("Escape")
-        # M83, M46: alan bölüm listesinde veren yok; saati çakışan kayıt sunucuya gitmeden söylenir
+        # M83, M46: alan bölüm listesinde veren yok; çift giriş sunucuya gitmeden söylenir
         senaryo.menu(sayfa, "Genel bakış")
-        sayfa.get_by_role("button", name="Yeni destek").click()
-        dlg = sayfa.locator("[role=dialog]")
+        dlg = self._destek_formu(sayfa, date.today().isoformat())
         veren = dlg.get_by_label("Destek veren bölüm")
         alan = [o.strip() for o in dlg.get_by_label("Destek alan bölüm").locator("option").all_inner_texts()]
         self.assertFalse(any(o.startswith(veren.locator("option:checked").inner_text().split(" · ")[0]) for o in alan), alan)
         dlg.locator(".person-picker label").filter(has_text="Ece Yılmaz").click()
         sayfa.get_by_role("button", name="Onaya gönder").click()
-        self.assertIn("aynı saatlerde başka bir destek kaydı var", dlg.locator("[role=alert]").inner_text())
+        self.assertIn("aynı bölüme destek zaten girilmiş", dlg.locator("[role=alert]").inner_text())
         self.assertEqual(istekler, [], "yerelde görülen hata sunucuya gönderildi (konsolda 400)")
 
     def test_m39_m44_m48_m54_m56_m57_m63_etiketler_ve_rol_metinleri(self):
@@ -521,13 +579,14 @@ class SenaryoTesti(unittest.TestCase):
         sayfa.get_by_role("button", name="Toplu giriş").click()
         import tempfile
         with tempfile.NamedTemporaryFile("w", suffix=".csv", delete=False, encoding="utf-8") as f:
-            f.write("\ufeffTarih,Sicil,Başlangıç,Bitiş,Mola (dk)\n2026-12-20,1001,09:00,12:00,0\n2026-12-20,9999,09:00,12:00,0\n")
+            f.write("\ufeffTarih;Sicil;Vardiya;Saat\n2026-12-20;1001;A;3\n2026-12-20;9999;A;3\n")
         self.addCleanup(os.unlink, f.name)
         sayfa.locator("[role=dialog] input[type=file]").set_input_files(f.name)
         sayfa.locator("[role=dialog] .bulk-table tbody tr").first.wait_for()
         self.assertEqual(sayfa.locator("[role=dialog] .bulk-table tbody tr").count(), 1)
         self.assertIn("9999", sayfa.locator("[role=dialog] [role=status]").inner_text())
-        self.assertIn("1 satır → 1 destek kaydı (aynı tarih ve saatteki kişiler tek kayıtta birleşir).", sayfa.locator("[role=dialog] .modal-footer").inner_text())
+        self.assertIn("1 satır → 1 destek kaydı (aynı tarih ve vardiyadaki kişiler tek kayıtta birleşir) · toplam 3 saat, mesai 0 saat.", sayfa.locator("[role=dialog] .modal-footer").inner_text())
+        self._goruntu(sayfa, "toplu-giris")
         # M56: rapor izleyicisi Onay kutusunda bekleyenleri salt okunur görür
         sayfa = self._demo(rol="u-read")
         self.assertIn("kayıt karşı bölüm onayında", sayfa.locator("main").inner_text())

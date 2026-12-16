@@ -1,4 +1,4 @@
-import { canDecide, writable } from '../lib/domain.mjs';
+import { canDecide, numText, personHours, timed, writable } from '../lib/domain.mjs';
 
 const PAGE_SIZE = 50;
 const field = value => String(value ?? '').replace(/[\x00-\x1f\x7f]/g, ' ');
@@ -24,7 +24,7 @@ export function accessResponse(data, requestUrl) {
   for (const row of records.slice((page-1)*PAGE_SIZE,page*PAGE_SIZE)) {
     rows.push(line(['R',row.id,row.code,departments.get(row.fromDept),departments.get(row.toDept),
       row.start,row.end,row.status,decidable(row)?1:0,row.note,row.reason,
-      row.personIds.map(id=>people.get(id)??id).join(', '),row.realized?'1':'0',row.breakMinutes]));
+      row.personIds.map(id=>(people.get(id)??id)+(timed(row)?'':' ('+numText(personHours(row,id),2)+' sa)')).join(', '),row.realized?'1':'0',row.breakMinutes]));
   }
   return rows.join('\n');
 }

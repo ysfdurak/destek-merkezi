@@ -285,7 +285,7 @@ test('M23 Excel çıktısında tarih, süre ve yüzde gerçek sayı hücresi ve 
   const { workbookOf, FORMATS } = await import('../lib/excel.mjs');
   const { buildReport } = await import('../lib/reports.mjs');
   const { dashboard, dashboardSheets } = await import('../lib/dashboard.mjs');
-  const { netHours } = await import('../lib/domain.mjs');
+  const { totalHours } = await import('../lib/domain.mjs');
   const s = demoState(now);
   const filters = { from: '2026-11-18', to: '2026-12-15' };
   const reports = ['liste', 'ozet', 'gecikme'].map(k => buildReport(k, s, filters));
@@ -297,11 +297,11 @@ test('M23 Excel çıktısında tarih, süre ve yüzde gerçek sayı hücresi ve 
   const at = (sheet, col, row = 1) => { const ws = wb.Sheets[sheet]; const head = XLSX.utils.sheet_to_json(ws, { header: 1 })[0]; return ws[XLSX.utils.encode_cell({ r: row, c: head.indexOf(col) })]; };
   const serial = t => (Date.UTC(+t.slice(0, 4), +t.slice(5, 7) - 1, +t.slice(8, 10), +t.slice(11, 13) || 0, +t.slice(14, 16) || 0) - Date.UTC(1899, 11, 30)) / 864e5;
   const first = scopeFirst(s, filters);
-  const start = at('Kayıt listesi', 'Başlangıç');
-  assert.deepEqual([start.t, start.z, start.v], ['n', FORMATS.datetime, serial(first.start)]);
-  const net = at('Kayıt listesi', 'Net süre (kişi başı)');
-  assert.deepEqual([net.t, net.z], ['n', '[h]:mm']);
-  assert.ok(Math.abs(net.v - netHours(first) / 24) < 1e-9);
+  const start = at('Kayıt listesi', 'Tarih');
+  assert.deepEqual([start.t, start.z, start.v], ['n', FORMATS.date, serial(first.start.slice(0, 10))]);
+  // Destek saati sahada yazıldığı gibi ondalık sayıdır (3 ya da 7,5).
+  const net = at('Kayıt listesi', 'Toplam saat');
+  assert.deepEqual([net.t, net.v], ['n', totalHours(first)]);
   const entered = at('Kayıt listesi', 'Girildi');
   assert.deepEqual([entered.t, entered.z], ['n', FORMATS.date]);
   const ozet = XLSX.utils.sheet_to_json(wb.Sheets['Özet'], { header: 1 });

@@ -9,10 +9,10 @@ Bölümler arasında verilen işgücü desteğini kaydediyor, karşı bölüme o
 Destek talebi WhatsApp'tan gelir, kayıt günün sonunda ya da haftalar sonra girilir. Kimin kime ne kadar destek verdiği ve maliyetin hangi bölüme yazılacağı tartışmalı kalır.
 
 **3. Kayıtların doğruluğunu nasıl sağlıyorsun?**
-Karşı bölüm onayı, aynı kişiye aynı tarihte ikinci kayıt engeli ve puantajla karşılaştırma: o gün gelmeyen ya da çalıştığından fazla destek yazılan kişi 'uyumsuz destek' ekranına düşer.
+Karşı bölüm onayı, aynı gün, vardiya ve bölüme ikinci kayıt engeli ve puantajla karşılaştırma: o gün gelmeyen ya da çalıştığından fazla destek yazılan kişi 'uyumsuz destek' ekranına düşer.
 
 **4. Neden adam-saat ya da verimlilik hesabı yok?**
-Bilinçli bir karar: program kayıt ve kişi sayısıyla çalışır. Verimlilik hesabı bireysel performans ölçümüne kayar ve çalışana gözetim gibi gelir.
+Bilinçli bir karar: kaydın saati ve mesaisi tutulur, ama bölüm ya da kişi verimliliği hesaplanmaz. Verimlilik hesabı bireysel performans ölçümüne kayar ve çalışana gözetim gibi gelir.
 
 **5. Teknik yapı?**
 Node.js 26, yalnız yerleşik modüller (node:sqlite, node:http, node:crypto); arayüz React. İş kuralları tek çekirdekte (lib/domain.mjs › applyAction), sunucu ve testler aynı kuralı kullanır. İsteğe bağlı Access istemcisi var.

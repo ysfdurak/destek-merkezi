@@ -5,6 +5,10 @@ Sürüm numarası üç yerde aynıdır: `package.json`, `server/surum.mjs` ve bu
 
 ## [Yayımlanmamış]
 
+- **Destek, vardiya ve saatle girilir (16 Aralık 2026):** formdan başlangıç, bitiş ve mola kalktı. Vardiya seçilir, kişi başı saat yazılır; saat 7,5 ile dolu gelir, "Hepsine uygula" ile ya da kişi kişi değişir. 3 yazılan 3 saattir. Toplu giriş ve Excel şablonu da aynı (Tarih, Sicil, Vardiya, Saat). Bölüm, tarih ve vardiya boş başlar.
+- **Mesaili destek ayrı izlenir:** gün içindeki desteğin 7,5 saati (yeni parametre) aşan kısmı mesaidir. Listede işaret ve süzgeç, kayıt ayrıntısında kişi bazında, Rapor merkezinde yeni rapor.
+- **Çift giriş kuralı değişti:** saat aralığı olmadığı için çakışma yerine aynı gün, vardiya ve alan bölüme ikinci kayıt engellenir. Dinlenme ve mola uyarısı yalnız saat aralıklı eski kayıtlarda çalışır.
+- **Eski kayıtlar korunur:** saat aralıklı kayıt olduğu gibi kalır; düzenlerken istenirse "Vardiya ve saate çevir" ile dönüştürülür. Access formu şimdilik saat aralığıyla kayıt açar.
 - **Demo giriş kartı hemen görünür (16 Aralık 2026):** ilk kez gelen ziyaretçiye kart hazır HTML olarak gelir; telefonda `app.js` inip `/api/startup` yanıtı gelmeden okunur. Düğmeler `app.js` bağlanınca açılır. Kart derlemede aynı bileşenden iki dilde üretilir (`app/giris.tsx`). Kurum kurulumu değişmedi.
 
 Ürün kararları (15 Aralık 2026). Kurallar: `docs/Kurallar_ve_Kararlar.md`, testler: `tests/kararlar-15-ara.test.mjs`.

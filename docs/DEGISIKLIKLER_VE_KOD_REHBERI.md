@@ -123,6 +123,8 @@ Kodda: `applyAction` → `support`, "aynı kişiye aynı gün" kontrolü.
 
 ### Vardiyalar: A, B, C ve sabit destek
 
+> 16 Aralık 2026'dan beri destek saati kişi başına yazılır (hazır değer 7,5), "Vardiya dışı / kısmi" seçeneği kalktı. Güncel kural: `Kurallar_ve_Kararlar.md`. Aşağısı V1.3 hâlidir.
+
 - **Tanım:** Vardiyalar bir kez tanımlanır (Tanımlar → Vardiyalar): kod (A, B, C; tek harf olabilir), başlangıç ve bitiş saati, **yemek molası** ve **çay molası** (dakika), isteğe bağlı lokasyon.
 - **Hazır gelenler:** A 07:00–15:30, B 15:30–00:00, C 23:30–08:00; her birinde 30 dk yemek + 30 dk çay molası var.
 - **Sabit süre:** Vardiyalı destekte saat ve mola vardiyadan gelir ve değiştirilemez. 8:30'luk vardiyada 1 saat mola varsa destek kişi başı 7:30 sayılır. Formda yalnızca tarih seçilir; sunucu saatleri ve molayı kendisi hesaplar, istemci farklı saat gönderse bile vardiya saatleri uygulanır.
@@ -160,10 +162,10 @@ Kodda: `app/dept-picker.tsx`, `app/dashboard.tsx` (`FlowTable`, `DeptTable`, `He
 ### V1.3 için sık sorulabilecek sorular
 
 **Vardiyalı bir desteğin saatini neden değiştiremiyorum?**
-Vardiyalı destek sabittir; saat ve mola vardiya tanımından gelir. Farklı saatler için "Vardiya dışı / kısmi" seçin ya da vardiya tanımını güncelleyin. Tanımı değiştirmek eski kayıtları değiştirmez.
+16 Aralık 2026'dan beri kişi başı saat değiştirilebilir; 3 saat destek verdiyse 3 yazılır. Tanımı değiştirmek eski kayıtları değiştirmez.
 
 **Aynı kişi aynı gün iki bölüme destek verdiyse ne yapılır?**
-İki ayrı kayıt girilir; saatleri çakışmamalıdır (15 Aralık 2026'dan beri).
+İki ayrı kayıt girilir. Toplam 7,5 saati aşarsa aşan kısım mesai görünür.
 
 ---
 
@@ -199,7 +201,7 @@ Talep programın dışında kalsa da izi kayıtta durur; dashboard ve raporlar k
 - Her satır bir kişidir: tarih, vardiya, başlangıç, bitiş, mola, personel. Vardiya seçilince saatler dolar; bitiş başlangıçtan küçükse ertesi gün sayılır.
 - Aynı tarih, saat, mola ve vardiyadaki satırlar **tek destek kaydında** birleşir.
 - **Son günü bu tarihe kopyala:** Bölümün en son destek gününü seçilen tarihe kopyalar.
-- **Excel'den doldur:** Şablondaki sütunlar Tarih, Sicil, Vardiya, Başlangıç, Bitiş, Mola (dk). Satırlar ekrana gelir, kontrol edilip gönderilir.
+- **Excel'den doldur:** Şablondaki sütunlar Tarih, Sicil, Vardiya, Saat (eski şablonun Başlangıç, Bitiş, Mola sütunları da okunur). Satırlar ekrana gelir, kontrol edilip gönderilir.
 - **Hepsi ya da hiçbiri:** Kayıtlar önce bir kopya üzerinde denenir. Tek satırda hata varsa hiçbir kayıt açılmaz; hatalar satır numarasıyla gösterilir. Bir seferde en fazla 300 kayıt açılır.
 
 Kodda: `app/bulk.tsx`, `applyAction` → `supportBatch`, `buildSupportRows()`.

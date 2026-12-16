@@ -66,13 +66,14 @@ test('4 · kaydı düzenleyen kişi onu onaylayamaz', () => {
 test('5 · onaylı kayıt düzenlenince önceki sürüm ve kararı saklanır', () => {
   const { s, top } = setup();
   const r = s.supports.find(x => x.id === 'r0');
-  applyAction(s, top, 'support', { ...r, breakMinutes: 30 }, now);
+  applyAction(s, top, 'support', { ...r, hours: { p1: 3 } }, now);
   const n = s.supports.find(x => x.id === 'r0');
   assert.equal(n.status, 'pending');
   assert.equal(n.history.length, 1);
   assert.equal(n.history[0].status, 'approved');
-  assert.equal(n.history[0].breakMinutes, 15);
-  assert.match(s.events[0].detail, /önceki durum: approved · değişen: mola/);
+  assert.equal(n.history[0].hours.p1, 4);
+  assert.equal(n.hours.p1, 3);
+  assert.match(s.events[0].detail, /önceki durum: approved · değişen: destek saati/);
 });
 
 test('6 · bölüm değişikliği tarihli olarak bölüm geçmişine yazılır', () => {
@@ -222,9 +223,9 @@ test('çalışma süresini aşan günlük destek uyuşmazlık olarak görünür'
   // 3:30 çalışmış kişiye 7:30 destek
   const r = { id: 'yeni', personIds: ['p1'], start: '2026-11-04T00:30', end: '2026-11-04T08:00', breakMinutes: 0, status: 'pending' };
   const found = issues(s, r).find(i => i.code === 'exceeds');
-  // Aynı gün zaten 3:45'lik onaylı destek (r0) var: toplam 7:30 + 3:45 = 11:15
-  assert.match(found.message, /11:15 sa.*3:30 sa/);
-  // Mevcut onaylı 3:45'lik r0 kaydı tek başına 3:30'u da aşar; aynı gündeki destekler toplanır
+  // Aynı gün zaten 4 saatlik onaylı destek (r0) var: toplam 7:30 + 4:00 = 11:30
+  assert.match(found.message, /11:30 sa.*3:30 sa/);
+  // Mevcut onaylı 4 saatlik r0 kaydı tek başına 3:30'u da aşar; aynı gündeki destekler toplanır
   assert.ok(issues(s, s.supports.find(x => x.id === 'r0')).some(i => i.code === 'exceeds'));
   // Süre içinde kalan destek uyuşmazlık değildir
   applyAction(s, admin, 'import', { kind: 'attendance', rows: [{ code: '1001', date: '2026-11-04', status: 'present', hours: 8 }] }, now);
@@ -232,8 +233,8 @@ test('çalışma süresini aşan günlük destek uyuşmazlık olarak görünür'
   // Reddedilen destekler toplama girmez; uyuşmazlıkta otomatik onay bekler, engelleme açıksa giriş reddedilir
   applyAction(s, admin, 'import', { kind: 'attendance', rows: [{ code: '1001', date: '2026-11-04', status: 'present', hours: 4 }] }, now);
   applyAction(s, admin, 'settings', { days: 7, reminderHours: 24, blockIssues: true }, now);
-  // Saatleri çakışan ikinci kayıt engellenir (Ece'nin 4 Kasım 08:00–12:00 r0 kaydı var)
-  assert.throws(() => applyAction(s, top, 'support', { fromDept: 'TOP', toDept: 'MAL', personIds: ['p1'], start: '2026-11-04T07:00', end: '2026-11-04T09:00', breakMinutes: 0, realized: true }, now), /aynı saatlerde başka bir destek kaydı var \(DST-0001\)/);
+  // Aynı gün aynı bölüme ikinci kayıt engellenir (Ece'nin 4 Kasım'da Sevkiyat'a 4 saatlik r0 kaydı var)
+  assert.throws(() => applyAction(s, top, 'support', { fromDept: 'TOP', toDept: 'SEV', personIds: ['p1'], start: '2026-11-04T07:00', end: '2026-11-04T09:00', breakMinutes: 0, realized: true }, now), /zaten girilmiş \(DST-0001\)/);
   // Uyuşmazlık engeli: işe gelmediği gün (Mert) için yeni kayıt reddedilir
   applyAction(s, admin, 'import', { kind: 'attendance', rows: [{ code: '1002', date: '2026-11-03', status: 'absent' }] }, now);
   assert.throws(() => applyAction(s, top, 'support', { fromDept: 'TOP', toDept: 'MAL', personIds: ['p2'], start: '2026-11-03T05:00', end: '2026-11-03T07:00', breakMinutes: 0, realized: true }, now), /uyuşmazlığı/);
@@ -305,9 +306,9 @@ test('dashboard: dönemler, kayıt sınıfları, kişi sayısı ve matris (saat 
   const late = new Date('2026-11-04T16:00:00Z');
   const s = seed('o', 'o@example.com', late);
   const d = dashboard(s, { from: '2026-11-04', to: '2026-11-04' });
-  // 19:00'da örnek alandaki planlanan kayıt (09–15) ertesi güne alınır: planlanan kayıt geçmişe girilemez (M27).
+  // 19:00'da örnek alandaki planlanan kayıt (bitişi 15:00) ertesi güne alınır: planlanan kayıt geçmişe girilemez (M27).
   assert.deepEqual(d.count, { final: 2, pending: 3, planned: 0, rejected: 1, cancelled: 0 });
-  assert.equal(s.supports.find(r => r.id === 'r5').start, '2026-11-05T09:00');
+  assert.equal(s.supports.find(r => r.id === 'r5').start, '2026-11-05T07:00');
   assert.equal(d.kpi.people, 2);               // r0: Ece, r1: Can
   assert.equal(d.matrix.MAL.TOP, 1);
   assert.equal(d.kpi.rejectRate, 1 / 3);
@@ -320,7 +321,7 @@ test('dashboard: dönemler, kayıt sınıfları, kişi sayısı ve matris (saat 
   assert.equal(a.volumes.length, 0);
 });
 
-test('toplu giriş: hepsi ya da hiçbiri; satır numarasıyla hata; aynı kişinin çakışan saatleri engellenir', () => {
+test('toplu giriş: hepsi ya da hiçbiri; satır numarasıyla hata; aynı kişinin çift girişi engellenir', () => {
   const { s, top } = setup();
   const before = s.supports.length;
   const item = (row, person, date, shiftId = 'A') => ({ _row: row, fromDept: 'TOP', toDept: 'MAL', personIds: [person], date, shiftId, realized: true });
@@ -332,8 +333,8 @@ test('toplu giriş: hepsi ya da hiçbiri; satır numarasıyla hata; aynı kişin
   assert.equal(s.supports.length, before + 3);
   assert.equal(new Set(s.supports.map(r => r.code)).size, s.supports.length);
   assert.equal(s.supports[0].requestChannel, undefined);
-  // Saatleri çakışan tekrar giriş engellenir; aynı gün ardışık vardiya girilebilir
-  assert.throws(() => applyAction(s, top, 'supportBatch', { items: [item(1, 'p1', '2026-11-03')] }, now), /aynı saatlerde başka bir destek kaydı var/);
+  // Aynı gün, vardiya ve bölüme tekrar giriş engellenir; aynı gün başka vardiya girilebilir
+  assert.throws(() => applyAction(s, top, 'supportBatch', { items: [item(1, 'p1', '2026-11-03')] }, now), /zaten girilmiş \(DST-/);
   applyAction(s, top, 'supportBatch', { items: [item(1, 'p1', '2026-11-03', 'B')] }, now);
 });
 
@@ -360,7 +361,7 @@ test('vardiya: A/B/C sabit saat ve mola; puantajda farklı vardiya uyumsuzluğu'
   assert.throws(() => applyAction(s, admin, 'import', { kind: 'attendance', rows: [{ code: '1001', date: '2026-11-03', status: 'present', shift: 'Öğle' }] }, now), /Bilinmeyen vardiya/);
 });
 
-test('rapor merkezi: altı rapor, vardiya filtresi, analizler', async () => {
+test('rapor merkezi: yedi rapor, vardiya filtresi, analizler', async () => {
   const { REPORTS, buildReport, buildAll, SHEET_NAMES } = await import('../lib/reports.mjs');
   const { analytics } = await import('../lib/dashboard.mjs');
   const { sampleHistory } = await import('../lib/domain.mjs');
@@ -376,7 +377,7 @@ test('rapor merkezi: altı rapor, vardiya filtresi, analizler', async () => {
   }
   const night = buildReport('liste', s, { ...f, shiftId: 'C' });
   assert.ok(night.sections[0].rows.length > 0);
-  assert.ok(night.sections[0].rows.every(r => r[3] === 'C'));
+  assert.ok(night.sections[0].rows.every(r => r[2] === 'C'));
   const a = analytics(s, f);
   assert.equal(a.delay.buckets.reduce((x, b) => x + b.count, 0), a.delay.count);
   assert.equal(a.heat.days.length, 28);
