@@ -1,7 +1,9 @@
 // Arayüzü derler (esbuild) ve derlerken Türkçe metinleri sözlüğe göre dile bağlı çağrılara çevirir.
 // npm run build → public/app.js
 import { build } from 'esbuild';
-import { readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { donustur, toJs } from './donustur.mjs';
@@ -36,3 +38,20 @@ await build({
   plugins: [ceviri],
   logLevel: 'info',
 });
+
+// Demo giriş kartının hazır HTML'i (app/giris.tsx): aynı bileşen iki dilde bir kez çizilir, sunucu ilk sayfaya koyar.
+const gecici = mkdtempSync(path.join(tmpdir(), 'destek-giris-'));
+try {
+  for (const dil of ['tr', 'en']) {
+    const cikti = path.join(gecici, `giris-${dil}.cjs`);
+    await build({
+      entryPoints: [path.join(root, 'app/giris.tsx')], outfile: cikti,
+      bundle: true, platform: 'node', format: 'cjs', target: 'es2022', logLevel: 'warning',
+      define: { 'process.env.NODE_ENV': '"production"' },
+      banner: { js: `globalThis.__DERLEME_DIL=${JSON.stringify(dil)};` }, plugins: [ceviri],
+    });
+    writeFileSync(path.join(root, `public/giris-${dil}.html`), createRequire(import.meta.url)(cikti).html);
+  }
+} finally {
+  rmSync(gecici, { recursive: true, force: true });
+}
