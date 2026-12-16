@@ -192,6 +192,18 @@ export function createApplication(config, { send = null, ownAddress = null, fetc
     if (!nativeAccess && typeof data?.error === 'string') data = { ...data, error: tx(langOf(res.req), data.error) };
     res.end(nativeAccess ? accessResponse(data,res.req.url) : JSON.stringify(data));
   }
+  function girisKoy(html,req,hasDemo) {
+    const q = new URL(req.url,baseUrl).searchParams.get('lang');
+    const dil = q === 'tr' || q === 'en' ? q : langOf(req);
+    const gun = Math.round(demo.ttlHours/24);
+    let kart = '';
+    // 1 günlük demoda İngilizce çoğul bozulur; kart o zaman app.js ile çizilir.
+    if (!hasDemo && gun !== 1) try { kart = readFileSync(resolve(ROOT,'public',`giris-${dil}.html`),'utf8').replace('987',String(gun)); }
+    catch (error) { if (error.code !== 'ENOENT') throw error; }
+    const acilis = JSON.stringify({setup:false, local:false, demo:true, hasDemo, ttlHours:demo.ttlHours, oturum:false});
+    return html.replace('<html lang="tr">',`<html lang="${dil}">`)
+      .replace('<div id="root"></div>',() => `<div id="root">${kart}</div><script type="application/json" id="acilis">${acilis}</script>`);
+  }
   const readCookie = (req,name) => new RegExp(`(?:^|;\\s*)${name}=([a-f0-9]{64})(?:;|$)`).exec(req.headers.cookie ?? '')?.[1];
   const cookie = req => readCookie(req,'destek_session');
   const cookies = new WeakMap();
@@ -272,10 +284,14 @@ export function createApplication(config, { send = null, ownAddress = null, fetc
         }
         // Herkese açık demoda (DEMO_MODE) giriş sayfasına arama ve paylaşım etiketleri eklenir. Kurum kurulumunda eklenmez.
         if (demo && file === 'index.html') body = body.toString('utf8').replace('<title>Destek Merkezi</title>', seoHead(baseUrl));
-        if (olcum && file === 'index.html') body = body.toString('utf8').replace('<script type="module" src="/app.js"></script>', '<script src="/olcum.js"></script>\n<script type="module" src="/app.js"></script>');
+        if (olcum && file === 'index.html') body = body.toString('utf8').replace('<script type="module" src="/app.js"></script>', '<script src="/olcum.js" defer></script>\n<script type="module" src="/app.js"></script>');
         if (geriBildirim && file === 'index.html') body = body.toString('utf8').replace('<script type="module" src="/app.js"></script>', `<meta name="geri-bildirim" data-proje="Destek Merkezi" data-depo="ysfdurak/destek-merkezi"${gbAdres ? ` data-adres="${gbAdres}"` : ''}>\n<script src="/geri-bildirim.js" defer></script>\n<script type="module" src="/app.js"></script>`);
-        res.writeHead(200, { 'Content-Type':type, 'Cache-Control':'no-cache' });
-        res.end(body);
+        // Demoya oturumsuz gelen ziyaretçi: /api/startup yanıtı sayfanın içinde gider, ilk gelişte giriş kartı da hazır
+        // HTML olarak gelir (telefonda app.js inip çalışmadan görünür). Yanıt ziyaretçiye özeldir; no-store: geri tuşunda
+        // eski kopya "demo alanın yok" deyip var olan alanı sıfırlatmasın.
+        const giris = demo && file === 'index.html' && !plainRemote(req) && !sessionUser(req,store && store.read(),store) ? girisKoy(body.toString('utf8'),req,Boolean(store)) : null;
+        res.writeHead(200, { 'Content-Type':type, 'Cache-Control':giris ? 'no-store' : 'no-cache' });
+        res.end(giris ?? body);
         return;
       }
       if (req.method === 'POST' && req.headers.origin !== baseUrl.origin) throw new RequestError(403,'Geçersiz istek kaynağı.');

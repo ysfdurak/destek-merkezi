@@ -54,14 +54,16 @@ function invalidText(el:any){const name=fieldLabel(el)||el.getAttribute('aria-la
 // Formun ilk geçersiz alanı için iletiyi verir ve tarayıcı balonunu engeller (onInvalidCapture ile kullanılır).
 function onInvalid(e:any,show:(m:string)=>void){e.preventDefault();const el=e.target;if(el.form&&el.form.querySelector(':invalid')!==el)return;show(invalidText(el));el.focus()}
 const localNow=()=>new Date(Date.now()+3*3600000).toISOString().slice(0,16);
+const ACILIS=(()=>{try{const v=JSON.parse(document.getElementById('acilis')!.textContent!);return v.oturum===false?v:null}catch{return null}})();
 export default function App(){
- const [data,setData]=useState<any>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[route0]=useState(()=>parseRoute(location.hash,location.search)),[page,setPage]=useState(route0.page),[mobile,setMobile]=useState(false),[testUser,setTestUser]=useState(''),[toast,setToast]=useState('');
+ const [data,setData]=useState<any>(null),[error,setError]=useState(ACILIS?'AUTH':''),[busy,setBusy]=useState(false),[route0]=useState(()=>parseRoute(location.hash,location.search)),[page,setPage]=useState(route0.page),[mobile,setMobile]=useState(false),[testUser,setTestUser]=useState(''),[toast,setToast]=useState('');
  const [search,setSearch]=useState(route0.params.ara||''),[rep,setRep]=useState<any>({rapor:route0.params.rapor,bas:route0.params.bas,bit:route0.params.bit}),openRecord=React.useRef(route0.params.kayit||''),[status,setStatus]=useState('all'),[deptFilter,setDeptFilter]=useState('all'),[locFilter,setLocFilter]=useState('all'),[from,setFrom]=useState(''),[to,setTo]=useState(''),[sort,setSort]=useState('date-desc');
  const [modal,setModal]=useState<any>(null),[form,setForm]=useState<any>({}),[formError,setFormError]=useState(''),[tab,setTab]=useState('people'),[mmTab,setMmTab]=useState('open'),[bulk,setBulk]=useState(false),[shiftFilter,setShiftFilter]=useState('all'),[imp,setImp]=useState<any>(null),[importError,setImportError]=useState('');
  async function load(user=testUser){setError('');try{const r=await fetch('/api/state',{headers:user?{'x-demo-user':user}:{}});const v:any=await r.json();if(!r.ok){if(r.status===401)setData(null);throw new Error(v.error)}setData((previous:any)=>previous?.revision===v.revision&&previous.actor.id===v.actor.id?previous:v);}catch(e:any){setError(e.message)}}
  // Açılışta önce /api/startup: oturum yoksa korumalı /api/state hiç istenmez (ziyaretçinin konsolunda 401 olmasın).
- const [startup,setStartup]=useState<any>(null);
- useEffect(()=>{fetch('/api/startup').then(r=>r.ok?r.json():Promise.reject()).then((v:any)=>{if(v.oturum===false){setStartup(v);setError('AUTH')}else load()}).catch(()=>load())},[]);
+ // Demoda sunucu bu yanıtı ilk sayfaya koyar (#acilis): hazır giriş kartı ikinci bir istek beklemeden canlanır.
+ const [startup,setStartup]=useState<any>(ACILIS);
+ useEffect(()=>{if(ACILIS)return;fetch('/api/startup').then(r=>r.ok?r.json():Promise.reject()).then((v:any)=>{if(v.oturum===false){setStartup(v);setError('AUTH')}else load()}).catch(()=>load())},[]);
  // Herkese açık demoda ölçüm servisine ekran adı (yalnız sayfa kimliği; kayıt içeriği değil). public/olcum.js yoksa bir şey yapmaz.
  useEffect(()=>{(window as any).olcumKuyruk?.push?.(['ekran',page])},[page]);
  useEffect(()=>{if(!data)return;const timer=setInterval(()=>{if(document.visibilityState==='visible'&&!modal&&!busy)load()},60000);return()=>clearInterval(timer)},[testUser,modal,busy,!data]);

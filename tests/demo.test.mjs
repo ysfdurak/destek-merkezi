@@ -143,7 +143,7 @@ test('ölçüm servisi yalnız demoda sayfaya eklenir ve CSP yalnız o adrese iz
   const { call } = await start(t);
   const sayfa = await call('/');
   assert.equal(sayfa.status, 200);
-  assert.match(sayfa.text, /<script src="\/olcum\.js"><\/script>\n<script type="module" src="\/app\.js">/);
+  assert.match(sayfa.text, /<script src="\/olcum\.js" defer><\/script>\n<script type="module" src="\/app\.js">/);
   const csp = sayfa.headers['content-security-policy'];
   assert.match(csp, /script-src 'self' https:\/\/olcum\.ysfdurak\.com;/);
   assert.match(csp, /connect-src 'self' https:\/\/olcum\.ysfdurak\.com;/);
@@ -171,4 +171,34 @@ test('M1 demo alanı okunduğunda süresi dolan kayıt sistem onayı alır (Kura
   assert.ok(auto.length >= 1, 'otomatik onay işlem geçmişinde görünmeli');
   assert.ok(auto.every(e => e.user === 'Sistem'), 'otomatik onayın aktörü Sistem olmalı');
   assert.ok(st.state.notifications.length >= 1, 'son gün hatırlatma taslağı hazırlanmalı');
+});
+
+// Açılış hızı (16 Aralık 2026): telefonda giriş kartı app.js + /api/startup bitince çiziliyordu (LCP 5028 ms, bütçe 4000 ms).
+test('demo: ilk gelen ziyaretçiye giriş kartı hazır HTML olarak, dilinde ve süresiyle gelir', async t => {
+  const { call, cookiesOf } = await start(t);
+  const kart = /<div id="root"><main class="local-access">/;
+  const acilis = r => JSON.parse(r.text.match(/<script type="application\/json" id="acilis">(.*?)<\/script>/)[1]);
+  const ilk = await call('/');
+  assert.match(ilk.text, kart);
+  const yazi = r => r.text.replace(/<!-- -->/g, '').replace(/ +/g, ' '); // React parça ayraçları
+  assert.match(yazi(ilk), /son kullanımdan 3 gün sonra/);
+  assert.doesNotMatch(ilk.text, /987/);
+  assert.match(ilk.text, /<button disabled="" class="button primary">/);
+  assert.equal(ilk.headers['cache-control'], 'no-store');
+  assert.deepEqual(acilis(ilk), (await call('/api/startup')).json(), 'sayfadaki açılış yanıtı API ile aynı olmalı');
+  const en = await call('/?lang=en');
+  assert.match(en.text, /<html lang="en">/);
+  assert.match(yazi(en), /3 days after last use/);
+  assert.match((await call('/', { cookie: 'destek_dil=en' })).text, /Try with sample data/);
+
+  // Oturumu olan ziyaretçi uygulamayı görür: kart ve açılış yanıtı konmaz
+  const cerez = cookiesOf(await call('/api/demo', { body: { yeni: true } }));
+  const donen = await call('/', { cookie: cerez });
+  assert.doesNotMatch(donen.text, kart);
+  assert.doesNotMatch(donen.text, /id="acilis"/);
+  // Alanı duran ama oturumu bitmiş ziyaretçi: "Kaldığın yerden devam et" kartını app.js çizer, yanıt sayfadadır
+  const yalnizAlan = cerez.split('; ').filter(c => !c.startsWith('destek_session=')).join('; ');
+  const geri = await call('/', { cookie: yalnizAlan });
+  assert.doesNotMatch(geri.text, kart);
+  assert.equal(acilis(geri).hasDemo, true);
 });

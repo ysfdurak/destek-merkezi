@@ -5,6 +5,8 @@ Sürüm numarası üç yerde aynıdır: `package.json`, `server/surum.mjs` ve bu
 
 ## [Yayımlanmamış]
 
+- **Demo giriş kartı hemen görünür (16 Aralık 2026):** ilk kez gelen ziyaretçiye kart hazır HTML olarak gelir; telefonda `app.js` inip `/api/startup` yanıtı gelmeden okunur. Düğmeler `app.js` bağlanınca açılır. Kart derlemede aynı bileşenden iki dilde üretilir (`app/giris.tsx`). Kurum kurulumu değişmedi.
+
 Ürün kararları (15 Aralık 2026). Kurallar: `docs/Kurallar_ve_Kararlar.md`, testler: `tests/kararlar-15-ara.test.mjs`.
 
 - **Puantaj gizliliği:** bölüm yöneticisi yalnız kendi bölümünün puantajını görür, izin/rapor kodu yalnız yöneticide kalır; rapor izleyicisi puantaj listesi görmez. Uyumsuzluk kontrolü aynı çalışır.
