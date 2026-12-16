@@ -2,7 +2,7 @@
 // reddedilir, düzeltilip yeniden gönderilir, puantajla çelişir, puantaj sonradan düzeltilir ve onaylanır.
 // Her adımda operasyon raporları (dönem özeti, birim raporu, uyumsuz destek) ile İK tarafının baktığı raporlar
 // (personel raporu, kayıt listesi) aynı sayıyı vermelidir. Program adam-saat hesaplamaz (karar: 11 Kasım 2026);
-// karşılaştırılan ölçü kayıt, kişi ve gün sayısıdır. Net süre yalnız kayıt listesinde bilgi olarak yazılır.
+// karşılaştırılan ölçü kayıt, kişi ve gün sayısıdır. Destek saati yalnız kayıt listesinde bilgi olarak yazılır.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { seed, applyAction, runRules, counted, mismatches } from '../lib/domain.mjs';
@@ -43,7 +43,7 @@ function snapshot(s) {
     personDays: p1?.[4] ?? 0,
     days: section(ozet, 'Güne göre').rows.map(r => r[0]?.value ?? display(r[0])),
     openMismatch: section(uyumsuz, 'Kayıtlar').rows.filter(r => String(r[7]).startsWith('Açık')).length,
-    list: rows.map(r => ({ code: r[0], start: display(r[1]), end: display(r[2]), net: display(r.at(-7)), status: r.at(-5), cls: r.at(-4) }))
+    list: rows.map(r => ({ code: r[0], start: display(r[1]), shift: r[2], net: r.at(-8), status: r.at(-5), cls: r.at(-4) }))
   };
 }
 
@@ -71,7 +71,7 @@ test('kabul: gece yarısını geçen destek · ret · düzeltme · puantaj uyums
   assert.match(r.history.at(-1).reason, /Vardiya yanlış/);
   x = snapshot(s);
   assert.deepEqual([x.final, x.pending, x.rejected], [0, 1, 0]);
-  assert.equal(x.list[0].net, '7:30', 'gece yarısını geçen süre: 8,5 saat − 60 dk mola');
+  assert.equal(x.list[0].net, 7.5, 'saat verilmezse normal süre (7,5) yazılır');
 
   // 4) İK puantajı yükler; Ece o gün "gelmedi" görünür (puantaj hatası). Kayıt uyumsuz olur, sistem onayı bekletilir.
   applyAction(s, admin, 'import', { kind: 'attendance', rows: [{ code: '1001', date: '2026-11-02', status: 'absent', label: 'Puantaj girilmemiş' }] }, T('2026-11-03T12:00:00Z'));

@@ -118,7 +118,7 @@ export default function () {
   const tarih = gun(1 + Math.floor(Math.random() * 5));
   const kayit = eylem('u-top', 'support', {
     fromDept: 'TOP', toDept: 'SEV', personIds: [Math.random() < 0.5 ? 'p1' : 'p2'],
-    start: `${tarih}T08:00`, end: `${tarih}T12:00`, breakMinutes: 15, realized: false,
+    date: tarih, shiftId: 'A', hours: { p1: 4, p2: 4 }, realized: false,
     note: 'Sevkiyat yoğunluğu: araç yükleme desteği',
   });
   if (kayit && kayit.status >= 400 && kayit.status !== 409 && __ENV.AYRINTI) console.warn(`support ${kayit.status}`);

@@ -47,7 +47,7 @@ test('M10/M20/M66 çalışma süresi sınırları yalnız uyarır, kaydı engell
   assert.deepEqual(codes(base({ start: '2026-11-04T06:00', end: '2026-11-04T20:00', breakMinutes: 60 })), ['day11']);
   assert.deepEqual(codes(base({ start: '2026-11-04T08:00', end: '2026-11-04T14:00', breakMinutes: 15 })), ['break']);
   // Gece vardiyasından 7,5 saat sonra
-  applyAction(s, top, 'support', base({ date: '2026-11-02', shiftId: 'C', start: '2026-11-02T23:30' }), now);
+  applyAction(s, top, 'support', base({ start: '2026-11-02T23:30', end: '2026-11-03T08:00', breakMinutes: 60 }), now);
   const next = base({ start: '2026-11-03T15:30', end: '2026-11-03T18:00', breakMinutes: 0 });
   assert.deepEqual(codes(next), ['rest']);
   assert.match(laborWarnings(s, next)[0].message, /7:30 saat dinlenme/);

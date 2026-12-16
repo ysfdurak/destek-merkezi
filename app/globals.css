@@ -260,3 +260,19 @@ table.sortable th.sorted{color:#1e7661}
 .sub-tabs{background-color:transparent}
 /* Sağ alttaki "Geri bildirim ver" düğmesi sayfanın sonunu örtmesin: içerik düğmenin üstüne kadar kaydırılabilir (M75). */
 .content>footer{padding-bottom:84px}
+
+/* Destek formu telefonda: tarih-saat alanının en küçük genişliği ikinci sütunu pencerenin dışına itiyordu. */
+.form-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.form-grid>label,.form-grid input,.form-grid select{min-width:0;max-width:100%}
+@media(max-width:760px){.modal .form-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Destek formu: kişi başı saat ve mesai */
+.hours-all{display:flex;flex-wrap:wrap;align-items:end;gap:10px;padding:12px;border:1px solid var(--line);border-radius:8px;background:#f7faf9}
+.hours-all label{gap:5px}.hours-all input{width:110px;font-size:16px;font-weight:600}
+.hours-all .button{min-height:42px}.hours-all span{flex:1;min-width:150px;align-self:center;font-size:12px;color:#5a6d5e}
+.person-item{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;border:1px solid var(--line);border-radius:7px;padding:0 10px 0 0;min-width:0}
+.person-item.checked{background:#f0f8f2;border-color:#9fc6ac}
+.person-picker .person-item label{flex:1;min-width:0;border:0;background:none;padding:11px 0 11px 11px}
+.person-hours{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#526369}.person-hours input{width:68px;padding:8px 6px;text-align:right;font-size:14px}
+.over-tag{display:inline-block;font-style:normal;font-size:12px;font-weight:600;color:#7d4a14;background:#fdf0dd;border-radius:5px;padding:2px 6px;white-space:nowrap}
+td small .over-tag{margin-left:6px}.person-over{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:4px 8px;padding:0 0 9px 11px}.person-over small{font-size:12px}
+.bulk-table td input[type=number]{width:76px;min-width:0}.bulk-table td .over-tag{margin-left:8px}

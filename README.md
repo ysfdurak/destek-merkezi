@@ -18,18 +18,19 @@ Bölümler arası işgücü desteğini kaydeden, karşı bölüme onaylatan ve p
 
 | Alan | İçerik |
 |---|---|
-| Destek kaydı | Veren ve alan bölüm, kişiler, tarih. Vardiyalı destekte saat ve mola vardiyadan gelir (A/B/C, yemek ve çay molası; 8:30 vardiya − 1 saat mola = 7:30 destek). |
+| Destek kaydı | Veren ve alan bölüm, kişiler, tarih. Hangi vardiyada, kişi başı kaç saat destek verildiği yazılır; saat 7,5 ile dolu gelir, "Hepsine uygula" ile ya da kişi kişi değişir. Başlangıç–bitiş saati sorulmaz. |
+| Mesaili destek | Bir kişinin gün içindeki desteği 7,5 saati (parametre) aşarsa aşan kısım mesai olarak ayrı izlenir: listede süzgeç, ayrı rapor. |
 | Toplu giriş | Kişileri sabitle, birkaç günü tek seferde gir, son günü kopyala, Excel'den doldur. |
 | Onay | Karşı bölüm onaylar veya gerekçeyle reddeder. Süre dolunca otomatik onay seçilebilir. Gönderen kaydı geri çekebilir. |
-| Kontroller | Bir kişiye aynı tarihte ikinci kayıt girilemez. Puantajla karşılaştırma yapılır: o gün gelmeyen, çalıştığından fazla destek yazılan ya da vardiya dışında kalan kişiler "uyumsuz destek" ekranına düşer ve oradan incelenip iptal edilebilir. |
+| Kontroller | Bir kişiye aynı gün, aynı vardiya ve aynı bölüm için ikinci kayıt girilemez. Puantajla karşılaştırma yapılır: o gün gelmeyen, çalıştığından fazla destek yazılan ya da vardiya dışında kalan kişiler "uyumsuz destek" ekranına düşer ve oradan incelenip iptal edilebilir. |
 | Geriye dönük giriş | Kaç gün geriye kayıt girilebileceği ve haftalık kapanış parametreyle belirlenir. Geçmiş dönem yönetici onayıyla açılır. |
 | Hiyerarşi | Düzey adlarını ve derinliği işletme belirler: "Takım → Bölüm → Müdürlük" ya da "Bölüm → Müdürlük → Direktörlük", en fazla 6 düzey. |
 | Dashboard | Kim kime destek verdi matrisi, gün × birim takvimi, vardiya, giriş gecikmesi ve onay süresi. Hiyerarşi düzeyine göre filtrelenir ve toplanır. 50+ bölümlük yerlerde okunur kalması için en yoğun N birimi gösterir ve aranabilir tablolar kullanır. |
-| Rapor merkezi | Altı hazır rapor: Excel'e aktarılır, yazdırılır veya PDF yapılır. |
+| Rapor merkezi | Yedi hazır rapor: Excel'e aktarılır, yazdırılır veya PDF yapılır. |
 | Puantaj aktarımı | Excel'den aktarılır. Sütun ve durum kodu eşleştirilir, `07:30` ve `07;30` gibi yazımları da okur. |
 | Yetki | Yönetici, bölüm yetkilisi ve rapor izleyicisi rolleri var. Her kullanıcı yalnızca kendi bölümlerini görür. |
 
-Adam-saat ve verimlilik hesabı bilinçli olarak yok. Program yalnızca kayıt ve kişi sayılarıyla çalışır.
+Adam-saat ve verimlilik hesabı bilinçli olarak yok. Kaydın saati ve mesai izlenir; bölüm ya da dönem için adam-saat toplamı çıkarılmaz.
 
 | | |
 |---|---|
@@ -115,7 +116,7 @@ GitHub Actions her gönderimde testleri çalıştırır, Docker imajını derler
 **Destek Merkezi** (Support Centre) records inter-department workforce support in shift-based operations, gets each record approved by the receiving department and checks it against attendance. It is built for warehouses and plants where requests arrive over WhatsApp and records are entered days later.
 
 - **Try it:** https://destek.ysfdurak.com/?lang=en — no sign-in; you get your own workspace with a fictional warehouse organisation in English, deleted 3 days after last use. The whole interface, reports and demo data are in English (sidebar button to switch back).
-- **Features:** shift-based fixed durations, bulk and retroactive entry, overlapping-entry block, approval/rejection/withdrawal, mismatches with attendance, a hierarchy defined by the business (up to 6 levels), dashboard, six reports to Excel/PDF, attendance import from Excel, role-based access.
+- **Features:** shift and hours per person (7.5 h by default), overtime above it tracked separately, bulk and retroactive entry, duplicate-entry block, approval/rejection/withdrawal, mismatches with attendance, a hierarchy defined by the business (up to 6 levels), dashboard, six reports to Excel/PDF, attendance import from Excel, role-based access.
 - **Stack:** Node.js 26 with built-in modules only (`node:sqlite`, `node:http`), SQLite, React + TypeScript bundled with esbuild, optional Microsoft Access client. Business rules live in one core (`lib/domain.mjs`).
 - **Ready-made Windows package (no Node.js install):** download `destek-merkezi-<version>-windows-x64.zip` from [Releases](https://github.com/ysfdurak/destek-merkezi/releases/latest), unblock it (right-click › Properties), extract it to a writable folder and double-click **Baslat.cmd** → http://127.0.0.1:8732. It bundles the official portable Node.js (`runtime\node\node.exe`) and the built interface; the Access client and `AgaAc.cmd` work as in the source tree. To upgrade, extract the new zip to a new folder and copy `veri`, `yedek` and `ayarlar.json` across.
 - **Run from source:** `npm ci && npm run build && cp ayarlar.ornek.json ayarlar.json && npm start` → http://127.0.0.1:8732. Server set-up: [KURULUM.md](KURULUM.md) (Windows) and [docs/SUNUCU_KURULUMU.md](docs/SUNUCU_KURULUMU.md) (Docker / VPS).
