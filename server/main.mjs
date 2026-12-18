@@ -233,8 +233,11 @@ export function createApplication(config, { send = null, ownAddress = null, fetc
     if (!real) throw new RequestError(401,'AUTH');
     const canTest = data.state.isDemo && real.id === data.meta.owner;
     const testId = req.headers['x-demo-user'];
-    const actor = canTest && testId ? withScope(data.state,data.state.users.find(user => user.id === testId && user.active)) : real;
-    if (!actor) throw new RequestError(403,'Seçilen kullanıcı aktif değil.');
+    const chosen = canTest && testId ? withScope(data.state,data.state.users.find(user => user.id === testId && user.active)) : real;
+    if (!chosen) throw new RequestError(403,'Seçilen kullanıcı aktif değil.');
+    // Başka kullanıcı seçilerek yapılan işlem geçmişe "Demo Yönetici (Derya olarak)" diye yazılır (18 Aralık 2026 kararı):
+    // yetki seçilen kişininkidir, ama işlemi yapan gerçek oturumdur.
+    const actor = chosen.id === real.id ? real : { ...chosen, asBy:real.name, asById:real.id, asEn:langOf(req)==='en' };
     return { data, real, actor, canTest };
   }
   function payload(ctx) {
