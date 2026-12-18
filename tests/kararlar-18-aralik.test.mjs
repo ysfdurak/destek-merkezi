@@ -109,9 +109,10 @@ test('demoda başka kullanıcı seçilerek yapılan işlem geçmişe "Demo Yöne
   const res = await request('/api/state', { action: 'cancel', payload: { id: 'r6', kind: 'withdraw', reason: '' }, revision: view.revision }, owner, as);
   assert.equal(res.status, 200, await res.clone().text());
   const after = (await (await request('/api/state', undefined, owner)).json()).state;
+  const derya = after.users.find(u => u.id === 'u-mal').name.split(' · ')[0], as_ = `Demo Yönetici (${derya} olarak)`;
   const event = after.events.find(e => e.action === 'Destek geri çekildi' && e.detail.startsWith('DST-0007'));
-  assert.equal(event.user, 'Demo Yönetici (Derya olarak)');
-  assert.equal(after.supports.find(r => r.id === 'r6').cancelledBy, 'Demo Yönetici (Derya olarak)');
+  assert.equal(event.user, as_);
+  assert.equal(after.supports.find(r => r.id === 'r6').cancelledBy, as_);
   // Kendi kimliğiyle yapılan işlem eskisi gibi yalnız adıyla yazılır
   const own = await request('/api/state', { action: 'rules', payload: {}, revision: (await (await request('/api/state', undefined, owner)).json()).revision }, owner);
   assert.equal(own.status, 200);
