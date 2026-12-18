@@ -1,0 +1,7 @@
+{
+ "_aciklama": "Ekran testi için yerel demo sunucusu (CI). Canlıdaki gibi demo kipi ve geri bildirim düğmesi açık; HTTPS vekili yerine 127.0.0.1 üzerinden düz HTTP.",
+ "profil": "orta", "host": "127.0.0.1", "port": 8090, "baseUrl": "http://127.0.0.1:8090/",
+ "database": "tmp/ekran/ana.sqlite", "yedek": {"acik": false}, "mail": {"mode": "off"},
+ "haberlesme": {"bildirimUrl": "", "surumUrl": ""}, "geriBildirim": {"adres": "", "kapali": false},
+ "demo": {"acik": true, "klasor": "tmp/ekran/demo", "saat": 72, "enFazla": 500, "saatlikIpSiniri": 1000, "olcum": false}
+}

@@ -4,7 +4,7 @@
 import React from 'react';
 import { TriangleAlert, UsersRound } from 'lucide-react';
 import { lower } from '../lib/org.mjs';
-import { deptOn, instant, issues, today, keepsApproval, laborWarnings, normalHours, numText, otherHours, parseHours, personHours, duplicateOf, shiftTimes, timed, unchangedResubmit, whenText, writable } from '../lib/domain.mjs';
+import { attendanceNote, availableOn, deptOn, instant, issues, today, keepsApproval, warnings, normalHours, numText, otherHours, parseHours, personHours, duplicateOf, shiftTimes, timed, unchangedResubmit, whenText, writable } from '../lib/domain.mjs';
 
 /** Formun başlangıç değeri. Eski kayıtta kişi saatleri kayıttaki süreden gelir. */
 export function supportValue(s: any, r: any, fromDept = '') {
@@ -36,7 +36,7 @@ export function supportProblem(s: any, f: any) {
 export default function SupportForm({ s, u, form, setForm, original, L1, onSubmit }: any) {
   const loc = (id: string) => s.departments.find((d: any) => d.id === id)?.locationId;
   const shiftsOf = (dept: string) => (s.shifts || []).filter((x: any) => (x.active !== false || x.id === form.shiftId) && (!x.locationId || x.locationId === loc(dept)));
-  const shifts = shiftsOf(form.fromDept), people = s.people.filter((p: any) => p.active && deptOn(p, form.date || today()) === form.fromDept);
+  const shifts = shiftsOf(form.fromDept), people = s.people.filter((p: any) => availableOn(p, form.date || today()) && deptOn(p, form.date || today()) === form.fromDept);
   // Tarih ya da vardiya değişince vardiya penceresi yeniden kurulur (kayıt türü ve dönem denetimi buna bakar).
   const place = (patch: any) => {
     const f = { ...form, ...patch }, sh = (s.shifts || []).find((x: any) => x.id === f.shiftId);
@@ -54,7 +54,7 @@ export default function SupportForm({ s, u, form, setForm, original, L1, onSubmi
   const differs = !!form.hours && form.personIds.some((id: string) => parseHours(form.hours[id]) !== parseHours(form.top));
   const total = form.personIds.reduce((a: number, id: string) => a + hoursOf(id), 0), over = form.personIds.reduce((a: number, id: string) => a + overOf(id), 0);
   const ready = !!form.start, view = { ...form, hours: form.hours ? Object.fromEntries(form.personIds.map((id: string) => [id, hoursOf(id)])) : null };
-  const notes = ready ? issues(s, view) : [], labor = ready ? laborWarnings(s, view) : [];
+  const notes = ready ? issues(s, view) : [], labor = ready ? warnings(s, view) : [];
   return <form id="modalform" onSubmit={e => { e.preventDefault(); onSubmit(); }}>
     <div className="form-grid">
       <label>{'Destek veren ' + lower(L1)}<select required value={form.fromDept} onChange={e => { const f = e.target.value; const keep = shiftsOf(f).some((x: any) => x.id === form.shiftId); place({ fromDept: f, personIds: [], ...(form.hours ? { hours: {} } : {}), toDept: form.toDept === f ? '' : form.toDept, ...(form.hours && !keep ? { shiftId: null } : {}) }); }}><option value="">Bölüm seçin</option>{s.departments.filter((d: any) => writable(u, d.id)).map((d: any) => <option key={d.id} value={d.id}>{d.name} · {d.locationId}</option>)}</select></label>
@@ -68,7 +68,7 @@ export default function SupportForm({ s, u, form, setForm, original, L1, onSubmi
     </div>
     <label className="field-label">Destek veren personeller <span>{form.personIds.length} seçildi</span></label>
     {form.hours && <div className="hours-all"><label>Kişi başı destek saati<input type="number" inputMode="decimal" step="any" min="0" max="24" value={form.top} onChange={e => setForm({ ...form, top: e.target.value })} /></label><button type="button" className="button small" disabled={topBad || !differs} onClick={applyAll}>Hepsine uygula</button><span role="status">{form.personIds.length > 0 && differs ? 'Bazı kişilerin saati farklı.' : 'Seçtiğin kişiye bu saat yazılır.'}</span></div>}
-    <div className="person-picker">{!form.fromDept && <p className="footnote">Önce destek veren bölümü seçin.</p>}{people.map((p: any) => { const on = form.personIds.includes(p.id), o = on && ready ? overOf(p.id) : 0; const other = o > 0 ? otherHours(s, form, p.id) : 0; return <div className={'person-item' + (on ? ' checked' : '')} key={p.id}><label><input type="checkbox" checked={on} onChange={e => toggle(p.id, e.target.checked)} /><span className="avatar">{p.name.split(' ').map((n: string) => n[0]).join('')}</span><span>{p.name}<small>Sicil {p.code}</small></span></label>{on && form.hours && <span className="person-hours"><input type="number" inputMode="decimal" step="any" min="0" max="24" required aria-label={`${p.name} destek saati`} value={form.hours[p.id] ?? ''} onChange={e => setForm({ ...form, hours: { ...form.hours, [p.id]: e.target.value } })} /> sa</span>}{o > 0 && <span className="person-over">{other > 0 && <small>{`O gün ${numText(other, 2)} sa desteği daha var`}</small>}<em className="over-tag">{`${numText(o, 2)} sa mesai`}</em></span>}</div>; })}</div>
+    <div className="person-picker">{!form.fromDept && <p className="footnote">Önce destek veren bölümü seçin.</p>}{people.map((p: any) => { const on = form.personIds.includes(p.id), o = on && ready ? overOf(p.id) : 0; const other = o > 0 ? otherHours(s, form, p.id) : 0; return <div className={'person-item' + (on ? ' checked' : '')} key={p.id}><label><input type="checkbox" checked={on} onChange={e => toggle(p.id, e.target.checked)} /><span className="avatar">{p.name.split(' ').map((n: string) => n[0]).join('')}</span><span>{p.name}<small>Sicil {p.code}</small>{(() => { const a = attendanceNote(s, p.id, form.date); return a ? <em className={'att-tag ' + a.code}>{a.text}</em> : null; })()}</span></label>{on && form.hours && <span className="person-hours"><input type="number" inputMode="decimal" step="any" min="0" max="24" required aria-label={`${p.name} destek saati`} value={form.hours[p.id] ?? ''} onChange={e => setForm({ ...form, hours: { ...form.hours, [p.id]: e.target.value } })} /> sa</span>}{o > 0 && <span className="person-over">{other > 0 && <small>{`O gün ${numText(other, 2)} sa desteği daha var`}</small>}<em className="over-tag">{`${numText(o, 2)} sa mesai`}</em></span>}</div>; })}</div>
     <label>Açıklama<textarea rows={3} value={form.note} onChange={e => setForm({ ...form, note: e.target.value })} placeholder="Destek ihtiyacını veya çalışma bilgisini yaz…" /></label>
     <div className="calculation"><UsersRound size={21} /><div><strong>{`${form.personIds.length} kişi · toplam ${numText(total, 2)} saat`}</strong><span>{over > 0 ? `${numText(over, 2)} saati mesai` : 'Mesai yok'}</span></div><span>Karşı bölüm onayından sonra kesinleşir</span></div>
     {notes.length > 0 && <div className="inline-warning"><TriangleAlert size={17} />{notes.map((i: any) => i.name + ': ' + i.message).join(' · ')}</div>}

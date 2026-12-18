@@ -23,7 +23,7 @@ export default function BulkEntry({ s, u, busy, error, onSubmit, onClose, downlo
   const shifts = (s.shifts ?? []).filter((x: any) => x.active !== false && (!x.locationId || x.locationId === loc));
   const shiftOf = (id: string) => shifts.find((x: any) => x.id === id);
   // Bölüm değiştiren kişi eski bölümünde de listelenir; hangi günün kime ait olduğunu sunucu denetler (deptOn).
-  const people = s.people.filter((p: any) => p.active && (p.deptId === head.fromDept || (p.deptHistory ?? []).some((h: any) => h.deptId === head.fromDept)));
+  const people = s.people.filter((p: any) => (p.active || p.leaveDate) && (p.deptId === head.fromDept || (p.deptHistory ?? []).some((h: any) => h.deptId === head.fromDept)));
   const set = (key: number, patch: any) => setRows(rows.map(r => r.key === key ? { ...r, ...patch } : r));
 
   const hoursOk = (v: any) => { const h = parseHours(v); return h > 0 && h <= 24; };

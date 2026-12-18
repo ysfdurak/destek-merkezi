@@ -1,0 +1,215 @@
+{
+ "ortak_oturum": true,
+ "diller": {
+  "tr": "?lang=tr",
+  "en": "?lang=en"
+ },
+ "dil_dugmesi": ".lang-switch button, button:has-text('English'), button:has-text('Türkçe')",
+ "gorunum": [
+  1280,
+  900
+ ],
+ "bekle_ms": 900,
+ "hazirla": [
+  {
+   "tikla": "text=/Örnek verilerle dene|Try with sample data/"
+  },
+  {
+   "js": "async () => { for (let i = 0; i < 60 && !document.querySelector('.content'); i++) await new Promise(r => setTimeout(r, 250)); if (!document.querySelector('.content')) throw new Error('çalışma alanı açılmadı') }"
+  },
+  {
+   "bekle": 600
+  },
+  {
+   "js": "() => { window.__basla = Date.now() }"
+  }
+ ],
+ "esit": [
+  {
+   "ad": "Bekleyen onay: menü sayısı = onay kutusundaki kart",
+   "kaynaklar": [
+    {
+     "ad": "menü",
+     "sayfa": "#/onay",
+     "js": "() => Number([...document.querySelectorAll('nav button, nav a, aside button, aside a')].find(e => /Onay kutusu|Approval/.test(e.innerText))?.innerText.match(/\\d+/)?.[0] ?? 0)"
+    },
+    {
+     "ad": "kartlar",
+     "sayfa": "#/onay",
+     "js": "() => document.querySelectorAll('.approval-card').length"
+    },
+    {
+     "ad": "sunucu",
+     "sayfa": "#/onay",
+     "js": "async () => { const v = await (await fetch('/api/state')).json(); return v.state.supports.filter(r => r.status === 'pending' && (r.submittedBy ?? r.createdBy) !== v.actor.id && r.createdBy !== v.actor.id).length }"
+    }
+   ]
+  }
+ ],
+ "dil": [
+  "#/onay",
+  "#/kayitlar",
+  "#/ayarlar"
+ ],
+ "dil_yoksay": [
+  "\\b\\d{1,2}[./]\\d{1,2}[./]\\d{4}\\b",
+  "\\b\\d{1,2}:\\d{2}\\b",
+  "\\b\\d{1,2} (Ara|Dec|Kas|Nov|Oca|Jan)\\b",
+  "\\b(Ara|Dec|Kas|Nov|Oca|Jan) \\d{1,2}\\b"
+ ],
+ "gecersiz": [
+  {
+   "ad": "Otomatik onay süresi",
+   "sayfa": "#/ayarlar",
+   "alan": ".settings-numbers input >> nth=0",
+   "degerler": [
+    "0",
+    "-1",
+    ""
+   ],
+   "gonder": ".settings-save button"
+  },
+  {
+   "ad": "Vardiyada mesai payı",
+   "sayfa": "#/ayarlar",
+   "alan": ".settings-numbers label:nth-child(4) input",
+   "degerler": [
+    "-1",
+    "13",
+    ""
+   ],
+   "gonder": ".settings-save button"
+  }
+ ],
+ "taslak": [
+  {
+   "ad": "Yeni destek açıklaması",
+   "sayfa": "#/",
+   "adimlar": [
+    {
+     "tikla": "text=/Yeni destek|New support/"
+    },
+    {
+     "bekle": 400
+    }
+   ],
+   "alan": "#modalform textarea",
+   "deger": "Sevkiyat dalgası için destek",
+   "olaylar": [
+    "yenile"
+   ],
+   "geri_don": [
+    {
+     "tikla": "text=/Yeni destek|New support/"
+    },
+    {
+     "bekle": 400
+    }
+   ]
+  }
+ ],
+ "duzen": [
+  "#/",
+  "#/kayitlar",
+  "#/onay",
+  "#/uyumsuz",
+  "#/puantaj",
+  "#/raporlar",
+  "#/donemler",
+  "#/tanimlar",
+  "#/ayarlar",
+  "#/gecmis",
+  {
+   "ad": "Yeni destek",
+   "sayfa": "#/",
+   "adimlar": [
+    {
+     "tikla": "text=/Yeni destek|New support/"
+    },
+    {
+     "bekle": 400
+    }
+   ]
+  },
+  {
+   "ad": "Toplu giriş",
+   "sayfa": "#/",
+   "adimlar": [
+    {
+     "tikla": "text=/Toplu giriş|Bulk entry/"
+    },
+    {
+     "bekle": 400
+    }
+   ]
+  }
+ ],
+ "bos": [
+  {
+   "ad": "Yeni destek",
+   "sayfa": "#/",
+   "adimlar": [
+    {
+     "tikla": "text=/Yeni destek|New support/"
+    },
+    {
+     "bekle": 400
+    }
+   ],
+   "gonder": "button[form=modalform]",
+   "degismez": "async () => (await (await fetch('/api/state')).json()).state.supports.length"
+  }
+ ],
+ "dosya": [
+  {
+   "ad": "Rapor merkezi Excel (sicil metin kalır)",
+   "sayfa": "#/raporlar",
+   "indir": "button.button.primary:has-text('Excel')",
+   "metin_kalsin": [
+    "^100[1-9]$"
+   ]
+  }
+ ],
+ "rastgele": [
+  {
+   "ad": "Destek akışı (API, yetki akışını dene)",
+   "adet": 25,
+   "eylemler": [
+    {
+     "ad": "destek gir",
+     "agirlik": 3,
+     "js": "async () => { const st = await (await fetch('/api/state')).json(); const s = st.state; const p = s.people[window.__r(s.people.length)]; const to = s.departments.filter(d => d.id !== p.deptId)[window.__r(3)]; const mgr = s.users.find(u => u.role === 'manager' && u.deptIds.includes(p.deptId)); const back = window.__r(5) + 1; const d = new Date(Date.now() - back * 864e5).toISOString().slice(0, 10); const h = [2, 4, 7.5, 9, 12][window.__r(5)]; const r = await fetch('/api/state', { method: 'POST', headers: { 'content-type': 'application/json', 'x-demo-user': mgr.id }, body: JSON.stringify({ action: 'support', revision: st.revision, payload: { fromDept: p.deptId, toDept: to.id, personIds: [p.id], date: d, shiftId: ['A', 'B', 'C'][window.__r(3)], hours: { [p.id]: h }, realized: true, breakMinutes: 0, note: 'rastgele' } }) }); return r.status }"
+    },
+    {
+     "ad": "onayla",
+     "agirlik": 2,
+     "js": "async () => { const st = await (await fetch('/api/state')).json(); const s = st.state; const list = s.supports.filter(r => r.status === 'pending'); if (!list.length) return 'bekleyen yok'; const r = list[window.__r(list.length)]; const mgr = s.users.find(u => u.role === 'manager' && u.deptIds.includes(r.toDept)); const x = await fetch('/api/state', { method: 'POST', headers: { 'content-type': 'application/json', 'x-demo-user': mgr.id }, body: JSON.stringify({ action: 'decision', revision: st.revision, payload: { id: r.id, status: 'approved' } }) }); return x.status }"
+    },
+    {
+     "ad": "kendi kaydını onaylamayı dene",
+     "agirlik": 1,
+     "js": "async () => { const st = await (await fetch('/api/state')).json(); const s = st.state; const list = s.supports.filter(r => r.status === 'pending'); if (!list.length) return 'bekleyen yok'; const r = list[window.__r(list.length)]; const x = await fetch('/api/state', { method: 'POST', headers: { 'content-type': 'application/json', 'x-demo-user': r.createdBy }, body: JSON.stringify({ action: 'decision', revision: st.revision, payload: { id: r.id, status: 'approved' } }) }); return x.status }"
+    },
+    {
+     "ad": "geri çek",
+     "agirlik": 1,
+     "js": "async () => { const st = await (await fetch('/api/state')).json(); const s = st.state; const list = s.supports.filter(r => r.status === 'pending' || r.status === 'approved'); const r = list[window.__r(list.length)]; const mgr = s.users.find(u => u.role === 'manager' && u.deptIds.includes(r.fromDept)); const x = await fetch('/api/state', { method: 'POST', headers: { 'content-type': 'application/json', 'x-demo-user': mgr.id }, body: JSON.stringify({ action: 'cancel', revision: st.revision, payload: { id: r.id, kind: 'withdraw', reason: 'Rastgele geri çekme' } }) }); return x.status }"
+    }
+   ],
+   "kurallar": [
+    {
+     "ad": "bir kişiye bir günde en çok 24 saat",
+     "js": "async () => { const s = (await (await fetch('/api/state')).json()).state; const t = {}; for (const r of s.supports.filter(r => r.status !== 'rejected' && r.status !== 'cancelled')) for (const id of r.personIds) { const k = id + r.start.slice(0, 10); t[k] = (t[k] ?? 0) + (r.hours ? Number(r.hours[id]) : 0) } const bad = Object.entries(t).find(([k, v]) => v > 24.001); return !bad || 'günlük toplam ' + bad[0] + ' = ' + bad[1] }"
+    },
+    {
+     "ad": "elle onayı kaydı giren vermez",
+     "js": "async () => { const s = (await (await fetch('/api/state')).json()).state; const bad = s.supports.find(r => r.source === 'manual' && r.status === 'approved' && r.decidedById && (r.decidedById === r.createdBy || r.decidedById === r.submittedBy)); return !bad || bad.code + ' kendi girenince onaylandı' }"
+    },
+    {
+     "ad": "başkası adına işlem geçmişte gerçek kişiyle yazılır",
+     "js": "async () => { const v = await (await fetch('/api/state')).json(); const bad = v.state.events.find(e => Date.parse(e.time) >= window.__basla && e.userId && e.userId !== v.actor.id && !/\\(.+ (olarak|as)\\)$/.test(e.user)); return !bad || bad.action + ' · ' + bad.user }"
+    }
+   ]
+  }
+ ]
+}

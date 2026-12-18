@@ -21,6 +21,19 @@ jobs:
         run: npm run build
       - name: Testler
         run: npm test
+      # Ortak ekran testi (ysfdurak.com/sablonlar/ekran-testleri): aynı sayı her ekranda aynı mı, TR/EN, geçersiz giriş,
+      # taslak, boş form, Excel, tohumlu rastgele iş akışı, telefon ve masaüstünde düzen. Demo kipinde, yerel adreste.
+      - name: Playwright
+        run: python3 -m pip install -q playwright && python3 -m playwright install --with-deps chromium >/dev/null
+      - name: Ekran testleri
+        run: |
+          # Canlıdaki demo kipi (geri bildirim düğmesi dahil); HTTPS vekili yerine 127.0.0.1 üzerinden düz HTTP.
+          DESTEK_CONFIG=tests/ekran/sunucu.json nohup node server/main.mjs > ekran.log 2>&1 &
+          for i in $(seq 1 30); do curl -fs -o /dev/null http://127.0.0.1:8090/healthz && break; sleep 1; done
+          python3 tests/ekran/ekran_testleri.py --adres http://127.0.0.1:8090/ --ayar tests/ekran/ekran.json
+      - name: Sunucu günlüğü
+        if: failure()
+        run: tail -n 40 ekran.log || true
   docker:
     runs-on: ubuntu-latest
     steps:

@@ -19,7 +19,8 @@ export function accessResponse(data, requestUrl) {
   const rows = [line(['M',data.revision,actor.name,actor.role,page,pages,records.length])];
   for (const dept of state.departments) rows.push(line(['D',dept.id,dept.name,writable(actor,dept.id)?1:0]));
   for (const person of state.people) {
-    if (person.active && writable(actor,person.deptId)) rows.push(line(['P',person.id,person.deptId,person.name]));
+    // Ayrılış tarihi girilmiş pasif kişi de listelenir: ayrılmadan önceki günleri girilebilir; sonrasını sunucu reddeder.
+    if ((person.active || person.leaveDate) && writable(actor,person.deptId)) rows.push(line(['P',person.id,person.deptId,person.name]));
   }
   for (const row of records.slice((page-1)*PAGE_SIZE,page*PAGE_SIZE)) {
     rows.push(line(['R',row.id,row.code,departments.get(row.fromDept),departments.get(row.toDept),
