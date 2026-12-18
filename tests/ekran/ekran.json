@@ -15,10 +15,10 @@
    "tikla": "text=/Örnek verilerle dene|Try with sample data/"
   },
   {
-   "bekle": 1500
+   "js": "async () => { for (let i = 0; i < 60 && !document.querySelector('.content'); i++) await new Promise(r => setTimeout(r, 250)); if (!document.querySelector('.content')) throw new Error('çalışma alanı açılmadı') }"
   },
   {
-   "js": "() => { if (!document.querySelector('.content')) throw new Error('çalışma alanı açılmadı') }"
+   "bekle": 600
   },
   {
    "js": "() => { window.__basla = Date.now() }"

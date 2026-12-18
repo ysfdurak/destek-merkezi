@@ -283,4 +283,4 @@ td small .over-tag{margin-left:6px}.person-over{flex-basis:100%;display:flex;fle
 .att-tag{display:block;width:max-content;max-width:100%;font-style:normal;font-size:12px;font-weight:600;border-radius:5px;padding:1px 6px;margin-top:3px}
 .att-tag.absent{color:#7d4a14;background:#fdf0dd}.att-tag.none{color:#5b6470;background:#eef1f4;font-weight:500}
 /* Telefonda (360 px) İngilizce başlık ve "New support" düğmesi taşmasın: başlık alanı sarar (ekran testi › düzen) */
-@media(max-width:760px){.page-heading{flex-wrap:wrap}.page-heading>div:first-child{min-width:0;flex:1 1 220px}.heading-actions{flex-wrap:wrap;flex-shrink:1}.eyebrow{overflow-wrap:anywhere}.dash-filters{padding:14px 16px}.dash-quick{flex-wrap:wrap;max-width:100%}}
+@media(max-width:760px){.page-heading{flex-wrap:wrap}.page-heading>div:first-child{min-width:0;flex:1 1 220px}.heading-actions{flex-wrap:wrap;flex-shrink:1}.eyebrow{overflow-wrap:anywhere}.dash-filters{padding:14px 16px}.dash-quick{flex-wrap:wrap;max-width:100%}.approval-actions{flex-wrap:wrap}.approval-actions>div{flex-wrap:wrap;margin-left:auto}}
