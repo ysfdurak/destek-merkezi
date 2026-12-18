@@ -442,11 +442,15 @@ export function createApplication(config, { send = null, ownAddress = null, fetc
             catch (error) { throw new RequestError(400,error.message); }
             // Save first so the new account's user foreign key exists inside this transaction.
             if (localPassword) ctx.account={id,hash:passwordHash(localPassword)};
+            // Pasife alınan hesabın açık oturumları silinir: önceden oturum yalnız beklemede kalıyor, hesap yeniden
+            // açılınca eski çerez (ör. kaybolan cihazdaki) yeniden çalışıyordu (tur 2, 19 Aralık 2026).
+            if (active===false) ctx.revoke=id;
             return;
           }
           try { applyAction(data.state,ctx.actor,body.action,p); }
           catch (error) { throw new RequestError(400,error.message); }
         }, () => {
+          if (ctx.revoke) store.db.prepare('DELETE FROM sessions WHERE user_id=?').run(ctx.revoke);
           if (ctx.account) {
             store.setPassword(ctx.account.id,ctx.account.hash);
             passwordChanged=ctx.account.id===ctx.real.id;
