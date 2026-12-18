@@ -8,7 +8,8 @@ düğmesini hiç bulamadı, ajan üç gece 0 adım tamamladı (9-13 Aralık 2026
 korumalı /api/state'i isteyip konsolda 401 görüyordu (görsel fark testi, 5 gün). İkisini de bu test yakalar.
 """
 import importlib.util
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 import os
 import shutil
 import socket
@@ -19,6 +20,12 @@ import unittest
 import urllib.error
 import urllib.request
 from pathlib import Path
+
+
+def bugun():
+    """Uygulamanın bugünü (Türkiye saati). date.today() CI'da UTC'dir: 21:00-24:00 UTC arasında uygulamanın günü bir gün ileridir
+    ve "bugünkü kayıt" testleri o saatlerde kırmızı oluyordu (tur 2, 19 Aralık 2026)."""
+    return datetime.now(ZoneInfo("Europe/Istanbul")).date()
 
 from playwright.sync_api import sync_playwright
 
@@ -316,7 +323,7 @@ class SenaryoTesti(unittest.TestCase):
         # Onay kutusunda "07 Ara", puantajda ISO tarih "2026-12-15".
         import re
         sayfa = self._demo()
-        ileri = (date.today() + timedelta(days=364)).isoformat()  # en çok 1 yıl ileri girilir
+        ileri = (bugun() + timedelta(days=364)).isoformat()  # en çok 1 yıl ileri girilir
         self.assertTrue(self._destek_gir(sayfa, start=ileri + "T09:00", end=ileri + "T12:00")["ok"])
         sayfa.reload()
         senaryo.menu(sayfa, "Destek kayıtları")
@@ -398,7 +405,7 @@ class SenaryoTesti(unittest.TestCase):
     def test_vardiya_ve_kisi_basi_saat(self):
         """Saat aralığı sorulmaz: kişi 7,5 ile gelir, üstteki sayı hepsine uygulanır, 7,5'i aşan kısım mesaidir."""
         sayfa = self._demo()
-        gun = (date.today() - timedelta(days=1)).isoformat()
+        gun = (bugun() - timedelta(days=2)).isoformat()  # C vardiyası ertesi sabah biter: dünkü gece vardiyası henüz sürüyor olabilir
         sayfa.get_by_role("button", name="Yeni destek").click()
         dlg = sayfa.locator("[role=dialog]")
         self.assertEqual(dlg.locator("input[type=datetime-local], input[type=time]").count(), 0)
@@ -435,7 +442,7 @@ class SenaryoTesti(unittest.TestCase):
 
     def test_eski_saat_aralikli_kayit_acilir_ve_cevrilir(self):
         sayfa = self._demo()
-        gun = (date.today() + timedelta(days=4)).isoformat()
+        gun = (bugun() + timedelta(days=4)).isoformat()
         self.assertTrue(self._destek_gir(sayfa, start=gun + "T09:00", end=gun + "T12:00")["ok"])
         sayfa.reload()
         senaryo.menu(sayfa, "Destek kayıtları")
@@ -455,7 +462,7 @@ class SenaryoTesti(unittest.TestCase):
 
     def test_kararlar_15_ara_calisma_suresi_uyarisi(self):
         sayfa = self._demo()
-        dlg = self._destek_formu(sayfa, (date.today() + timedelta(days=3)).isoformat())
+        dlg = self._destek_formu(sayfa, (bugun() + timedelta(days=3)).isoformat())
         dlg.get_by_label("Kişi başı destek saati").fill("13")
         dlg.locator(".person-picker label").filter(has_text="Kadir Özer").click()
         self.assertIn("11 saat sınırını aşıyor", dlg.inner_text())
@@ -472,7 +479,7 @@ class SenaryoTesti(unittest.TestCase):
         self.assertIn("Ret gerekçesi zorunlu.", sayfa.locator("[role=dialog] [role=alert]").inner_text())
         sayfa.keyboard.press("Escape")
         senaryo.menu(sayfa, "Genel bakış")
-        dlg = self._destek_formu(sayfa, (date.today() + timedelta(days=3)).isoformat())
+        dlg = self._destek_formu(sayfa, (bugun() + timedelta(days=3)).isoformat())
         dlg.locator(".person-picker label").filter(has_text="Kadir Özer").click()
         dlg.get_by_label("Kadir Özer destek saati").fill("-1")
         sayfa.get_by_role("button", name="Onaya gönder").click()
@@ -556,7 +563,7 @@ class SenaryoTesti(unittest.TestCase):
         sayfa.keyboard.press("Escape")
         # M83, M46: alan bölüm listesinde veren yok; çift giriş sunucuya gitmeden söylenir
         senaryo.menu(sayfa, "Genel bakış")
-        dlg = self._destek_formu(sayfa, date.today().isoformat())
+        dlg = self._destek_formu(sayfa, bugun().isoformat())
         veren = dlg.get_by_label("Destek veren bölüm")
         alan = [o.strip() for o in dlg.get_by_label("Destek alan bölüm").locator("option").all_inner_texts()]
         self.assertFalse(any(o.startswith(veren.locator("option:checked").inner_text().split(" · ")[0]) for o in alan), alan)
