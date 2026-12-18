@@ -276,3 +276,6 @@ table.sortable th.sorted{color:#1e7661}
 .over-tag{display:inline-block;font-style:normal;font-size:12px;font-weight:600;color:#7d4a14;background:#fdf0dd;border-radius:5px;padding:2px 6px;white-space:nowrap}
 td small .over-tag{margin-left:6px}.person-over{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:4px 8px;padding:0 0 9px 11px}.person-over small{font-size:12px}
 .bulk-table td input[type=number]{width:76px;min-width:0}.bulk-table td .over-tag{margin-left:8px}
+/* Telefonda üst çubuk taşmasın (18 Ara 2026): geri bildirim düğmesi üst eylemlere 40 px ekliyor; sol blok (menü + konum)
+   küçülemediği için sayfa 390 px'te ~42 px yana kayıyordu. Sol blok küçülür, konum metni üç noktayla kısalır. */
+@media(max-width:760px){.topbar{gap:8px}.topbar>div:first-child{min-width:0;flex:1 1 auto;display:flex;align-items:center}.topbar .breadcrumb{min-width:0;overflow:hidden;white-space:nowrap}.topbar .breadcrumb>*{min-width:0;overflow:hidden;text-overflow:ellipsis}.top-actions{flex-shrink:0}}

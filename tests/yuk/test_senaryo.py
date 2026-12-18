@@ -489,6 +489,19 @@ class SenaryoTesti(unittest.TestCase):
         self.assertGreaterEqual(yukseklik, 24)
 
 
+    def test_ust_cubuk_telefonda_tasmaz_geri_bildirim_gorunur(self):
+        # 18 Ara 2026: geri bildirim düğmesi üst eylemlere eklenince sol blok (menü + konum) küçülemiyor, sayfa 390 px'te
+        # ~42 px yana kayıyor ve düğme ekranın dışında kalıyordu.
+        for genislik in (360, 390):
+            sayfa = self._demo(genislik=genislik)
+            for ekran in ("Genel bakış", "Tanımlar ve kullanıcılar"):
+                self._ekran(sayfa, ekran)
+                sayfa.wait_for_selector("[data-geri-bildirim-dugme]")
+                olcu = sayfa.evaluate("() => ({ sayfa: document.documentElement.scrollWidth,"
+                                      " dugme: document.querySelector('[data-geri-bildirim-dugme]').getBoundingClientRect().right })")
+                self.assertLessEqual(olcu["sayfa"], genislik, f"{genislik} px · {ekran}: {olcu}")
+                self.assertLessEqual(olcu["dugme"], genislik, f"{genislik} px · {ekran}: {olcu}")
+
     def test_m37_m38_m75_telefonda_kayan_tablo_ipucu_ve_geri_bildirim_icerigi_ortmez(self):
         # 390 px'te tablolar ve sekmeler kartın dışına taşıyordu ama kaydırma ipucu yoktu; sayfa sonunu
         # "Geri bildirim ver" düğmesi örtüyordu.
