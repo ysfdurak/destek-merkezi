@@ -2,7 +2,7 @@
 // Hesaplar lib/dashboard.mjs içinde; bu dosya yalnızca gösterir. Saat veya adam-saat gösterilmez.
 import React, { useMemo, useState } from 'react';
 import { Download, TriangleAlert, ArrowUpRight } from 'lucide-react';
-import { dashboard, autoGrain, analytics, dashboardSheets } from '../lib/dashboard.mjs';
+import { dashboard, autoGrain, analytics, dashboardSheets, rangeProblem } from '../lib/dashboard.mjs';
 import { access, addDays, rankablePeople, today } from '../lib/domain.mjs';
 import DeptPicker from './dept-picker';
 import OrgFilter, { orgDeptSet } from './org-filter';
@@ -94,7 +94,7 @@ export default function Dashboard({ s, u, idx, deptName: baseDeptName, onOpenMis
   const orgSet = orgDeptSet(s, org);
   const visibleDepts = s.departments.filter((d: any) => access(u, d.id) && (loc === 'all' || d.locationId === loc) && (!orgSet || orgSet.has(d.id)));
   const deptIds = deptSel.length ? deptSel.filter(id => visibleDepts.some((d: any) => d.id === id)) : visibleDepts.map((d: any) => d.id);
-  const valid = from && to && from <= to;
+  const rangeError = rangeProblem(from, to), valid = !rangeError;
   const grain = grainSel === 'auto' && valid ? autoGrain(from, to) : grainSel;
   // Vardiya filtresi kayıtları baştan süzer; tüm hesaplar süzülmüş kayıtlarla yapılır.
   const sx = useMemo(() => shiftSel === 'all' ? s : { ...s, supports: s.supports.filter((r: any) => shiftSel === 'none' ? !r.shiftId : r.shiftId === shiftSel) }, [s, shiftSel]);
@@ -127,7 +127,7 @@ export default function Dashboard({ s, u, idx, deptName: baseDeptName, onOpenMis
       <DeptPicker label={L1} allText={'Tüm ' + lower(plural(L1))} departments={visibleDepts} locations={s.locations} value={deptSel} onChange={setDeptSel} />
       {lv.length > 1 && <label>Gruplama düzeyi<select value={level} onChange={e => setGroupLevel(+e.target.value)}>{lv.map((n: string, i: number) => <option key={i} value={i + 1}>{n}</option>)}</select></label>}
       <label>Gösterim<select value={topN} onChange={e => setTopN(+e.target.value)}><option value={10}>En yoğun 10</option><option value={20}>En yoğun 20</option><option value={50}>En yoğun 50</option><option value={9999}>Tümü</option></select></label>
-      <div className="dash-quick">{[[7, 'Son 7 gün'], [28, 'Son 4 hafta'], [90, 'Son 3 ay']].map(([n, t]: any) => <button key={n} className="button small" onClick={() => { setFrom(addDays(today(), -(n - 1))); setTo(today()); }}>{t}</button>)}</div>
+      <div className="dash-quick">{[[7, 'Son 7 gün'], [28, 'Son 4 hafta'], [90, 'Son 3 ay']].map(([n, t]: any) => <button key={n} className="button small" onClick={() => { setFrom(addDays(today(), -(n - 1))); setTo(today()); }}>{t}</button>)}{rangeError && <span className="footnote" role="status">{rangeError}</span>}</div>
       <label className="checkbox-line"><input type="checkbox" checked={showMismatch} onChange={e => { setShowMismatch(e.target.checked); writePref(e.target.checked); }} />Uyumsuz destekleri göster</label>
       <button className="button" disabled={!d} onClick={exportXlsx}><Download size={16} />Excel'e aktar</button>
     </section>
