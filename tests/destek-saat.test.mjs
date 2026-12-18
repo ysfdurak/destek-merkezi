@@ -23,7 +23,7 @@ test('saat verilmezse herkese 7,5 yazılır; 3 yazılan 3 kalır, moladan ya da 
   assert.deepEqual(r.hours, { p1: 3, p2: 4.5 });
   assert.equal(totalHours(r), 7.5);
   assert.equal(hoursRange(r), '3–4,5');
-  for (const h of [0, -1, 25, '', 'x']) assert.throws(() => applyAction(s, top, 'support', p({ date: '2026-11-01', hours: { p1: h, p2: 3 } }), now), /Ece Yılmaz için destek saati/);
+  for (const h of [0, -1, 25, '', 'x']) assert.throws(() => applyAction(s, top, 'support', p({ date: '2026-11-01', hours: { p1: h, p2: 3 } }), now), /Kadir Özer için destek saati/);
   // Listede olmayan kişinin saati kayda girmez
   applyAction(s, top, 'support', p({ date: '2026-11-01', personIds: ['p1'], hours: { p1: 3, p9: 5 } }), now);
   assert.deepEqual(s.supports[0].hours, { p1: 3 });
@@ -122,10 +122,10 @@ test('raporlar ve Access listesi kişi başı saati ve mesaiyi gösterir', () =>
   applyAction(s, sev, 'decision', { id: s.supports[0].id, status: 'approved' }, now);
   const f = { from: '2026-11-01', to: '2026-11-04' }, rep = k => buildReport(k, s, f);
   const [people, recs] = rep('mesai').sections;
-  assert.deepEqual(people.rows, [['Mert Kaya', '1002', 'Toplama', 1, 1.5, 1.5]]);
+  assert.deepEqual(people.rows, [['Ebru Yalçın', '1002', 'Toplama', 1, 1.5, 1.5]]);
   assert.deepEqual(recs.rows[0].slice(6, 8), [9, 1.5]);
   const liste = rep('liste').sections[0], cell = c => liste.rows[0][liste.columns.indexOf(c)];
   assert.deepEqual([cell('Vardiya'), cell('Toplam saat'), cell('Mesai saati')], ['A', 12, 1.5]);
   assert.deepEqual(liste.printHide.map(i => liste.columns[i]), ['Veren müdürlük', 'Alan müdürlük', 'Veren direktörlük', 'Alan direktörlük']);
-  assert.match(accessResponse({ state: s, actor: admin, revision: 1 }, '/x'), /Ece Yılmaz \(3 sa\), Mert Kaya \(9 sa\)/);
+  assert.match(accessResponse({ state: s, actor: admin, revision: 1 }, '/x'), /Kadir Özer \(3 sa\), Ebru Yalçın \(9 sa\)/);
 });

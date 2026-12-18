@@ -142,7 +142,7 @@ test('M65 puantaj içe aktarmada R kodu ve "Net Saat" sütunu tanınır', async 
 
 test('M76 arama Türkçe harf ve büyük/küçük harf farkını katlar', async () => {
   const { fold } = await import('../lib/domain.mjs');
-  for (const [text, q] of [['Bora Şahin', 'bora sahin'], ['Selin Aydın', 'Selin aydin'], ['Selin Aydın', 'SELİN AYDIN'], ['İade kabul', 'iade'], ['Çağrı Öztürk', 'cagri ozturk']])
+  for (const [text, q] of [['Okan Taş', 'okan tas'], ['Cengiz Bal', 'cengiz bal'], ['Kadir Özer', 'KADİR ÖZER'], ['İade kabul', 'iade'], ['Çağrı Öztürk', 'cagri ozturk']])
     assert.ok(fold(text).includes(fold(q)), text + ' / ' + q);
   const ui = readFileSync(new URL('../app/ui.tsx', import.meta.url), 'utf8');
   assert.match(ui, /person\(id\)\?\.code\]\)\]\.join\(' '\)\)\.includes\(fold\(search\)\)/, 'arama sicili de tarar');
