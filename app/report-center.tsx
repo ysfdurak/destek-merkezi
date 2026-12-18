@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Download, Printer, FileSpreadsheet, Files } from 'lucide-react';
 import { REPORTS, buildReport, buildAll, SHEET_NAMES } from '../lib/reports.mjs';
+import { rangeProblem } from '../lib/dashboard.mjs';
 import { display, infoSheet } from '../lib/excel.mjs';
 import { access, addDays, rankablePeople, today } from '../lib/domain.mjs';
 import DeptPicker from './dept-picker';
@@ -53,7 +54,7 @@ export default function ReportCenter({ s, u, idx, download, route = {}, onRoute 
   const orgSet = orgDeptSet(s, org);
   const visible = s.departments.filter((d: any) => access(u, d.id) && (loc === 'all' || d.locationId === loc) && (!orgSet || orgSet.has(d.id)));
   const filters = { from, to, deptIds: deptSel.length ? deptSel.filter(id => visible.some((d: any) => d.id === id)) : visible.map((d: any) => d.id), shiftId: shift, groupLevel: Math.min(groupLevel, lv.length), personIds: rank ? [...rank] : undefined };
-  const valid = from && to && from <= to && filters.deptIds.length > 0;
+  const rangeError = rangeProblem(from, to), valid = !rangeError && filters.deptIds.length > 0;
   const report = useMemo(() => valid ? buildReport(kind, s, filters, idx) : null, [s, kind, from, to, loc, deptSel.join(','), shift, org.level, org.ids.join(','), groupLevel]);
   const stamp = from + '_' + to;
   useEffect(() => { onRoute?.({ rapor: kind, bas: from, bit: to }); }, [kind, from, to]);
@@ -73,7 +74,7 @@ export default function ReportCenter({ s, u, idx, download, route = {}, onRoute 
       <DeptPicker label={lv[0]} allText={'Tüm ' + lower(plural(lv[0]))} departments={visible} locations={s.locations} value={deptSel} onChange={setDeptSel} />
       {lv.length > 1 && <label>Gruplama düzeyi<select value={Math.min(groupLevel, lv.length)} onChange={e => setGroupLevel(+e.target.value)}>{lv.map((n: string, i: number) => <option key={i} value={i + 1}>{n}</option>)}</select></label>}
       {(s.shifts ?? []).length > 0 && <label>Vardiya<select value={shift} onChange={e => setShift(e.target.value)}><option value="all">Tüm vardiyalar</option>{s.shifts.map((x: any) => <option key={x.id} value={x.id}>{x.name}</option>)}<option value="none">Vardiyasız</option></select></label>}
-      <div className="dash-quick">{[[7, 'Son 7 gün'], [30, 'Son 30 gün']].map(([n, t]: any) => <button key={n} className="button small" onClick={() => { setFrom(addDays(today(), -(n - 1))); setTo(today()); }}>{t}</button>)}<button className="button small" onClick={() => { const t = today(); setFrom(t.slice(0, 8) + '01'); setTo(t); }}>Bu ay</button></div>
+      <div className="dash-quick">{[[7, 'Son 7 gün'], [30, 'Son 30 gün']].map(([n, t]: any) => <button key={n} className="button small" onClick={() => { setFrom(addDays(today(), -(n - 1))); setTo(today()); }}>{t}</button>)}{rangeError && <span className="footnote" role="status">{rangeError}</span>}<button className="button small" onClick={() => { const t = today(); setFrom(t.slice(0, 8) + '01'); setTo(t); }}>Bu ay</button></div>
     </section>
     <div className="report-cards">{reports.map(r => <button key={r.id} className={'report-card' + (kind === r.id ? ' selected' : '')} onClick={() => setKind(r.id)}><FileSpreadsheet size={18} /><strong>{r.name}</strong><span>{r.description}</span></button>)}</div>
     <section className="panel">

@@ -4,7 +4,7 @@
 import React from 'react';
 import { TriangleAlert, UsersRound } from 'lucide-react';
 import { lower } from '../lib/org.mjs';
-import { instant, issues, keepsApproval, laborWarnings, normalHours, numText, otherHours, parseHours, personHours, duplicateOf, shiftTimes, timed, unchangedResubmit, whenText, writable } from '../lib/domain.mjs';
+import { deptOn, instant, issues, today, keepsApproval, laborWarnings, normalHours, numText, otherHours, parseHours, personHours, duplicateOf, shiftTimes, timed, unchangedResubmit, whenText, writable } from '../lib/domain.mjs';
 
 /** Formun başlangıç değeri. Eski kayıtta kişi saatleri kayıttaki süreden gelir. */
 export function supportValue(s: any, r: any, fromDept = '') {
@@ -36,7 +36,7 @@ export function supportProblem(s: any, f: any) {
 export default function SupportForm({ s, u, form, setForm, original, L1, onSubmit }: any) {
   const loc = (id: string) => s.departments.find((d: any) => d.id === id)?.locationId;
   const shiftsOf = (dept: string) => (s.shifts || []).filter((x: any) => (x.active !== false || x.id === form.shiftId) && (!x.locationId || x.locationId === loc(dept)));
-  const shifts = shiftsOf(form.fromDept), people = s.people.filter((p: any) => p.deptId === form.fromDept && p.active);
+  const shifts = shiftsOf(form.fromDept), people = s.people.filter((p: any) => p.active && deptOn(p, form.date || today()) === form.fromDept);
   // Tarih ya da vardiya değişince vardiya penceresi yeniden kurulur (kayıt türü ve dönem denetimi buna bakar).
   const place = (patch: any) => {
     const f = { ...form, ...patch }, sh = (s.shifts || []).find((x: any) => x.id === f.shiftId);
