@@ -73,7 +73,7 @@ test('kabul: gece yarısını geçen destek · ret · düzeltme · puantaj uyums
   assert.deepEqual([x.final, x.pending, x.rejected], [0, 1, 0]);
   assert.equal(x.list[0].net, 7.5, 'saat verilmezse normal süre (7,5) yazılır');
 
-  // 4) İK puantajı yükler; Ece o gün "gelmedi" görünür (puantaj hatası). Kayıt uyumsuz olur, sistem onayı bekletilir.
+  // 4) İK puantajı yükler; Kadir o gün "gelmedi" görünür (puantaj hatası). Kayıt uyumsuz olur, sistem onayı bekletilir.
   applyAction(s, admin, 'import', { kind: 'attendance', rows: [{ code: '1001', date: '2026-11-02', status: 'absent', label: 'Puantaj girilmemiş' }] }, T('2026-11-03T12:00:00Z'));
   assert.equal(mismatches(s, r)[0].code, 'absent');
   r.submittedAt = '2026-10-20T00:00:00Z'; // onay süresi dolmuş gibi: uyumsuzluk varken sistem onaylamamalı

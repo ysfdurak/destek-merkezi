@@ -233,7 +233,7 @@ test('çalışma süresini aşan günlük destek uyuşmazlık olarak görünür'
   // Reddedilen destekler toplama girmez; uyuşmazlıkta otomatik onay bekler, engelleme açıksa giriş reddedilir
   applyAction(s, admin, 'import', { kind: 'attendance', rows: [{ code: '1001', date: '2026-11-04', status: 'present', hours: 4 }] }, now);
   applyAction(s, admin, 'settings', { days: 7, reminderHours: 24, blockIssues: true }, now);
-  // Aynı gün aynı bölüme ikinci kayıt engellenir (Ece'nin 4 Kasım'da Sevkiyat'a 4 saatlik r0 kaydı var)
+  // Aynı gün aynı bölüme ikinci kayıt engellenir (Kadir'in 4 Kasım'da Sevkiyat'a 4 saatlik r0 kaydı var)
   assert.throws(() => applyAction(s, top, 'support', { fromDept: 'TOP', toDept: 'SEV', personIds: ['p1'], start: '2026-11-04T07:00', end: '2026-11-04T09:00', breakMinutes: 0, realized: true }, now), /zaten girilmiş \(DST-0001\)/);
   // Uyuşmazlık engeli: işe gelmediği gün (Mert) için yeni kayıt reddedilir
   applyAction(s, admin, 'import', { kind: 'attendance', rows: [{ code: '1002', date: '2026-11-03', status: 'absent' }] }, now);
@@ -243,7 +243,7 @@ test('çalışma süresini aşan günlük destek uyuşmazlık olarak görünür'
 
 test('işe gelmeyen kişiye girilen destek uyumsuz destektir; eksik puantaj değildir', () => {
   const { s } = setup();
-  assert.equal(mismatches(s, s.supports.find(r => r.id === 'r2'))[0].code, 'absent'); // Mert Kaya o gün gelmedi
+  assert.equal(mismatches(s, s.supports.find(r => r.id === 'r2'))[0].code, 'absent'); // Ebru Yalçın o gün gelmedi
   s.attendance = s.attendance.filter(a => a.personId !== 'p2');
   assert.equal(mismatches(s, s.supports.find(r => r.id === 'r2')).length, 0);       // satır yok = veri uyarısı
 });
@@ -309,7 +309,7 @@ test('dashboard: dönemler, kayıt sınıfları, kişi sayısı ve matris (saat 
   // 19:00'da örnek alandaki planlanan kayıt (bitişi 15:00) ertesi güne alınır: planlanan kayıt geçmişe girilemez (M27).
   assert.deepEqual(d.count, { final: 2, pending: 3, planned: 0, rejected: 1, cancelled: 0 });
   assert.equal(s.supports.find(r => r.id === 'r5').start, '2026-11-05T07:00');
-  assert.equal(d.kpi.people, 2);               // r0: Ece, r1: Can
+  assert.equal(d.kpi.people, 2);               // r0: Kadir, r1: Hüseyin
   assert.equal(d.matrix.MAL.TOP, 1);
   assert.equal(d.kpi.rejectRate, 1 / 3);
   assert.equal(d.mismatch.count, 1);
@@ -394,7 +394,7 @@ test('hiyerarşi: düzey adları, birimler, toplama ve filtre', async () => {
   assert.equal(ancestorAt(s, 'TOP', 2), 'CIK');
   assert.equal(ancestorAt(s, 'MAL', 3), 'LOJ');
   assert.deepEqual(deptsUnder(s, 2, ['GIR']).sort(), ['MAL', 'STK']);
-  assert.deepEqual(pathNames(s, 'SEV'), { 2: 'Çıkış Operasyonları Müdürlüğü', 3: 'Lojistik Direktörlüğü' });
+  assert.deepEqual(pathNames(s, 'SEV'), { 2: 'Çıkış Operasyonları Müdürlüğü', 3: 'Operasyon Direktörlüğü' });
   // Müdürlük düzeyinde: MAL→TOP desteği GIR→CIK olur; TOP→SEV aynı müdürlük içinde kalır
   const r = rollup(s, 2);
   assert.deepEqual(r.departments.map(d => d.id).sort(), ['CIK', 'GIR']);

@@ -18,7 +18,7 @@ test('M12 aynı gün sabah ve öğleden sonra destek girilir; saatleri çakışa
   applyAction(s, top, 'support', base(), now);
   applyAction(s, top, 'support', base({ start: '2026-11-04T12:00', end: '2026-11-04T15:00', breakMinutes: 0 }), now);
   assert.equal(s.supports.length, 2);
-  assert.throws(() => applyAction(s, top, 'support', base({ start: '2026-11-04T11:30', end: '2026-11-04T12:30', breakMinutes: 0 }), now), /Ece Yılmaz için aynı saatlerde/);
+  assert.throws(() => applyAction(s, top, 'support', base({ start: '2026-11-04T11:30', end: '2026-11-04T12:30', breakMinutes: 0 }), now), /Kadir Özer için aynı saatlerde/);
 });
 
 test('onaylı planlanan destek aynı saatlerle gerçekleşince onayı korunur; saat değişirse yeniden onaya gider', () => {
