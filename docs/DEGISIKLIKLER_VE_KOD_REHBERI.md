@@ -275,6 +275,32 @@ Ya desteğin günü geriye dönük giriş süresinden eski, ya da haftalık kapa
 
 11 Kasım 2026. V1 incelemesinde bulunan hatalar düzeltildi, Excel içe aktarma yeniden yazıldı, kurulum profili ve otomatik yedek eklendi. Veritabanı yapısı değişmedi: V1 `veri/destek.sqlite` dosyası V1.1 ile doğrudan açılır. Testler 37 (adam-saat ve verimlilik testleri kaldırıldı) ve hepsi geçiyor.
 
+## Yetki tablosu · 18 Aralık 2026
+
+Portföyün ortak kuralı: çalışan kendi açtığını ve kendine atananı, ekip lideri kendi ekibininkini, yönetici hepsini görür;
+kişiyi değerlendiren ekranları yönetici ve ekip lideri (kendi ekibi) görür.
+
+| Kayıt | Sistem yöneticisi | Bölüm yetkilisi | Rapor izleyicisi |
+|---|---|---|---|
+| Destek kayıtları | Hepsi | Bölümlerinin verdiği/aldığı (yazar, karşı bölümü onaylar) | Hepsi (okur) |
+| Puantaj | Hepsi | Kendi bölümleri, izin/rapor kodu gizli | — |
+| En çok destek veren personel, Personel raporu | Herkes | Yalnız kendi personeli | — |
+| Kullanıcı listesi, başkalarının işlem kaydı, bildirimler | Hepsi | Yalnız kendisi | Yalnız kendisi |
+| Tanımlar, dönem, parametre | Yönetir | — | — |
+
+**İçeride ne oluyor:** Tarayıcıya giden veri sunucuda `scoped(s, u)` ile ayıklanır; Access istemcisi, e-posta ve Excel
+aynı veriden beslenir. Üst kademe yetkisi saklanmaz, her istekte açılır: kullanıcıda `orgUnitIds` tutulur, `withScope`
+oturumdaki kullanıcının `deptIds`'ine hiyerarşinin altındaki bölümleri ekler. Böylece `access`, `writable` ve `canDecide`
+hiç değişmeden müdürlük yetkisini anlar, sonradan eklenen bölüm de kendiliğinden kapsama girer.
+
+**Neden böyle:** Bölümleri yetkiye tek tek kopyalamak (seçim anında açmak) daha basitti ama yeni bölüm eklenince müdür onu
+görmezdi ve kimse fark etmezdi. Kişi sıralaması tarayıcıda hesaplanıyor; süzgeç `rankablePeople` ile hesaba girer, çünkü
+destek kayıtlarındaki kişi adları onay için zaten gereklidir: gizlenen şey ham veri değil, kişiyi değerlendiren sıralamadır.
+
+**Kendini test et:** Müdürlük yetkisi verilmiş kullanıcının e-posta hatırlatması neden `scopeDepts` ile hesaplanıyor?
+<details><summary>Cevap</summary>Hatırlatma oturum dışında, saklanan kullanıcı kaydından üretilir; orada `deptIds` boş
+olabilir. Kapsam açılmasaydı müdür ekranda gördüğü kaydın hatırlatmasını almazdı.</details>
+
 ## Kodun haritası
 
 | Dosya | Ne yapar |

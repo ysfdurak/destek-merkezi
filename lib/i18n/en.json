@@ -1274,5 +1274,9 @@
  "Onay süresi, karşı bölüm onayına gönderildiğinde başlar. Normal destek süresi yeni kayda hazır gelir; bir kişinin gün içindeki desteği bunu aşarsa aşan kısım mesai sayılır. Geriye dönük giriş: destek bu kadar gün sonrasına kadar dönem açmadan girilebilir. Haftalık kapanış açıksa, kapanış anından sonra önceki haftalar kilitlenir.": "The approval period starts when the record is sent to the receiving department for approval. Normal support hours are pre-filled on a new record; if a person's support in one day exceeds them, the excess counts as overtime. Retroactive entry: support can be entered up to this many days later without opening a period. If weekly closing is on, earlier weeks are locked after the closing time.",
  " saat": " h",
  "O gün {0} sa desteği daha var": "Has {0} h more support that day",
- "{0} destek kaydı · mesai {1} saat": "{0} support records · {1} h overtime"
+ "{0} destek kaydı · mesai {1} saat": "{0} support records · {1} h overtime",
+ "Hiyerarşi yetkisi geçersiz.": "Invalid hierarchy permission.",
+ "Yetkili üst birimler": "Authorised upper units",
+ "Üst birim seçilirse altındaki bütün bölümler (sonradan eklenenler dahil) yetkiye girer.": "Choosing an upper unit covers every department under it, including ones added later.",
+ "yetki değişmedi": "permissions unchanged"
 }

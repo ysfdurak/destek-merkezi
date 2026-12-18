@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { Download, Printer, FileSpreadsheet, Files } from 'lucide-react';
 import { REPORTS, buildReport, buildAll, SHEET_NAMES } from '../lib/reports.mjs';
 import { display, infoSheet } from '../lib/excel.mjs';
-import { access, addDays, today } from '../lib/domain.mjs';
+import { access, addDays, rankablePeople, today } from '../lib/domain.mjs';
 import DeptPicker from './dept-picker';
 import OrgFilter, { orgDeptSet } from './org-filter';
 import { levels, plural, lower } from '../lib/org.mjs';
@@ -45,11 +45,14 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 export default function ReportCenter({ s, u, idx, download, route = {}, onRoute }: any) {
   const [from, setFrom] = useState(DAY.test(route.bas ?? '') ? route.bas : addDays(today(), -6)), [to, setTo] = useState(DAY.test(route.bit ?? '') ? route.bit : today());
   const [loc, setLoc] = useState('all'), [deptSel, setDeptSel] = useState<string[]>([]), [shift, setShift] = useState('all');
-  const [kind, setKind] = useState(REPORTS.some(r => r.id === route.rapor) ? route.rapor : 'ozet'), [printing, setPrinting] = useState<any[] | null>(null);
+  // Personel raporu kişi bazlı sıralamadır: rapor izleyicisine gösterilmez, bölüm yetkilisi yalnız kendi personelini görür (18 Ara)
+  const reports = u.role === 'auditor' ? REPORTS.filter(r => r.id !== 'personel') : REPORTS;
+  const rank = rankablePeople(s, u);
+  const [kind, setKind] = useState(reports.some(r => r.id === route.rapor) ? route.rapor : 'ozet'), [printing, setPrinting] = useState<any[] | null>(null);
   const lv = levels(s), [org, setOrg] = useState({ level: 0, ids: [] as string[] }), [groupLevel, setGroupLevel] = useState(1);
   const orgSet = orgDeptSet(s, org);
   const visible = s.departments.filter((d: any) => access(u, d.id) && (loc === 'all' || d.locationId === loc) && (!orgSet || orgSet.has(d.id)));
-  const filters = { from, to, deptIds: deptSel.length ? deptSel.filter(id => visible.some((d: any) => d.id === id)) : visible.map((d: any) => d.id), shiftId: shift, groupLevel: Math.min(groupLevel, lv.length) };
+  const filters = { from, to, deptIds: deptSel.length ? deptSel.filter(id => visible.some((d: any) => d.id === id)) : visible.map((d: any) => d.id), shiftId: shift, groupLevel: Math.min(groupLevel, lv.length), personIds: rank ? [...rank] : undefined };
   const valid = from && to && from <= to && filters.deptIds.length > 0;
   const report = useMemo(() => valid ? buildReport(kind, s, filters, idx) : null, [s, kind, from, to, loc, deptSel.join(','), shift, org.level, org.ids.join(','), groupLevel]);
   const stamp = from + '_' + to;
@@ -72,14 +75,14 @@ export default function ReportCenter({ s, u, idx, download, route = {}, onRoute 
       {(s.shifts ?? []).length > 0 && <label>Vardiya<select value={shift} onChange={e => setShift(e.target.value)}><option value="all">Tüm vardiyalar</option>{s.shifts.map((x: any) => <option key={x.id} value={x.id}>{x.name}</option>)}<option value="none">Vardiyasız</option></select></label>}
       <div className="dash-quick">{[[7, 'Son 7 gün'], [30, 'Son 30 gün']].map(([n, t]: any) => <button key={n} className="button small" onClick={() => { setFrom(addDays(today(), -(n - 1))); setTo(today()); }}>{t}</button>)}<button className="button small" onClick={() => { const t = today(); setFrom(t.slice(0, 8) + '01'); setTo(t); }}>Bu ay</button></div>
     </section>
-    <div className="report-cards">{REPORTS.map(r => <button key={r.id} className={'report-card' + (kind === r.id ? ' selected' : '')} onClick={() => setKind(r.id)}><FileSpreadsheet size={18} /><strong>{r.name}</strong><span>{r.description}</span></button>)}</div>
+    <div className="report-cards">{reports.map(r => <button key={r.id} className={'report-card' + (kind === r.id ? ' selected' : '')} onClick={() => setKind(r.id)}><FileSpreadsheet size={18} /><strong>{r.name}</strong><span>{r.description}</span></button>)}</div>
     <section className="panel">
       <div className="panel-head"><div><h2>Önizleme</h2><p>Seçili rapor, yukarıdaki filtrelerle</p></div>
         <div className="detail-buttons">
           <button className="button" disabled={!report} onClick={() => download('rapor-' + (kind === 'bolum' ? 'birim' : kind) + '-' + stamp + '.xlsx', toSheets([report], meta()))}><Download size={15} />Excel'e aktar</button>
           <button className="button" disabled={!report} onClick={() => print([report])}><Printer size={15} />Yazdır / PDF</button>
-          <button className="button primary" disabled={!valid} onClick={() => download('destek-raporlari-' + stamp + '.xlsx', toSheets(buildAll(s, filters, idx), meta()))}><Files size={15} />Tümünü Excel'e aktar</button>
-          <button className="button" disabled={!valid} onClick={() => print(buildAll(s, filters, idx))}><Printer size={15} />Tümünü yazdır</button>
+          <button className="button primary" disabled={!valid} onClick={() => download('destek-raporlari-' + stamp + '.xlsx', toSheets(buildAll(s, filters, idx).filter((x: any) => reports.some(r => r.id === x.kind)), meta()))}><Files size={15} />Tümünü Excel'e aktar</button>
+          <button className="button" disabled={!valid} onClick={() => print(buildAll(s, filters, idx).filter((x: any) => reports.some(r => r.id === x.kind)))}><Printer size={15} />Tümünü yazdır</button>
         </div></div>
       <div className="panel-pad">{report ? <ReportView report={report} /> : <div className="empty"><strong>Geçerli bir tarih aralığı ve bölüm seçin.</strong></div>}</div>
     </section>

@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { Download, TriangleAlert, ArrowUpRight } from 'lucide-react';
 import { dashboard, autoGrain, analytics, dashboardSheets } from '../lib/dashboard.mjs';
-import { access, addDays, today } from '../lib/domain.mjs';
+import { access, addDays, rankablePeople, today } from '../lib/domain.mjs';
 import DeptPicker from './dept-picker';
 import OrgFilter, { orgDeptSet } from './org-filter';
 import { levels, plural, lower, rollup, ancestorAt } from '../lib/org.mjs';
@@ -104,7 +104,9 @@ export default function Dashboard({ s, u, idx, deptName: baseDeptName, onOpenMis
   const gIds = level > 1 ? [...new Set(deptIds.map((id: string) => ancestorAt(s, id, level) ?? '__none__'))] : deptIds;
   const deptName = (id: string) => g.departments.find((x: any) => x.id === id)?.name ?? baseDeptName(id);
   const d: any = useMemo(() => valid && gIds.length ? dashboard(g, { from, to, deptIds: gIds, grain }, idx) : null, [g, from, to, gIds.join(','), grain, valid]);
-  const an: any = useMemo(() => valid && gIds.length ? analytics(g, { from, to, deptIds: gIds }, idx) : null, [g, from, to, gIds.join(','), valid]);
+  // Kişi bazlı sıralama: yönetici herkesi, bölüm yetkilisi kendi personelini görür; rapor izleyicisi görmez (18 Ara)
+  const rank = useMemo(() => rankablePeople(s, u), [s, u]);
+  const an: any = useMemo(() => valid && gIds.length ? analytics(g, { from, to, deptIds: gIds, personIds: rank ? [...rank] : undefined }, idx) : null, [g, from, to, gIds.join(','), valid]);
   const personName = (id: string) => s.people.find((p: any) => p.id === id)?.name ?? id;
   const grainName: any = { day: 'gün', week: 'hafta', month: 'ay' };
 
@@ -151,7 +153,7 @@ export default function Dashboard({ s, u, idx, deptName: baseDeptName, onOpenMis
         <section className="panel"><div className="panel-head"><div><h2>Giriş gecikmesi</h2><p>Destek gününden kaydın girilmesine kadar · ortalama {an.delay.average == null ? '—' : fmt(an.delay.average, 1)} gün, ortanca {an.delay.median == null ? '—' : fmt(an.delay.median, 1)} gün</p></div></div><div className="panel-pad"><HBars rows={an.delay.buckets.map((b: any) => ({ label: b.name, value: b.count }))} />{an.delay.byDept.some((x: any) => x.late) && (() => { const late = an.delay.byDept.filter((x: any) => x.late).sort((a: any, b: any) => b.late - a.late); return <p className="footnote">4 gün ve daha geç en çok giren: {late.slice(0, 5).map((x: any) => deptName(x.deptId) + ' ' + x.late).join(' · ')}{late.length > 5 ? ' · ve ' + (late.length - 5) + ' ' + lower(G) + ' daha (Giriş gecikmesi raporu)' : ''}</p>; })()}</div></section>
         <section className="panel"><div className="panel-head"><div><h2>Onay süresi</h2><p>Onaya gönderimden karara · ortalama {an.approval.averageHours == null ? '—' : fmt(an.approval.averageHours, 1)} saat · {an.approval.auto} sistem onayı · {an.approval.waiting} bekleyen</p></div></div><div className="panel-pad">{an.approval.byDept.length ? <HBars unit=" sa" rows={[...an.approval.byDept].sort((a: any, b: any) => b.count - a.count).slice(0, topN).map((x: any) => ({ label: deptName(x.deptId), value: x.averageHours ?? 0, sub: x.count + ' karar · ' + x.auto + ' sistem' }))} /> : <div className="empty"><strong>Karar verilmiş kayıt yok.</strong></div>}</div></section>
       </div>
-      <section className="panel"><div className="panel-head"><div><h2>En çok destek veren personel</h2><p>Kesinleşen destek kaydı sayısı · ilk 10</p></div></div><div className="panel-pad">{an.persons.length ? <HBars rows={an.persons.slice(0, 10).map((p: any) => ({ label: personName(p.personId), value: p.count, sub: p.days + ' gün · ' + p.toDepts.slice(0, 3).map(deptName).join(', ') + (p.toDepts.length > 3 ? ' +' + (p.toDepts.length - 3) : '') }))} /> : <div className="empty"><strong>Kesinleşen destek yok.</strong></div>}</div></section>
+      {u.role !== 'auditor' && <section className="panel"><div className="panel-head"><div><h2>En çok destek veren personel</h2><p>Kesinleşen destek kaydı sayısı · ilk 10</p></div></div><div className="panel-pad">{an.persons.length ? <HBars rows={an.persons.slice(0, 10).map((p: any) => ({ label: personName(p.personId), value: p.count, sub: p.days + ' gün · ' + p.toDepts.slice(0, 3).map(deptName).join(', ') + (p.toDepts.length > 3 ? ' +' + (p.toDepts.length - 3) : '') }))} /> : <div className="empty"><strong>Kesinleşen destek yok.</strong></div>}</div></section>}
       <section className="panel"><div className="panel-head"><div><h2>{G} bazında destek</h2><p>Seçili aralıkta başlayan destek kayıtları · başlığa tıklayıp sıralayın</p></div><label className="search small"><input placeholder={G + " ara…"} value={tableQ} onChange={e => setTableQ(e.target.value)} /></label></div>
         <DeptTable rows={d.byDept} deptName={deptName} q={tableQ} sortKey={sortKey} setSortKey={setSortKey} limit={topN} G={G} />{level > 1 && <p className="footnote panel-pad">Aynı {lower(G)} içindeki {lower(plural(L1))} arasındaki destek hem verilen hem alınan sayılır; matristeki köşegen bu iç desteği gösterir.</p>}
       </section>

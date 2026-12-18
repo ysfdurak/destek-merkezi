@@ -8,7 +8,7 @@ import { dirname, resolve } from 'node:path';
 import { networkInterfaces } from 'node:os';
 import { gercekIp } from './gercek-ip.mjs';
 import { fileURLToPath } from 'node:url';
-import { applyAction, record, sampleHistory, scoped, seed } from '../lib/domain.mjs';
+import { applyAction, record, sampleHistory, scoped, seed, withScope } from '../lib/domain.mjs';
 import { openStore } from './store.mjs';
 import { graphClient, mailWorker, validAddress } from './mail.mjs';
 import { backupWorker } from './backup.mjs';
@@ -227,11 +227,13 @@ export function createApplication(config, { send = null, ownAddress = null, fetc
     return session ? data.state.users.find(user => user.id === session.user_id && user.active) : undefined;
   }
   function context(req,data,store) {
-    const real = sessionUser(req,data,store);
+    // Hiyerarşi biriminden verilen yetki burada bölümlere açılır; kurallar (access, writable, canDecide) aynı kalır.
+    const found = sessionUser(req,data,store);
+    const real = found && withScope(data.state,found);
     if (!real) throw new RequestError(401,'AUTH');
     const canTest = data.state.isDemo && real.id === data.meta.owner;
     const testId = req.headers['x-demo-user'];
-    const actor = canTest && testId ? data.state.users.find(user => user.id === testId && user.active) : real;
+    const actor = canTest && testId ? withScope(data.state,data.state.users.find(user => user.id === testId && user.active)) : real;
     if (!actor) throw new RequestError(403,'Seçilen kullanıcı aktif değil.');
     return { data, real, actor, canTest };
   }
@@ -428,12 +430,12 @@ export function createApplication(config, { send = null, ownAddress = null, fetc
           const p=body.payload ?? {};
           if (body.action==='definition' && p.kind==='users') {
             if (ctx.real.role!=='admin') throw new RequestError(403,'Kullanıcı yönetimi yetkiniz yok.');
-            const { localPassword, id:existing, name, email, role, deptIds, active }=p.value;
+            const { localPassword, id:existing, name, email, role, deptIds, orgUnitIds, active }=p.value;
             const id=existing || randomUUID();
             if (id===data.meta.owner && (role!=='admin' || active===false)) throw new RequestError(400,'Kurulum yöneticisi aktif yönetici olarak kalmalı.');
             if (localPassword && !validPassword(localPassword)) throw new RequestError(400,'Parola 12–200 karakter olmalı.');
             if (!existing && !localPassword && !data.state.isDemo) throw new RequestError(400,'Yeni kullanıcı için parola belirleyin.');
-            try { applyAction(data.state,ctx.actor,'definition',{kind:'users',value:{id,name,email,role,deptIds,active}}); }
+            try { applyAction(data.state,ctx.actor,'definition',{kind:'users',value:{id,name,email,role,deptIds,orgUnitIds,active}}); }
             catch (error) { throw new RequestError(400,error.message); }
             // Save first so the new account's user foreign key exists inside this transaction.
             if (localPassword) ctx.account={id,hash:passwordHash(localPassword)};
