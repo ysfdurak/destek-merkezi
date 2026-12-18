@@ -87,7 +87,7 @@ test('M18 kayıt listesi baskıda üst birim sütunlarını gizler ve tablo sayf
 });
 
 // M21: puantaj şablonu bugünün tarihli ve gerçek sicilli (1001, 1003, 1002) örnek satırlar içeriyordu; değiştirilmeden
-// yüklenince Selin Aydın'ın 07:30–18:30 puantajı "3,5 sa" oldu, Mert "İzinli" oldu. Örnek satırlar artık açıkça
+// yüklenince Cengiz Bal'ın 07:30–18:30 puantajı "3,5 sa" oldu, Mert "İzinli" oldu. Örnek satırlar artık açıkça
 // ÖRNEK sicilli ve içe aktarmada (tarayıcı ve sunucu) reddedilir.
 test('M21 şablondaki örnek satırlar gerçek puantajı ezemez', async () => {
   const { readFileSync } = await import('node:fs');
@@ -272,7 +272,7 @@ test('M52 personel raporunda uyumsuz kayıt sütunu yalnız kesinleşen kayıtla
   s.supports.push({ ...structuredClone(s.supports.find(r => r.id === 'r0')), id: 'x1', code: 'DST-0099', personIds: ['p2'], start: y + 'T09:00', end: y + 'T12:00' });
   const sec = buildReport('personel', s, { from: y, to: today(now) }).sections[0];
   const col = sec.columns.indexOf('Uyumsuz kayıt');
-  const mert = sec.rows.find(r => r[0] === 'Mert Kaya');
+  const mert = sec.rows.find(r => r[0] === 'Ebru Yalçın');
   assert.ok(mert, 'Mert kesinleşen kaydıyla raporda');
   assert.equal(mert[3], 1);
   assert.equal(mert[col], 0, 'bekleyen kaydın uyumsuzluğu kesinleşen tablosunda sayıldı');
@@ -393,7 +393,7 @@ test('M31 başlık satırı bulunur, seçilebilir; kütüphane yer tutucu adlar�
   assert.doesNotMatch(ui, /sheet_to_json\(wb\.Sheets\[wb\.SheetNames\[0\]\],\{raw:true/);
 });
 
-// M16: geri çekilen kaydın ayrıntısında eski onay ("Karar: Emre · Sevkiyat") ve "Son karar zamanı" geçerliymiş gibi
+// M16: geri çekilen kaydın ayrıntısında eski onay ("Karar: Halil Ekinci · Sevkiyat") ve "Son karar zamanı" geçerliymiş gibi
 // "Geri çekildi" ile yan yana duruyordu.
 test('M16 geri çekilen kaydın karar geçmişi: eski karar önceki karar, son karar zamanı yalnız bekleyende', async () => {
   const { decisionTrail } = await import('../lib/domain.mjs');
@@ -408,7 +408,7 @@ test('M16 geri çekilen kaydın karar geçmişi: eski karar önceki karar, son k
   applyAction(s, admin, 'cancel', { id: 'r0', kind: 'withdraw', reason: 'test geri' }, now);
   const trail = decisionTrail(s, s.supports.find(r => r.id === 'r0'));
   assert.deepEqual(trail.map(x => x.kind), ['submitted', 'decision', 'cancelled'], 'son karar zamanı geri çekilen kayıtta gösterilmez');
-  assert.deepEqual([trail[1].status, trail[1].current, trail[1].by], ['approved', false, 'Emre · Sevkiyat']);
+  assert.deepEqual([trail[1].status, trail[1].current, trail[1].by], ['approved', false, 'Halil Ekinci · Sevkiyat']);
   assert.deepEqual([trail[2].by, trail[2].reason], ['Demo Yönetici', 'test geri']);
   // Arayüz ayrıntıyı bu geçmişten çizer; "Son karar zamanı" artık koşulsuz yazılmaz.
   const { readFileSync } = await import('node:fs');
@@ -421,8 +421,8 @@ test('M16 geri çekilen kaydın karar geçmişi: eski karar önceki karar, son k
 test('M17 ekran adresi: her ekranın adı var, ayrıştırma ve yazma birbirini tutar, eski ?sayfa=onay çalışır', async () => {
   const { SLUGS, parseRoute, routeHash } = await import('../lib/route.mjs');
   for (const page of Object.keys(SLUGS)) {
-    const h = routeHash(page, { ara: 'Ece Yılmaz', kayit: 'DST-0037', bos: '' });
-    assert.deepEqual(parseRoute(h), { page, params: { ara: 'Ece Yılmaz', kayit: 'DST-0037' } }, h);
+    const h = routeHash(page, { ara: 'Kadir Özer', kayit: 'DST-0037', bos: '' });
+    assert.deepEqual(parseRoute(h), { page, params: { ara: 'Kadir Özer', kayit: 'DST-0037' } }, h);
   }
   assert.equal(routeHash('reports', { rapor: 'personel', bas: '2026-11-20' }), '#/raporlar?rapor=personel&bas=2026-11-20');
   assert.equal(parseRoute('', '?sayfa=onay').page, 'approvals');
