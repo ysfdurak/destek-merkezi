@@ -14,6 +14,8 @@ COPY app ./app
 COPY lib ./lib
 COPY public ./public
 COPY ceviri ./ceviri
+# Alt bilgideki sürüm arayüze derlemede girer (app/ui.tsx → server/surum.mjs)
+COPY server/surum.mjs ./server/surum.mjs
 RUN npm run build
 
 # 2. aşama: yalnızca sunucu. Sunucu Node'un yerleşik modülleriyle çalışır; node_modules gerekmez.
