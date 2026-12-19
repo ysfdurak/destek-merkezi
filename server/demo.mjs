@@ -13,9 +13,10 @@ import { translateState } from './i18n.mjs';
 const FILE = /^[a-f0-9]{32}\.sqlite$/;
 export const DEMO_COOKIE = 'destek_demo';
 
-export function demoManager({ dir, ttlHours = 72, max = 200, perIpHour = 10, passwordHash }) {
+export function demoManager({ dir, ttlHours = 72, max = 200, perIpHour = 10, idleHours = 1, passwordHash }) {
   mkdirSync(dir, { recursive: true });
   const ttl = ttlHours * 3600000;
+  const bosta = idleHours * 3600000;
   const open = new Map(); // dosya adı → { store, used }
   const created = new Map(); // IP → { count, until }
   const stats = new DatabaseSync(join(dir, 'istatistik.db'));
@@ -79,6 +80,7 @@ export function demoManager({ dir, ttlHours = 72, max = 200, perIpHour = 10, pas
     if (!limit || limit.until < Date.now()) limit = { count: 0, until: Date.now() + 3600000 };
     if (limit.count >= perIpHour) throw Object.assign(new Error('Bu bağlantıdan çok fazla demo alanı açıldı. Bir saat sonra yeniden deneyin.'), { status: 429 });
     if (files().length >= max) cleanup();
+    if (files().length >= max) yerAc();
     if (files().length >= max) throw Object.assign(new Error('Demo alanları şu an dolu. Biraz sonra yeniden deneyin.'), { status: 503 });
     limit.count++;
     created.set(ip, limit);
@@ -96,6 +98,22 @@ export function demoManager({ dir, ttlHours = 72, max = 200, perIpHour = 10, pas
     open.set(name, { store, used: Date.now() });
     count('olusturma');
     return { token, store, userId: id };
+  }
+
+  // Demo dolunca en uzun süredir boşta duran alan silinir (19 Aralık 2026 kararı): birkaç adresten açılan alanlar kapıyı
+  // 72 saat kapatamasın. Yalnız en az 'bostaSaat' (varsayılan 1) saattir kullanılmayan alan silinir: o an çalışan
+  // ziyaretçinin alanı korunur, hepsi kullanılıyorsa yeni ziyaretçi yine "dolu" yanıtı alır.
+  function yerAc(now = Date.now()) {
+    let eski = null;
+    for (const name of files()) {
+      let mtime;
+      try { mtime = statSync(join(dir, name)).mtimeMs; } catch { continue; }
+      if (now - mtime >= bosta && (!eski || mtime < eski.mtime)) eski = { name, mtime };
+    }
+    if (!eski) return false;
+    remove(eski.name);
+    count('yer_acildi');
+    return true;
   }
 
   function reset(token) {
