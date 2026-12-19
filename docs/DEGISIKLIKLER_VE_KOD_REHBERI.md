@@ -449,7 +449,7 @@ Dönem kapalıysa yalnızca yönetici geri çekebilir. Yeniden gönderilen kayı
   - `orta`: Ağa açarken HTTPS zorunlu, 30 yedek.
   - `kurumsal`: HTTPS ve Microsoft 365, 90 yedek.
 - **Otomatik yedek:** Her gün saat 02.00'den sonra `yedek/destek-YYYY-AA-GG.sqlite` oluşur. Sunucu çalışırken alınır. Geri dönmek için sunucuyu durdur, yedeği `veri/destek.sqlite` adıyla kopyala, sunucuyu başlat.
-- **Giriş güvenliği:** Aynı hesaba 15 dakikada 5 hatalı denemeden sonra hesap 15 dakika kilitlenir. Bu, kurum proxy'si arkasında herkesin birlikte kilitlenmesini önler; IP sınırı 30 denemeye çıkarıldı.
+- **Giriş güvenliği:** Aynı hesaba 15 dakikada 5 hatalı denemeden sonra hesap 15 dakika kilitlenir. Bu, kurum proxy'si arkasında herkesin birlikte kilitlenmesini önler; IP sınırı 30 denemeye çıkarıldı. *19 Aralık 2026:* kilit hesap + IP çiftine bağlandı (başkası yöneticiyi her yerden kilitleyemez) ve IP sınırı yalnız yanlış parolayı durdurur, doğru parola geçer.
 
 ## Bilinen açıklar ve sonraki adımlar
 

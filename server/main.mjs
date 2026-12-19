@@ -148,7 +148,7 @@ export function createApplication(config, { send = null, ownAddress = null, fetc
   const demoConfig = config.demo ?? {};
   const demo = demoConfig.acik === true ? demoManager({
     dir: resolve(ROOT, demoConfig.klasor ?? 'veri/demo'),
-    ttlHours: Number(demoConfig.saat ?? 72), max: Number(demoConfig.enFazla ?? 200), perIpHour: Number(demoConfig.saatlikIpSiniri ?? 10), passwordHash
+    ttlHours: Number(demoConfig.saat ?? 72), max: Number(demoConfig.enFazla ?? 200), perIpHour: Number(demoConfig.saatlikIpSiniri ?? 10), idleHours: Number(demoConfig.bostaSaat ?? 1), passwordHash
   }) : null;
   // Vekil arkasında gerçek istemci adresi: Cloudflare → CF-Connecting-IP, Caddy → X-Forwarded-For.
   // Vekil arkasında gerçek IP yalnız güvenilen vekilden okunur; istemcinin yazdığı başlık sınırları aşmaya yetmez (gercek-ip.mjs).
@@ -157,9 +157,12 @@ export function createApplication(config, { send = null, ownAddress = null, fetc
   const clientIp = req => proxy ? gercekIp(req) : req.socket.remoteAddress;
   const loginAttempts = new Map();
   const accountAttempts = new Map();
-  // Aynı hesaba 15 dakikada 5 hatalı denemeden sonra hesap geçici olarak kilitlenir (proxy arkasında da çalışır).
-  const accountLocked = email => { const a = accountAttempts.get(email); return a && a.until > Date.now() && a.count >= 5; };
-  const accountFailed = email => { let a = accountAttempts.get(email); if (!a || a.until < Date.now()) a = { count:0, until:Date.now()+900000 }; a.count++; accountAttempts.set(email,a); };
+  // Aynı hesaba aynı adresten 15 dakikada 5 hatalı denemeden sonra o hesap o adreste geçici olarak kilitlenir (proxy
+  // arkasında da çalışır). Kilit hesap + IP çiftine bağlı (19 Aralık 2026 kararı): yöneticinin e-postasını bilen biri yanlış
+  // denemelerle onu her yerden kilitleyemez; yönetici başka bilgisayardan doğru parolayla girer. Kaba kuvvet aynı ölçüde yavaşlar.
+  const lockKey = (email,req) => `${email}|${clientIp(req)}`;
+  const accountLocked = (email,req) => { const a = accountAttempts.get(lockKey(email,req)); return a && a.until > Date.now() && a.count >= 5; };
+  const accountFailed = (email,req) => { const key=lockKey(email,req); let a = accountAttempts.get(key); if (!a || a.until < Date.now()) a = { count:0, until:Date.now()+900000 }; a.count++; accountAttempts.set(key,a); };
   const fakeHash = passwordHash(randomUUID());
   const sessionTtl = 12 * 3600000;
   // Ortak ölçüm ve geri bildirim (olcum.ysfdurak.com): yalnız herkese açık demoda. Kurum kurulumunda sayfaya
@@ -231,20 +234,27 @@ export function createApplication(config, { send = null, ownAddress = null, fetc
     const found = sessionUser(req,data,store);
     const real = found && withScope(data.state,found);
     if (!real) throw new RequestError(401,'AUTH');
-    const canTest = data.state.isDemo && real.id === data.meta.owner;
+    // Örnek verili kurum alanında sahipten başka parolalı kullanıcı oluşunca kimlik seçici kapanır (19 Aralık 2026 kararı):
+    // gerçek kullanıcılar gelince deneme ile gerçek iş karışmasın (sahip, Sevgi olarak girip Halil olarak onaylayabiliyordu).
+    // Herkese açık demo sunucusunda alan ziyaretçiye özeldir, seçici açık kalır. Hesap satırı silinmediği için kullanıcı
+    // sonradan pasife alınsa da seçici kapalı kalır (güvenli yön).
+    const canTest = data.state.isDemo && real.id === data.meta.owner
+      && (Boolean(demo) || !store.db.prepare('SELECT 1 FROM accounts WHERE user_id<>? LIMIT 1').get(data.meta.owner));
     const testId = req.headers['x-demo-user'];
     const chosen = canTest && testId ? withScope(data.state,data.state.users.find(user => user.id === testId && user.active)) : real;
     if (!chosen) throw new RequestError(403,'Seçilen kullanıcı aktif değil.');
     // Başka kullanıcı seçilerek yapılan işlem geçmişe "Demo Yönetici (Derya olarak)" diye yazılır (18 Aralık 2026 kararı):
     // yetki seçilen kişininkidir, ama işlemi yapan gerçek oturumdur.
     const actor = chosen.id === real.id ? real : { ...chosen, asBy:real.name, asById:real.id, asEn:langOf(req)==='en' };
-    return { data, real, actor, canTest };
+    // Seçicinin neden yok olduğu ekranda söylenir (örnek verili alanın sahibi, gerçek kullanıcı eklendi)
+    const testKapali = !canTest && data.state.isDemo && real.id === data.meta.owner;
+    return { data, real, actor, canTest, testKapali };
   }
   function payload(ctx) {
-    const { data, actor, canTest } = ctx;
+    const { data, actor, canTest, testKapali } = ctx;
     return {
       state: scoped(data.state,actor), actor, revision:data.meta.revision,
-      canTest, testUsers:canTest ? data.state.users : [],
+      canTest, testUsers:canTest ? data.state.users : [], testKapali: testKapali || undefined,
       demo: demo ? { ttlHours: demo.ttlHours } : undefined,
       mail:actor.role==='admin' && !demo ? { mode:mail.mode, testRecipient:mail.testRecipient, canTest:mail.mode==='test' } : undefined,
       backup:actor.role==='admin' && !demo ? { ...backup.info(), profile:profileName } : undefined,
@@ -353,20 +363,21 @@ export function createApplication(config, { send = null, ownAddress = null, fetc
         const key=clientIp(req);
         let limit=loginAttempts.get(key);
         if (!limit || limit.until<Date.now()) limit={ count:0, until:Date.now()+600000 };
-        if (limit.count>=30) throw new RequestError(429,'Çok fazla giriş denemesi yapıldı. 10 dakika sonra yeniden deneyin.');
         const emailKey=String(email).trim().toLowerCase();
-        if (accountLocked(emailKey)) throw new RequestError(429,'Bu hesap için çok fazla hatalı deneme yapıldı. 15 dakika sonra yeniden deneyin.');
+        if (accountLocked(emailKey,req)) throw new RequestError(429,'Bu hesap için çok fazla hatalı deneme yapıldı. 15 dakika sonra yeniden deneyin.');
         const user=store.read()?.state.users.find(user=>user.active && user.email.toLowerCase()===String(email).trim().toLowerCase());
         const account=user && store.db.prepare('SELECT password FROM accounts WHERE user_id=?').get(user.id);
         const matches=validPassword(password) && passwordMatches(password,account?.password ?? fakeHash);
         if (!account || !matches) {
           limit.count++;
           loginAttempts.set(key,limit);
-          accountFailed(emailKey);
+          accountFailed(emailKey,req);
+          // Ağ (IP) sınırı yalnız yanlış denemeyi durdurur (19 Aralık 2026, kilitlerde genel karar): ortak çıkış adresli
+          // kurumda bir kişinin yanlışları herkesi 10 dakika dışarıda bırakıyordu. Tahmini hesap + IP kilidi sınırlar.
+          if (limit.count>30) throw new RequestError(429,'Çok fazla giriş denemesi yapıldı. 10 dakika sonra yeniden deneyin.');
           throw new RequestError(401,'E-posta veya parola hatalı.');
         }
-        loginAttempts.delete(key);
-        accountAttempts.delete(emailKey);
+        accountAttempts.delete(lockKey(emailKey,req));
         newSession(res,user.id,store);
         return json(res,200,{ok:true});
       }
@@ -381,9 +392,9 @@ export function createApplication(config, { send = null, ownAddress = null, fetc
         const ctx=context(req,store?.read(),store);
         const { current, next }=await readJson(req);
         const emailKey=ctx.real.email.toLowerCase();
-        if (accountLocked(emailKey)) throw new RequestError(429,'Çok fazla hatalı deneme. 15 dakika sonra yeniden deneyin.');
+        if (accountLocked(emailKey,req)) throw new RequestError(429,'Çok fazla hatalı deneme. 15 dakika sonra yeniden deneyin.');
         const account=store.db.prepare('SELECT password FROM accounts WHERE user_id=?').get(ctx.real.id);
-        if (!account || !validPassword(current) || !passwordMatches(current,account.password)) { accountFailed(emailKey); throw new RequestError(400,'Mevcut parola hatalı.'); }
+        if (!account || !validPassword(current) || !passwordMatches(current,account.password)) { accountFailed(emailKey,req); throw new RequestError(400,'Mevcut parola hatalı.'); }
         if (!validPassword(next)) throw new RequestError(400,'Yeni parola 12–200 karakter olmalı.');
         if (next===current) throw new RequestError(400,'Yeni parola eskisiyle aynı olamaz.');
         store.setPassword(ctx.real.id,passwordHash(next));
@@ -494,7 +505,7 @@ export function configFromEnv(env) {
     haberlesme: { bildirimUrl: env.DESTEK_BILDIRIM_URL ?? '', surumUrl: env.DESTEK_SURUM_URL ?? '' },
     dil: env.DESTEK_LANG === 'en' ? 'en' : 'tr',
     geriBildirim: { adres: env.DESTEK_GERI_BILDIRIM_ADRES ?? '', kapali: env.DESTEK_GERI_BILDIRIM === 'kapali' },
-    demo: { acik: flag('DEMO_MODE'), klasor: resolve(data,'demo'), saat: Number(env.DEMO_TTL_HOURS ?? 72), enFazla: Number(env.DEMO_MAX ?? 200), saatlikIpSiniri: Number(env.DEMO_PER_IP_HOUR ?? 10), olcum: env.DEMO_OLCUM !== 'false' },
+    demo: { acik: flag('DEMO_MODE'), klasor: resolve(data,'demo'), saat: Number(env.DEMO_TTL_HOURS ?? 72), enFazla: Number(env.DEMO_MAX ?? 200), saatlikIpSiniri: Number(env.DEMO_PER_IP_HOUR ?? 10), bostaSaat: Number(env.DEMO_IDLE_HOURS ?? 1), olcum: env.DEMO_OLCUM !== 'false' },
     // Microsoft 365 (Graph) e-postası: DESTEK_MAIL_MODE=test|live ve aşağıdaki değişkenler (kurulum/KURULUM.md).
     // Gizli anahtar DESTEK_GRAPH_SECRET'tan okunur (server/mail.mjs). Varsayılan kapalı: taslak hazırlanır, gönderilmez.
     mail: env.DESTEK_MAIL_MODE && env.DESTEK_MAIL_MODE !== 'off' ? {

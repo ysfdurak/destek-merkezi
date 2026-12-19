@@ -21,7 +21,7 @@ Docker kurulumunda uygulama düz HTTP ile `8080` portunda çalışır ve dışar
 - Alan kurgusal bir depo organizasyonuyla dolu gelir.
 - Her alan ayrı bir SQLite dosyasıdır (`/data/demo/`). Son kullanımdan `DEMO_TTL_HOURS` saat sonra tümüyle silinir.
 - Giriş, ilk kurulum, parola ve e-posta kapalıdır. Yedek alınmaz.
-- Kötüye kullanımı sınırlamak için aynı anda en fazla `DEMO_MAX` alan açılabilir. Bir IP adresi de saatte en fazla `DEMO_PER_IP_HOUR` alan açabilir.
+- Kötüye kullanımı sınırlamak için aynı anda en fazla `DEMO_MAX` alan açılabilir. Bir IP adresi de saatte en fazla `DEMO_PER_IP_HOUR` alan açabilir. Alanlar dolunca en az `DEMO_IDLE_HOURS` (varsayılan 1) saattir kullanılmayan en eski alan silinir ve yeni ziyaretçiye yer açılır (19 Aralık 2026); hepsi o süreden yeni kullanılmışsa "dolu" yanıtı döner. Birkaç adresten açılan alanlar kapıyı 72 saat kapatamaz.
 - Demo modunda gerçek personel verisi girilmemelidir.
 - Demo sayfasına ortak ölçüm ve geri bildirim servisi (olcum.ysfdurak.com) eklenir. Yalnız ekran adı, aktif süre, cihaz türü ve dil gider. Personel, bölüm, destek kayıtları ve kişisel bilgi gitmez; çerez kullanılmaz. Yükleyici yalnız `destek.ysfdurak.com` adresinde çalışır. Kapatmak için `DEMO_OLCUM=false`. Kurum modunda bu servis hiç eklenmez ve CSP dış adrese izin vermez.
 
