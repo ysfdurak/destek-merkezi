@@ -219,8 +219,12 @@ export function createApplication(config, { send = null, ownAddress = null, fetc
   const setCookie = (res,value,maxAge) => addCookie(res,'destek_session',value,maxAge);
   function newSession(res,id,store) {
     const token = randomBytes(32).toString('hex');
-    store.db.prepare('DELETE FROM sessions WHERE expires<=?').run(Date.now());
-    store.db.prepare('INSERT INTO sessions VALUES (?,?,?)').run(sha256(token),id,Date.now()+sessionTtl);
+    // Süresi geçmiş oturum silme ve yeni oturum tek işlemde: iki ayrı yazma iki diske eşitleme (fsync) demekti; silme
+    // sessions_expires dizininden (Kalkan gece yük testi, 19-20 Aralık 2026; tests/oturum.test.mjs).
+    store.transaction(() => {
+      store.db.prepare('DELETE FROM sessions WHERE expires<=?').run(Date.now());
+      store.db.prepare('INSERT INTO sessions VALUES (?,?,?)').run(sha256(token),id,Date.now()+sessionTtl);
+    });
     setCookie(res,token,sessionTtl/1000);
   }
   // Çerezdeki oturumun aktif kullanıcısı; oturum yoksa ya da geçersizse undefined.
