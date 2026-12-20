@@ -1,5 +1,6 @@
 {
  "ortak_oturum": true,
+ "yok": {"iki_sekme": "Kayıtların hepsi sunucuda, her kayıt tek istek; tarayıcıda yalnız dil ve panodaki tek görünüm tercihi (destek.dashboard.mismatch) tutulur. İki sekmenin birbirini silebileceği ilerleme ya da kayıt yok."},
  "diller": {
   "tr": "?lang=tr",
   "en": "?lang=en"
