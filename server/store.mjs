@@ -19,6 +19,9 @@ export function openStore(path) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS accounts (user_id TEXT PRIMARY KEY REFERENCES users(id), password TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), expires INTEGER NOT NULL);
+    -- Her yeni oturumda süresi geçmiş oturumlar silinir: dizinsiz her girişte tablo baştan sona taranıyordu
+    -- (Kalkan gece yük testi, 19-20 Aralık 2026; tests/oturum.test.mjs). Eski veritabanında da açılışta kurulur.
+    CREATE INDEX IF NOT EXISTS sessions_expires ON sessions (expires);
     CREATE TABLE IF NOT EXISTS local_config (id TEXT PRIMARY KEY, demo INTEGER NOT NULL);
   `);
   const reader = Object.fromEntries(tables.map(table => [table, db.prepare(`SELECT data FROM ${table} ORDER BY rowid`)]));
@@ -65,6 +68,8 @@ export function openStore(path) {
   return {
     db,
     read: () => transaction(load, false),
+    /** Birden çok yazma tek işlemde (tek diske eşitleme): hepsi ya yazılır ya hiçbiri. */
+    transaction,
     initialize(owner, state, password) {
       return transaction(() => {
         if (load()) throw new Error('Çalışma alanı zaten kuruldu.');
