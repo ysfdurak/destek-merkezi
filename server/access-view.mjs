@@ -1,4 +1,4 @@
-import { canDecide, normalHours, numText, personHours, timed, writable } from '../lib/domain.mjs';
+import { canDecide, normalHours, numText, overtimeIndex, personHours, timed, writable } from '../lib/domain.mjs';
 
 const PAGE_SIZE = 50;
 const field = value => String(value ?? '').replace(/[\x00-\x1f\x7f]/g, ' ');
@@ -16,6 +16,9 @@ export function accessResponse(data, requestUrl) {
   const page = Math.max(1,Math.min(pages,Number.isSafeInteger(requested) ? requested : 1));
   const departments = new Map(state.departments.map(dept => [dept.id,dept.name]));
   const people = new Map(state.people.map(person => [person.id,person.name]));
+  // Mesai kayıt ayrıntısında kişi başına gösterilir (21 Aralık 2026 kararı); yetkili görünümde r.overtime sunucudan gelir.
+  const over = overtimeIndex(state);
+  const hoursText = (row,id) => { const o = over.get(row.id+':'+id); return ' ('+numText(personHours(row,id),2)+' sa'+(o ? ', '+numText(o,2)+' sa mesai' : '')+')'; };
   // M satırının 8. alanı normal destek süresi: Access yeni kayıtta saati bununla doldurur.
   const rows = [line(['M',data.revision,actor.name,actor.role,page,pages,records.length,String(normalHours(state)).replace('.',',')])];
   // Vardiyalar (16 Aralık 2026 kararı): destek vardiya + kişi başı saatle girilir.
@@ -28,7 +31,7 @@ export function accessResponse(data, requestUrl) {
   for (const row of records.slice((page-1)*PAGE_SIZE,page*PAGE_SIZE)) {
     rows.push(line(['R',row.id,row.code,departments.get(row.fromDept),departments.get(row.toDept),
       row.start,row.end,row.status,decidable(row)?1:0,row.note,row.reason,
-      row.personIds.map(id=>(people.get(id)??id)+(timed(row)?'':' ('+numText(personHours(row,id),2)+' sa)')).join(', '),row.realized?'1':'0',row.breakMinutes,
+      row.personIds.map(id=>(people.get(id)??id)+(timed(row)?'':hoursText(row,id))).join(', '),row.realized?'1':'0',row.breakMinutes,
       row.shiftId ? (state.shifts ?? []).find(x=>x.id===row.shiftId)?.name ?? row.shiftId : '',timed(row)?'':'1']));
   }
   return rows.join('\n');

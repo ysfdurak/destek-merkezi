@@ -8,6 +8,7 @@ Private CurrentPage As Long
 Private PageCount As Long
 Private InboxMode As Boolean
 Private People As Collection
+Private Depts As Collection
 Private Requests As Collection
 Private NormalHours As String
 
@@ -24,10 +25,10 @@ Private Sub Form_Load()
     If Left$(ApiBase, 3) = Chr$(239) & Chr$(187) & Chr$(191) Then ApiBase = Mid$(ApiBase, 4)
     ApiBase = Trim$(ApiBase)
     If Right$(ApiBase, 1) = "/" Then ApiBase = Left$(ApiBase, Len(ApiBase) - 1)
-    If Not ValidServer() Then Err.Raise 5, , "Sunucu adresi HTTPS veya yerel 127.0.0.1 olmali."
+    If Not ValidServer() Then Err.Raise 5, , TR("Sunucu adresi HTTPS veya yerel 127.0.0.1 olmal{i}.")
     Me.lblAddress.Caption = ApiBase
     ShowScreen "login"
-    Me.txtStatus = "Sunucuda tanimli hesabinizla giris yapin."
+    Me.txtStatus = TR("Sunucuda tan{i}ml{i} hesab{i}n{i}zla giri{s} yap{i}n.")
     Exit Sub
 Failed:
     Me.cmdLogin.Enabled = False
@@ -80,21 +81,21 @@ Private Function Api(ByVal method As String, ByVal path As String, Optional ByVa
         If Left$(SessionCookie, 15) <> "destek_session=" Or Len(SessionCookie) <> 79 Then
             SessionCookie = ""
             LastStatus = 0
-            LastError = "Sunucu oturum anahtari dondermedi."
+            LastError = TR("Sunucu oturum anahtar{i} d{o}nd{u}rmedi.")
         End If
     ElseIf LastStatus >= 400 Then
         LastError = Api
         If Left$(LastError, 6) = "ERROR" & vbTab Then LastError = Mid$(LastError, 7)
         If LastStatus = 401 And path <> "/api/login" Then
             SessionCookie = ""
-            LastError = "Oturum sona erdi. Yeniden giris yapin."
+            LastError = TR("Oturum sona erdi. Yeniden giri{s} yap{i}n.")
             ShowScreen "login"
         End If
     End If
     Exit Function
 NetworkError:
     LastStatus = 0
-    LastError = "Sunucuya baglanilamadi. Adresi ve sunucunun calistigini kontrol edin."
+    LastError = TR("Sunucuya ba{g}lan{i}lamad{i}. Adresi ve sunucunun {c}al{i}{s}t{i}{g}{i}n{i} kontrol edin.")
 End Function
 
 Private Function J(ByVal value As String) As String
@@ -144,6 +145,7 @@ Private Sub RefreshWork()
         Exit Sub
     End If
     Set People = New Collection
+    Set Depts = New Collection
     Set Requests = New Collection
     Me.lstRequests.RowSource = ""
     Me.cboFrom.Value = Null
@@ -164,9 +166,10 @@ Private Sub RefreshWork()
                 Me.lblUser.Caption = a(2) & " / " & RoleName(role)
                 CurrentPage = CLng(a(4))
                 PageCount = CLng(a(5))
-                Me.lblPage.Caption = CurrentPage & " / " & PageCount & "  (" & a(6) & " kayit)"
+                Me.lblPage.Caption = CurrentPage & " / " & PageCount & "  (" & a(6) & TR(" kay{i}t)")
                 If UBound(a) >= 7 Then NormalHours = a(7) Else NormalHours = "7,5"
             Case "D"
+                Depts.Add a
                 Me.cboTo.AddItem Q(CStr(a(1))) & ";" & Q(CStr(a(2)))
                 If a(3) = "1" Then Me.cboFrom.AddItem Q(CStr(a(1))) & ";" & Q(CStr(a(2)))
             Case "P": People.Add a
@@ -181,27 +184,27 @@ Private Sub RefreshWork()
     Me.cmdNew.Enabled = (role = "manager" Or role = "admin") And Me.cboFrom.ListCount > 0 And Me.cboTo.ListCount > 1
     Me.cmdPrev.Enabled = CurrentPage > 1
     Me.cmdNext.Enabled = CurrentPage < PageCount
-    Me.cmdView.Caption = IIf(InboxMode, "Tum kayitlar", "Onay kutusu")
-    Me.txtStatus = IIf(InboxMode, "Onaylayabileceginiz bekleyen kayitlar.", "Yetkiniz dahilindeki destek kayitlari.")
+    Me.cmdView.Caption = IIf(InboxMode, TR("T{u}m kay{i}tlar"), "Onay kutusu")
+    Me.txtStatus = IIf(InboxMode, TR("Onaylayabilece{g}iniz bekleyen kay{i}tlar."), TR("Yetkiniz dahilindeki destek kay{i}tlar{i}."))
     Exit Sub
 Failed:
-    Me.txtStatus = "Sunucu yaniti okunamadi. Access paketindeki sunucuyu kullanin."
+    Me.txtStatus = TR("Sunucu yan{i}t{i} okunamad{i}. Access paketindeki sunucuyu kullan{i}n.")
 End Sub
 
 Private Function RoleName(ByVal role As String) As String
     Select Case role
-        Case "admin": RoleName = "Yonetici"
-        Case "manager": RoleName = "Bolum yetkilisi"
-        Case Else: RoleName = "Denetci"
+        Case "admin": RoleName = TR("Y{o}netici")
+        Case "manager": RoleName = TR("B{o}l{u}m yetkilisi")
+        Case Else: RoleName = TR("Denet{c}i")
     End Select
 End Function
 
 Private Function StatusName(ByVal state As String) As String
     Select Case state
         Case "pending": StatusName = "Onay bekliyor"
-        Case "approved": StatusName = "Onaylandi"
+        Case "approved": StatusName = TR("Onayland{i}")
         Case "rejected": StatusName = "Reddedildi"
-        Case "cancelled": StatusName = "Iptal edildi"
+        Case "cancelled": StatusName = TR("{I}ptal edildi")
         Case Else: StatusName = state
     End Select
 End Function
@@ -211,8 +214,8 @@ Private Sub lstRequests_AfterUpdate()
     If Me.lstRequests.ListIndex < 0 Then Exit Sub
     a = Requests(Me.lstRequests.ListIndex + 1)
     Me.txtDetails = a(2) & " | " & StatusName(CStr(a(7))) & vbCrLf & _
-        a(3) & " > " & a(4) & vbCrLf & Zaman(a) & " | " & IIf(a(12) = "1", "Gerceklesen", "Planlanan") & vbCrLf & _
-        "Personel: " & a(11) & vbCrLf & "Not: " & a(9) & vbCrLf & "Karar gerekcesi: " & a(10)
+        a(3) & " > " & a(4) & vbCrLf & Zaman(a) & " | " & IIf(a(12) = "1", TR("Ger{c}ekle{s}en"), "Planlanan") & vbCrLf & _
+        "Personel: " & a(11) & vbCrLf & "Not: " & a(9) & vbCrLf & TR("Karar gerek{c}esi: ") & a(10)
     Me.cmdApprove.Enabled = (a(8) = "1")
     Me.cmdReject.Enabled = (a(8) = "1")
 End Sub
@@ -221,7 +224,7 @@ End Sub
 Private Function Zaman(ByVal a As Variant) As String
     If UBound(a) >= 15 Then
         If a(15) = "1" Then
-            Zaman = Left$(CStr(a(5)), 10) & " | " & a(14) & " vardiyasi"
+            Zaman = Left$(CStr(a(5)), 10) & " | " & a(14) & TR(" vardiyas{i}")
             Exit Function
         End If
     End If
@@ -258,7 +261,7 @@ Private Sub Decide(ByVal decision As String)
     If a(8) <> "1" Then Exit Sub
     reason = Trim$(Nz(Me.txtReason, ""))
     If decision = "rejected" And Len(reason) < 10 Then
-        Me.txtStatus = "Ret gerekcesi en az 10 karakter olmali."
+        Me.txtStatus = TR("Ret gerek{c}esi en az 10 karakter olmal{i}.")
         Me.txtReason.SetFocus
         Exit Sub
     End If
@@ -288,12 +291,20 @@ Private Sub cmdNew_Click()
     Me.txtNote = Null
     ShowScreen "new"
     Me.cboFrom.SetFocus
-    Me.txtStatus = "Bolum, tarih, vardiya ve personeli secin. Saat secilen herkese yazilir."
+    Me.txtStatus = TR("B{o}l{u}m, tarih, vardiya ve personeli se{c}in. Saat se{c}ilen herkese yaz{i}l{i}r.")
 End Sub
 
 Private Sub cboFrom_AfterUpdate()
-    Dim a As Variant
+    Dim a As Variant, kept As String
     Me.lstPeople.RowSource = ""
+    ' Destek yapilan bolum listesi veren bolumu icermez (bir bolum kendine destek veremez).
+    kept = Nz(Me.cboTo.Value, "")
+    If kept = Nz(Me.cboFrom.Value, "") Then kept = ""
+    Me.cboTo.RowSource = ""
+    For Each a In Depts
+        If a(1) <> Nz(Me.cboFrom.Value, "") Then Me.cboTo.AddItem Q(CStr(a(1))) & ";" & Q(CStr(a(2)))
+    Next a
+    If Len(kept) > 0 Then Me.cboTo.Value = kept Else Me.cboTo.Value = Null
     For Each a In People
         If a(2) = Nz(Me.cboFrom.Value, "") Then Me.lstPeople.AddItem Q(CStr(a(1))) & ";" & Q(CStr(a(3)))
     Next a
@@ -309,7 +320,7 @@ Private Sub cmdSave_Click()
     fromDept = Nz(Me.cboFrom.Value, "")
     toDept = Nz(Me.cboTo.Value, "")
     If Len(fromDept) = 0 Or Len(toDept) = 0 Or fromDept = toDept Then
-        Me.txtStatus = "Iki farkli bolum secin."
+        Me.txtStatus = TR("{I}ki farkl{i} b{o}l{u}m se{c}in.")
         Exit Sub
     End If
     For Each item In Me.lstPeople.ItemsSelected
@@ -318,7 +329,7 @@ Private Sub cmdSave_Click()
     Next item
     perHour = Replace(Trim$(Nz(Me.txtHours, "")), ",", ".")
     If Not (perHour Like "#" Or perHour Like "##" Or perHour Like "#.#" Or perHour Like "#.##" Or perHour Like "##.#" Or perHour Like "##.##") Then
-        Me.txtStatus = "Kisi basi destek saatini sayi olarak girin (ornek 3 ya da 7,5)."
+        Me.txtStatus = TR("Ki{s}i ba{s}{i} destek saatini say{i} olarak girin ({o}rnek 3 ya da 7,5).")
         Exit Sub
     End If
     For Each item In Me.lstPeople.ItemsSelected
@@ -326,17 +337,17 @@ Private Sub cmdSave_Click()
         hours = hours & J(CStr(Me.lstPeople.ItemData(item))) & ":" & perHour
     Next item
     If Len(ids) = 0 Then
-        Me.txtStatus = "En az bir personel secin."
+        Me.txtStatus = TR("En az bir personel se{c}in.")
         Exit Sub
     End If
     dateAt = Trim$(Nz(Me.txtDate, ""))
     If Not (dateAt Like "####-##-##") Then
-        Me.txtStatus = "Tarih bicimi YYYY-AA-GG olmali."
+        Me.txtStatus = TR("Tarih bi{c}imi YYYY-AA-GG olmal{i}.")
         Exit Sub
     End If
     shiftId = Nz(Me.cboShift.Value, "")
     If Len(shiftId) = 0 Then
-        Me.txtStatus = "Vardiya secin."
+        Me.txtStatus = TR("Vardiya se{c}in.")
         Exit Sub
     End If
     realized = IIf(Nz(Me.chkRealized, False), "true", "false")
@@ -347,7 +358,7 @@ Private Sub cmdSave_Click()
         CurrentPage = 1
         InboxMode = False
         RefreshWork
-        If LastStatus = 200 Then Me.txtStatus = "Destek kaydi olusturuldu."
+        If LastStatus = 200 Then Me.txtStatus = TR("Destek kayd{i} olu{s}turuldu.")
     End If
 End Sub
 
@@ -368,7 +379,7 @@ Private Sub cmdLogout_Click()
     Set People = Nothing
     Set Requests = Nothing
     ShowScreen "login"
-    Me.txtStatus = "Oturum kapatildi."
+    Me.txtStatus = TR("Oturum kapat{i}ld{i}.")
 End Sub
 
 Private Sub Form_Unload(Cancel As Integer)
@@ -376,3 +387,15 @@ Private Sub Form_Unload(Cancel As Integer)
     If Len(SessionCookie) > 0 Then ignored = Api("POST", "/api/logout", "{}")
     SessionCookie = ""
 End Sub
+
+' Turkce harfler kaynakta {i} {s} {g} {u} {o} {c} (buyukleri {I} {S} {G} {U} {O} {C}) diye yazilir:
+' VBA modulu bilgisayarin ANSI kod sayfasinda saklanir; Turkce olmayan Windows'ta harfler '?' olurdu.
+Private Function TR(ByVal s As String) As String
+    s = Replace(s, "{i}", ChrW(305)): s = Replace(s, "{I}", ChrW(304))
+    s = Replace(s, "{s}", ChrW(351)): s = Replace(s, "{S}", ChrW(350))
+    s = Replace(s, "{g}", ChrW(287)): s = Replace(s, "{G}", ChrW(286))
+    s = Replace(s, "{u}", ChrW(252)): s = Replace(s, "{U}", ChrW(220))
+    s = Replace(s, "{o}", ChrW(246)): s = Replace(s, "{O}", ChrW(214))
+    s = Replace(s, "{c}", ChrW(231)): s = Replace(s, "{C}", ChrW(199))
+    TR = s
+End Function
