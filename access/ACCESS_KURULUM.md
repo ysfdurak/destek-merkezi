@@ -1,6 +1,6 @@
 # Destek Merkezi · Microsoft Access sürümü
 
-> **V1.1 notu:** Access istemcisi donduruldu. V1.1 sunucusuyla uyumlu çalışır ve aynı kurallara tabidir (ör. kaydı son düzenleyen onaylayamaz, bitişi gelmemiş destek "gerçekleşen" girilemez). Yeni özellikler (Excel eşleştirme, kayıt geçmişi, parola değiştirme) yalnızca tarayıcı arayüzündedir. Küçük işletmeler için önerilen yol, sunucuyu **kucuk** profiliyle çalıştırıp diğer bilgisayarlardan tarayıcıyla bağlanmaktır.
+> **V1.1 notu:** Access istemcisi donduruldu. V1.1 sunucusuyla uyumlu çalışır ve aynı kurallara tabidir (ör. kaydı son düzenleyen onaylayamaz, başlamamış vardiyadaki destek "gerçekleşen" girilemez). 16 Aralık 2026 kararıyla destek burada da tarih, vardiya ve kişi başı saatle girilir; saat normal süreyle (7,5) dolu gelir ve seçilen herkese yazılır, kişiye özel saat tarayıcıdan düzenlenir. Yeni özellikler (Excel eşleştirme, kayıt geçmişi, parola değiştirme) yalnızca tarayıcı arayüzündedir. Küçük işletmeler için önerilen yol, sunucuyu **kucuk** profiliyle çalıştırıp diğer bilgisayarlardan tarayıcıyla bağlanmaktır.
 
 Access masaüstü formu ve tarayıcı yönetim portalı aynı yerel sunucuya bağlanır. Access dosyası parola, oturum veya destek kaydı tablosu tutmaz. Hesaplar ve kayıtlar sunucunun SQLite veritabanındadır.
 

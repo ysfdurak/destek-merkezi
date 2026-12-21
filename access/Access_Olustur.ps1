@@ -69,7 +69,7 @@ try {
     Add-Control 'cmdPrev' 104 @(7270,1700,830,430) 'work' 'Önceki' $click
     Add-Control 'lblPage' 100 @(8160,1770,1630,330) 'work' ''
     Add-Control 'cmdNext' 104 @(9850,1700,990,430) 'work' 'Sonraki' $click
-    Add-Control 'lblColumns' 100 @(375,2210,10400,300) 'work' 'Kayıt kodu          Destek veren                   Destek yapılan                 Başlangıç                     Durum'
+    Add-Control 'lblColumns' 100 @(375,2210,10400,300) 'work' 'Kayıt kodu          Destek veren                   Destek yapılan                 Tarih                         Durum'
     Add-Control 'lstRequests' 110 @(360,2560,10480,2080) 'work' '' @{RowSourceType='Value List';ColumnCount=5;BoundColumn=1;ColumnWidths='1450;2350;2350;2200;1950';AfterUpdate='[Event Procedure]'}
     Add-Control 'txtDetails' 109 @(360,4750,10480,1450) 'work' '' @{Locked=$true;ScrollBars=2;EnterKeyBehavior=$true}
     Add-Control 'lblReason' 100 @(360,6380,4800,310) 'work' 'Ret gerekçesi'
@@ -83,12 +83,12 @@ try {
     Add-Control 'cboTo' 111 @(5660,2130,5180,420) 'new' '' $combo
     Add-Control 'lblPeople' 100 @(360,2710,5000,330) 'new' 'Destek veren personel (çoklu seçim)'
     Add-Control 'lstPeople' 110 @(360,3090,4960,1700) 'new' '' @{RowSourceType='Value List';ColumnCount=2;BoundColumn=1;ColumnWidths='0;4200';MultiSelect=1}
-    Add-Control 'lblStart' 100 @(5660,2720,4900,320) 'new' 'Başlangıç (YYYY-AA-GG SS:DD)'
-    Add-Control 'txtStart' 109 @(5660,3090,5180,420) 'new' ''
-    Add-Control 'lblEnd' 100 @(5660,3670,4900,320) 'new' 'Bitiş (Türkiye saati)'
-    Add-Control 'txtEnd' 109 @(5660,4040,5180,420) 'new' ''
-    Add-Control 'lblBreak' 100 @(5660,4580,2800,320) 'new' 'Mola (dakika)'
-    Add-Control 'txtBreak' 109 @(5660,4940,1870,400) 'new' ''
+    Add-Control 'lblDate' 100 @(5660,2720,4900,320) 'new' 'Tarih (YYYY-AA-GG)'
+    Add-Control 'txtDate' 109 @(5660,3090,5180,420) 'new' ''
+    Add-Control 'lblShift' 100 @(5660,3670,4900,320) 'new' 'Vardiya'
+    Add-Control 'cboShift' 111 @(5660,4040,5180,420) 'new' '' $combo
+    Add-Control 'lblHours' 100 @(5660,4580,2800,320) 'new' 'Kişi başı saat'
+    Add-Control 'txtHours' 109 @(5660,4940,1870,400) 'new' ''
     Add-Control 'chkRealized' 106 @(7840,4960,260,260) 'new' ''
     Add-Control 'lblRealized' 100 @(8220,4950,2500,320) 'new' 'Gerçekleşen destek'
     Add-Control 'lblNote' 100 @(360,4930,4900,310) 'new' 'Açıklama'
