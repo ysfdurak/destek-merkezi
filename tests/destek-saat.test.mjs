@@ -127,7 +127,7 @@ test('raporlar ve Access listesi kişi başı saati ve mesaiyi gösterir', () =>
   const liste = rep('liste').sections[0], cell = c => liste.rows[0][liste.columns.indexOf(c)];
   assert.deepEqual([cell('Vardiya'), cell('Toplam saat'), cell('Mesai saati')], ['A', 12, 1.5]);
   assert.deepEqual(liste.printHide.map(i => liste.columns[i]), ['Veren müdürlük', 'Alan müdürlük', 'Veren direktörlük', 'Alan direktörlük']);
-  assert.match(accessResponse({ state: s, actor: admin, revision: 1 }, '/x'), /Kadir Özer \(3 sa\), Ebru Yalçın \(9 sa\)/);
+  assert.match(accessResponse({ state: s, actor: admin, revision: 1 }, '/x'), /Kadir Özer \(3 sa\), Ebru Yalçın \(9 sa, 1,5 sa mesai\)/);
 });
 
 test('Access: vardiya ve saatle gönderilen kayıt; listede vardiyalar, normal süre ve kayıt türü', () => {
@@ -141,4 +141,25 @@ test('Access: vardiya ve saatle gönderilen kayıt; listede vardiyalar, normal s
   assert.ok(satirlar.filter(x => x[0] === 'S').length >= 3);
   const kayit = satirlar.find(x => x[0] === 'R');
   assert.deepEqual(kayit.slice(14), [s.shifts.find(x => x.id === 'A').name, '1']);
+});
+
+test('Access: kayıt ayrıntısında mesai yetkili görünümde de doğru (başka bölüme verilen destek sayılır)', () => {
+  const { s, top, admin } = setup();
+  applyAction(s, top, 'support', JSON.parse('{"fromDept":"TOP","toDept":"SEV","personIds":["p1"],"date":"2026-11-03","shiftId":"A","hours":{"p1":7.5},"realized":true,"note":""}'), now);
+  applyAction(s, top, 'support', JSON.parse('{"fromDept":"TOP","toDept":"SEV","personIds":["p1"],"date":"2026-11-03","shiftId":"B","hours":{"p1":3},"realized":true,"note":""}'), now);
+  const satir = kod => accessResponse({ state: s, actor: admin, revision: 1 }, '/x').split('\n').map(x => x.split('\t')).find(x => x[0] === 'R' && x[2] === kod)[11];
+  const kod = id => s.supports.find(r => r.shiftId === id).code;
+  assert.equal(satir(kod('A')), 'Kadir Özer (7,5 sa)');
+  assert.equal(satir(kod('B')), 'Kadir Özer (3 sa, 3 sa mesai)');
+});
+
+test('Access_Form.vba: kaynak ASCII, Türkçe metin TR() işaretleriyle; yapılan bölüm listesi veren bölümü dışlar', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const vba = await readFile(new URL('../access/Access_Form.vba', import.meta.url), 'utf8');
+  // VBA modülü ANSI kod sayfasında saklanır: kaynaktaki Türkçe harf Türkçe olmayan Windows'ta '?' olur.
+  assert.equal(/[^\x00-\x7f]/.test(vba), false);
+  for (const m of vba.matchAll(/\{(.)\}/g)) assert.ok('iIsSgGuUoOcC'.includes(m[1]), 'bilinmeyen işaret ' + m[0]);
+  for (const lit of vba.match(/"(?:[^"\n]|"")*\{[iIsSgGuUoOcC]\}(?:[^"\n]|"")*"/g) ?? []) if (!/^"\{.\}"$/.test(lit)) assert.ok(vba.includes('TR(' + lit + ')'), 'TR() dışında işaretli metin: ' + lit);
+  assert.match(vba, /For Each a In Depts\s+If a\(1\) <> Nz\(Me\.cboFrom\.Value, ""\)/);
+  assert.match(vba, /Me\.txtDate = Null/); // tarih bilerek boş başlar (21 Aralık 2026 kararı: web ile aynı)
 });
