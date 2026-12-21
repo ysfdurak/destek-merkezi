@@ -3,7 +3,7 @@ import { execFile } from 'node:child_process';
 import { createServer as httpServer } from 'node:http';
 import { createServer as httpsServer } from 'node:https';
 import { readFileSync, mkdirSync } from 'node:fs';
-import { createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, randomUUID, scrypt, scryptSync, timingSafeEqual } from 'node:crypto';
 import { dirname, resolve } from 'node:path';
 import { networkInterfaces } from 'node:os';
 import { gercekIp } from './gercek-ip.mjs';
@@ -27,13 +27,20 @@ export const PROFILES = {
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const sha256 = value => createHash('sha256').update(value).digest('hex');
+// Parola özeti yalnız parola konurken (ilk kurulum, yöneticinin kullanıcı eklemesi, parola değişimi: seyrek) senkron.
+// Doğrulama (her giriş) arka iş parçacığında: scryptSync olay döngüsünü kilitliyor, vardiya başı girişlerde bütün istekleri
+// bekletiyordu (ysfdurak.com hata defteri "Ara katman küresel kilidi olay döngüsünde bekledi", 21 Aralık 2026).
 export const passwordHash = password => {
   const salt = randomBytes(16).toString('hex');
-  return salt + ':' + scryptSync(password, salt, 64).toString('hex');
+  return salt + ':' + scryptSync(password, salt, 64).toString('hex'); // olay-dongusu-izinli: yalnız parola konurken (seyrek)
 };
-function passwordMatches(password, stored) {
+/** Hiçbir parolayla eşleşmeyen kayıt (demo alanının hesabı: alana yalnız çerezle girilir). scrypt hesaplamaz:
+ *  her yeni demo ziyaretçisinde olay döngüsü ~50 ms kilitleniyordu. Biçim passwordHash ile aynı. */
+export const unusablePassword = () => randomBytes(16).toString('hex') + ':' + randomBytes(64).toString('hex');
+const scryptAsync = (password, salt) => new Promise((ok, fail) => scrypt(password, salt, 64, (err, key) => (err ? fail(err) : ok(key))));
+async function passwordMatches(password, stored) {
   const [salt, hash] = stored.split(':');
-  return timingSafeEqual(scryptSync(password,salt,64),Buffer.from(hash,'hex'));
+  return timingSafeEqual(await scryptAsync(password,salt),Buffer.from(hash,'hex'));
 }
 export function validPassword(password) {
   return typeof password === 'string' && password.length >= 12 && password.length <= 200;
@@ -148,7 +155,7 @@ export function createApplication(config, { send = null, ownAddress = null, fetc
   const demoConfig = config.demo ?? {};
   const demo = demoConfig.acik === true ? demoManager({
     dir: resolve(ROOT, demoConfig.klasor ?? 'veri/demo'),
-    ttlHours: Number(demoConfig.saat ?? 72), max: Number(demoConfig.enFazla ?? 200), perIpHour: Number(demoConfig.saatlikIpSiniri ?? 10), idleHours: Number(demoConfig.bostaSaat ?? 1), passwordHash
+    ttlHours: Number(demoConfig.saat ?? 72), max: Number(demoConfig.enFazla ?? 200), perIpHour: Number(demoConfig.saatlikIpSiniri ?? 10), idleHours: Number(demoConfig.bostaSaat ?? 1), passwordHash: unusablePassword
   }) : null;
   // Vekil arkasında gerçek istemci adresi: Cloudflare → CF-Connecting-IP, Caddy → X-Forwarded-For.
   // Vekil arkasında gerçek IP yalnız güvenilen vekilden okunur; istemcinin yazdığı başlık sınırları aşmaya yetmez (gercek-ip.mjs).
@@ -163,7 +170,7 @@ export function createApplication(config, { send = null, ownAddress = null, fetc
   const lockKey = (email,req) => `${email}|${clientIp(req)}`;
   const accountLocked = (email,req) => { const a = accountAttempts.get(lockKey(email,req)); return a && a.until > Date.now() && a.count >= 5; };
   const accountFailed = (email,req) => { const key=lockKey(email,req); let a = accountAttempts.get(key); if (!a || a.until < Date.now()) a = { count:0, until:Date.now()+900000 }; a.count++; accountAttempts.set(key,a); };
-  const fakeHash = passwordHash(randomUUID());
+  const fakeHash = passwordHash(randomUUID()); // açılışta bir kez
   const sessionTtl = 12 * 3600000;
   // Ortak ölçüm ve geri bildirim (olcum.ysfdurak.com): yalnız herkese açık demoda. Kurum kurulumunda sayfaya
   // eklenmez, CSP dış adrese izin vermez. DEMO_OLCUM=false ile demoda da kapatılabilir.
@@ -365,13 +372,16 @@ export function createApplication(config, { send = null, ownAddress = null, fetc
       if (req.method === 'POST' && path === '/api/login') {
         const { email,password } = await readJson(req);
         const key=clientIp(req);
-        let limit=loginAttempts.get(key);
-        if (!limit || limit.until<Date.now()) limit={ count:0, until:Date.now()+600000 };
         const emailKey=String(email).trim().toLowerCase();
         if (accountLocked(emailKey,req)) throw new RequestError(429,'Bu hesap için çok fazla hatalı deneme yapıldı. 15 dakika sonra yeniden deneyin.');
         const user=store.read()?.state.users.find(user=>user.active && user.email.toLowerCase()===String(email).trim().toLowerCase());
         const account=user && store.db.prepare('SELECT password FROM accounts WHERE user_id=?').get(user.id);
-        const matches=validPassword(password) && passwordMatches(password,account?.password ?? fakeHash);
+        const matches=validPassword(password) && await passwordMatches(password,account?.password ?? fakeHash);
+        // Özet beklenirken eşzamanlı yanlışlar sayaçlara yazılmış olabilir (hata defteri "Aynı anda gönderilen PIN
+        // denemeleri kilidi aştı"): sayaç await'ten SONRA okunur, kilit doğru parolada da yeniden sorulur.
+        if (matches && account && accountLocked(emailKey,req)) throw new RequestError(429,'Bu hesap için çok fazla hatalı deneme yapıldı. 15 dakika sonra yeniden deneyin.');
+        let limit=loginAttempts.get(key);
+        if (!limit || limit.until<Date.now()) limit={ count:0, until:Date.now()+600000 };
         if (!account || !matches) {
           limit.count++;
           loginAttempts.set(key,limit);
@@ -398,7 +408,8 @@ export function createApplication(config, { send = null, ownAddress = null, fetc
         const emailKey=ctx.real.email.toLowerCase();
         if (accountLocked(emailKey,req)) throw new RequestError(429,'Çok fazla hatalı deneme. 15 dakika sonra yeniden deneyin.');
         const account=store.db.prepare('SELECT password FROM accounts WHERE user_id=?').get(ctx.real.id);
-        if (!account || !validPassword(current) || !passwordMatches(current,account.password)) { accountFailed(emailKey,req); throw new RequestError(400,'Mevcut parola hatalı.'); }
+        if (!account || !validPassword(current) || !(await passwordMatches(current,account.password))) { accountFailed(emailKey,req); throw new RequestError(400,'Mevcut parola hatalı.'); }
+        if (accountLocked(emailKey,req)) throw new RequestError(429,'Çok fazla hatalı deneme. 15 dakika sonra yeniden deneyin.');
         if (!validPassword(next)) throw new RequestError(400,'Yeni parola 12–200 karakter olmalı.');
         if (next===current) throw new RequestError(400,'Yeni parola eskisiyle aynı olamaz.');
         store.setPassword(ctx.real.id,passwordHash(next));

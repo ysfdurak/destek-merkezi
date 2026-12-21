@@ -76,6 +76,20 @@ test('hesap kilidi hesap + IP çiftine bağlı: saldırganın 5 yanlışı yöne
   assert.equal((await call('/api/login', { body: { email: ' ADMIN@example.com ', password: 'Ilk-Parola-123456' }, ip: '203.0.113.66' })).status, 429);
 });
 
+test('parola doğrulaması arka iş parçacığında; aynı anda gelen yanlışlar hesap kilidini yine kurar (21 Aralık 2026)', async t => {
+  // Hata defteri: "Ara katman küresel kilidi olay döngüsünde bekledi" (Emanet) ve "Aynı anda gönderilen PIN denemeleri
+  // kilidi aştı" (Zimmet). scryptSync her girişte olay döngüsünü kilitliyordu; await'e alınınca kilit yarışa açılır:
+  // 10 yanlış ve doğru parola aynı anda gelince hepsi ön denetimi boş sayaçla geçer. Kilit await'ten sonra yeniden sorulur.
+  const { call } = await kurum(t);
+  const ip = '203.0.113.77';
+  const hepsi = await Promise.all([...Array.from({ length: 10 }, () => 'yanlis-parola-xx'), 'Ilk-Parola-123456']
+    .map(password => call('/api/login', { body: { email: 'admin@example.com', password }, ip })));
+  const dogru = hepsi.pop();
+  assert.ok(hepsi.every(r => [401, 429].includes(r.status)), hepsi.map(r => r.status).join(','));
+  assert.equal(dogru.status, 429, 'aynı anda 10 yanlışla gelen doğru parola girmemeli');
+  assert.equal((await call('/api/login', { body: { email: 'admin@example.com', password: 'Ilk-Parola-123456' }, ip })).status, 429);
+});
+
 test('ağ (IP) sınırı dolunca doğru parola yine girer, yanlış parola 429 alır', async t => {
   const { call } = await kurum(t);
   const ip = '10.0.0.9';
