@@ -287,3 +287,6 @@ td small .over-tag{margin-left:6px}.person-over{flex-basis:100%;display:flex;fle
 
 /* Kimlik seçici kapandığında nedeni her genişlikte okunur (19 Aralık 2026): dar ekranda test-bar metni gizleniyordu */
 .test-bar.test-kapali{flex-wrap:wrap}.test-bar.test-kapali>div>span{display:inline}.test-bar.test-kapali small{display:block;margin-left:0;min-width:0;overflow-wrap:anywhere}
+/* Ortak geri bildirim düğmesinin yeri (geri-bildirim.js, olcum.js): giriş sonrası çizilen üst çubukta düğme simge olarak buraya
+   girer, yanındakileri kaydırmaz (ysfdurak.com/sablonlar/geri-bildirim sürüm 5, olcum.js 13; 20 Aralık 2026) */
+[data-geri-bildirim-yer]{display:inline-flex;width:40px;height:40px;flex:none}
