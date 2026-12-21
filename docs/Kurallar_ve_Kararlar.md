@@ -41,7 +41,7 @@
 - Başka cihazdan giriş her profilde HTTPS ister (Kasım 2026, V1.6). Küçük işletme profilinde HTTPS'siz kurulum yalnız uygulamanın çalıştığı bilgisayarda giriş verir; aynı bilgisayarda deneme kolaylığı korunur. Önceki "yerel ağda HTTPS'siz açılabilir" tercihi kaldırıldı: parola ve oturum çerezi ağda açık gidiyordu (OWASP: oturum boyunca taşıma şifrelemesi).
 
 - Başlangıç notunda personel atanmadan kişi adediyle talep açma ve kişi bazında farklı gerçekleşen saatler vardı. V1’de personel seçimi zorunludur; kişi bazında farklı saat 16 Aralık 2026'da geldi.
-- Access formu destek girişini hâlâ başlangıç ve bitiş saatiyle yapar; sunucu bu kaydı saat aralıklı olarak kabul eder. Formun vardiya + saate çevrilmesi açık iştir.
+- Access formu da tarih, vardiya ve kişi başı saatle girer (21 Aralık 2026); seçilen herkese aynı saat yazılır, kişiye özel saat tarayıcıdan düzenlenir.
 - Puantaj kontrolü başlangıç tarihindeki satırı kullanır. Birden fazla vardiya satırı, vardiya takvimi, geçmiş bölüm atamaları ve ayrı mola kayıtlarının eşleştirme kuralları sonraki kapsam kararlarıdır.
 - V1 e-posta kuyruğu kayıt bazlıdır. Aynı alıcı için toplu özet, iş günü takvimi ve diğer kurumsal posta sağlayıcıları açık kararlardır.
 - V1.3 kaynak paketinde derleme ve 40 otomatik test geçti; tarayıcı akışı (kurulum, Excel aktarımı, rapor, parola, tanım) uçtan uca denendi. Windows Access formunun oluşturulması, kurum içi HTTPS, yedekten dönüş ve gerçek Microsoft 365 posta kutusuyla gönderim pilot ortamında doğrulanmalıdır.

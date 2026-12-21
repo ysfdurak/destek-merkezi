@@ -9,6 +9,7 @@ Private PageCount As Long
 Private InboxMode As Boolean
 Private People As Collection
 Private Requests As Collection
+Private NormalHours As String
 
 Private Sub Form_Load()
     On Error GoTo Failed
@@ -149,6 +150,7 @@ Private Sub RefreshWork()
     Me.cboTo.Value = Null
     Me.cboFrom.RowSource = ""
     Me.cboTo.RowSource = ""
+    Me.cboShift.RowSource = ""
     Me.lstPeople.RowSource = ""
     Me.txtDetails = Null
     Me.cmdApprove.Enabled = False
@@ -163,10 +165,12 @@ Private Sub RefreshWork()
                 CurrentPage = CLng(a(4))
                 PageCount = CLng(a(5))
                 Me.lblPage.Caption = CurrentPage & " / " & PageCount & "  (" & a(6) & " kayit)"
+                If UBound(a) >= 7 Then NormalHours = a(7) Else NormalHours = "7,5"
             Case "D"
                 Me.cboTo.AddItem Q(CStr(a(1))) & ";" & Q(CStr(a(2)))
                 If a(3) = "1" Then Me.cboFrom.AddItem Q(CStr(a(1))) & ";" & Q(CStr(a(2)))
             Case "P": People.Add a
+            Case "S": Me.cboShift.AddItem Q(CStr(a(1))) & ";" & Q(CStr(a(2)) & " " & CStr(a(3)) & "-" & CStr(a(4)))
             Case "R"
                 Requests.Add a
                 Me.lstRequests.AddItem Q(CStr(a(2))) & ";" & Q(Left$(CStr(a(3)), 48)) & ";" & Q(Left$(CStr(a(4)), 48)) & ";" & Q(Replace(CStr(a(5)), "T", " ")) & ";" & Q(StatusName(CStr(a(7))))
@@ -207,12 +211,22 @@ Private Sub lstRequests_AfterUpdate()
     If Me.lstRequests.ListIndex < 0 Then Exit Sub
     a = Requests(Me.lstRequests.ListIndex + 1)
     Me.txtDetails = a(2) & " | " & StatusName(CStr(a(7))) & vbCrLf & _
-        a(3) & " > " & a(4) & vbCrLf & Replace(a(5), "T", " ") & " - " & Replace(a(6), "T", " ") & vbCrLf & _
-        "Mola: " & a(13) & " dk | " & IIf(a(12) = "1", "Gerceklesen", "Planlanan") & vbCrLf & _
+        a(3) & " > " & a(4) & vbCrLf & Zaman(a) & " | " & IIf(a(12) = "1", "Gerceklesen", "Planlanan") & vbCrLf & _
         "Personel: " & a(11) & vbCrLf & "Not: " & a(9) & vbCrLf & "Karar gerekcesi: " & a(10)
     Me.cmdApprove.Enabled = (a(8) = "1")
     Me.cmdReject.Enabled = (a(8) = "1")
 End Sub
+
+' Vardiya + saat kaydinda tarih ve vardiya; eski saat aralikli kayitta baslangic-bitis ve mola.
+Private Function Zaman(ByVal a As Variant) As String
+    If UBound(a) >= 15 Then
+        If a(15) = "1" Then
+            Zaman = Left$(CStr(a(5)), 10) & " | " & a(14) & " vardiyasi"
+            Exit Function
+        End If
+    End If
+    Zaman = Replace(a(5), "T", " ") & " - " & Replace(a(6), "T", " ") & " | Mola: " & a(13) & " dk"
+End Function
 
 Private Sub cmdView_Click()
     InboxMode = Not InboxMode
@@ -266,14 +280,15 @@ Private Sub cmdNew_Click()
     Me.cboFrom.Value = Null
     Me.cboTo.Value = Null
     Me.lstPeople.RowSource = ""
-    Me.txtStart = Format$(Date, "yyyy-mm-dd") & " 09:00"
-    Me.txtEnd = Format$(Date, "yyyy-mm-dd") & " 12:00"
-    Me.txtBreak = 0
+    ' Tarih ve vardiya bos baslar (sonucu belirleyen alan hazir dolu gelmez); saat normal sureyle gelir.
+    Me.txtDate = Null
+    Me.cboShift.Value = Null
+    Me.txtHours = NormalHours
     Me.chkRealized = False
     Me.txtNote = Null
     ShowScreen "new"
     Me.cboFrom.SetFocus
-    Me.txtStatus = "Bolum, personel ve sureyi secin."
+    Me.txtStatus = "Bolum, tarih, vardiya ve personeli secin. Saat secilen herkese yazilir."
 End Sub
 
 Private Sub cboFrom_AfterUpdate()
@@ -289,8 +304,8 @@ Private Sub cmdCancel_Click()
 End Sub
 
 Private Sub cmdSave_Click()
-    Dim ids As String, item As Variant, body As String, startAt As String, endAt As String
-    Dim fromDept As String, toDept As String, minutes As String, realized As String
+    Dim ids As String, hours As String, item As Variant, body As String, dateAt As String, shiftId As String
+    Dim fromDept As String, toDept As String, perHour As String, realized As String
     fromDept = Nz(Me.cboFrom.Value, "")
     toDept = Nz(Me.cboTo.Value, "")
     If Len(fromDept) = 0 Or Len(toDept) = 0 Or fromDept = toDept Then
@@ -301,24 +316,32 @@ Private Sub cmdSave_Click()
         If Len(ids) > 0 Then ids = ids & ","
         ids = ids & J(CStr(Me.lstPeople.ItemData(item)))
     Next item
+    perHour = Replace(Trim$(Nz(Me.txtHours, "")), ",", ".")
+    If Not (perHour Like "#" Or perHour Like "##" Or perHour Like "#.#" Or perHour Like "#.##" Or perHour Like "##.#" Or perHour Like "##.##") Then
+        Me.txtStatus = "Kisi basi destek saatini sayi olarak girin (ornek 3 ya da 7,5)."
+        Exit Sub
+    End If
+    For Each item In Me.lstPeople.ItemsSelected
+        If Len(hours) > 0 Then hours = hours & ","
+        hours = hours & J(CStr(Me.lstPeople.ItemData(item))) & ":" & perHour
+    Next item
     If Len(ids) = 0 Then
         Me.txtStatus = "En az bir personel secin."
         Exit Sub
     End If
-    minutes = Trim$(Nz(Me.txtBreak, ""))
-    If Len(minutes) = 0 Or Len(minutes) > 4 Or minutes Like "*[!0-9]*" Then
-        Me.txtStatus = "Mola icin dakika cinsinden tam sayi girin."
+    dateAt = Trim$(Nz(Me.txtDate, ""))
+    If Not (dateAt Like "####-##-##") Then
+        Me.txtStatus = "Tarih bicimi YYYY-AA-GG olmali."
         Exit Sub
     End If
-    startAt = Replace(Trim$(Nz(Me.txtStart, "")), " ", "T")
-    endAt = Replace(Trim$(Nz(Me.txtEnd, "")), " ", "T")
-    If Not (startAt Like "####-##-##T##:##") Or Not (endAt Like "####-##-##T##:##") Then
-        Me.txtStatus = "Tarih bicimi YYYY-AA-GG SS:DD olmali."
+    shiftId = Nz(Me.cboShift.Value, "")
+    If Len(shiftId) = 0 Then
+        Me.txtStatus = "Vardiya secin."
         Exit Sub
     End If
     realized = IIf(Nz(Me.chkRealized, False), "true", "false")
     body = "{""fromDept"":" & J(fromDept) & ",""toDept"":" & J(toDept) & ",""personIds"":[" & ids & _
-        "],""start"":" & J(startAt) & ",""end"":" & J(endAt) & ",""breakMinutes"":" & CStr(CLng(minutes)) & _
+        "],""date"":" & J(dateAt) & ",""shiftId"":" & J(shiftId) & ",""hours"":{" & hours & "}" & _
         ",""realized"":" & realized & ",""note"":" & J(Left$(Nz(Me.txtNote, ""), 1000)) & "}"
     If WriteAction("support", body) Then
         CurrentPage = 1

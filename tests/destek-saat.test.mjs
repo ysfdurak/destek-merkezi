@@ -129,3 +129,16 @@ test('raporlar ve Access listesi kişi başı saati ve mesaiyi gösterir', () =>
   assert.deepEqual(liste.printHide.map(i => liste.columns[i]), ['Veren müdürlük', 'Alan müdürlük', 'Veren direktörlük', 'Alan direktörlük']);
   assert.match(accessResponse({ state: s, actor: admin, revision: 1 }, '/x'), /Kadir Özer \(3 sa\), Ebru Yalçın \(9 sa\)/);
 });
+
+test('Access: vardiya ve saatle gönderilen kayıt; listede vardiyalar, normal süre ve kayıt türü', () => {
+  const { s, top, admin } = setup();
+  // Access_Form.vba cmdSave'in gönderdiği gövde
+  applyAction(s, top, 'support', JSON.parse('{"fromDept":"TOP","toDept":"SEV","personIds":["p1","p2"],"date":"2026-11-03","shiftId":"A","hours":{"p1":3,"p2":3},"realized":true,"note":""}'), now);
+  const r = s.supports[0];
+  assert.deepEqual([r.shiftId, r.hours, r.start.slice(0, 10)], ['A', { p1: 3, p2: 3 }, '2026-11-03']);
+  const satirlar = accessResponse({ state: s, actor: admin, revision: 1 }, '/x').split('\n').map(x => x.split('\t'));
+  assert.equal(satirlar[0][7], '7,5');
+  assert.ok(satirlar.filter(x => x[0] === 'S').length >= 3);
+  const kayit = satirlar.find(x => x[0] === 'R');
+  assert.deepEqual(kayit.slice(14), [s.shifts.find(x => x.id === 'A').name, '1']);
+});
