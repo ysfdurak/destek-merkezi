@@ -4,11 +4,13 @@ import { createPortal } from 'react-dom';
 import { Download, Printer, FileSpreadsheet, Files } from 'lucide-react';
 import { REPORTS, buildReport, buildAll, SHEET_NAMES } from '../lib/reports.mjs';
 import { rangeProblem } from '../lib/dashboard.mjs';
-import { display, infoSheet } from '../lib/excel.mjs';
+import { display, fileText, infoSheet } from '../lib/excel.mjs';
 import { access, addDays, rankablePeople, today } from '../lib/domain.mjs';
 import DeptPicker from './dept-picker';
 import OrgFilter, { orgDeptSet } from './org-filter';
 import { levels, plural, lower } from '../lib/org.mjs';
+
+const FILE_EN: any = { ozet: 'summary', bolum: 'units', uyumsuz: 'mismatches', personel: 'staff', mesai: 'overtime', gecikme: 'entry-delay', liste: 'records' };
 
 // print: yazdırma görünümü. Bölümün baskıda gizlenecek sütunları (printHide) atılır; çok sütunlu tablo küçük yazıyla
 // ve satır kaydırarak A4 yatay sayfaya sığar (globals.css @media print, M18).
@@ -80,9 +82,9 @@ export default function ReportCenter({ s, u, idx, download, route = {}, onRoute 
     <section className="panel">
       <div className="panel-head"><div><h2>Önizleme</h2><p>Seçili rapor, yukarıdaki filtrelerle</p></div>
         <div className="detail-buttons">
-          <button className="button" disabled={!report} onClick={() => download('rapor-' + (kind === 'bolum' ? 'birim' : kind) + '-' + stamp + '.xlsx', toSheets([report], meta()))}><Download size={15} />Excel'e aktar</button>
+          <button className="button" disabled={!report} onClick={() => download(fileText('rapor-' + (kind === 'bolum' ? 'birim' : kind), 'report-' + (FILE_EN[kind] ?? kind)) + '-' + stamp + '.xlsx', toSheets([report], meta()))}><Download size={15} />Excel'e aktar</button>
           <button className="button" disabled={!report} onClick={() => print([report])}><Printer size={15} />Yazdır / PDF</button>
-          <button className="button primary" disabled={!valid} onClick={() => download('destek-raporlari-' + stamp + '.xlsx', toSheets(buildAll(s, filters, idx).filter((x: any) => reports.some(r => r.id === x.kind)), meta()))}><Files size={15} />Tümünü Excel'e aktar</button>
+          <button className="button primary" disabled={!valid} onClick={() => download(fileText('destek-raporlari-', 'support-reports-') + stamp + '.xlsx', toSheets(buildAll(s, filters, idx).filter((x: any) => reports.some(r => r.id === x.kind)), meta()))}><Files size={15} />Tümünü Excel'e aktar</button>
           <button className="button" disabled={!valid} onClick={() => print(buildAll(s, filters, idx).filter((x: any) => reports.some(r => r.id === x.kind)))}><Printer size={15} />Tümünü yazdır</button>
         </div></div>
       <div className="panel-pad">{report ? <ReportView report={report} /> : <div className="empty"><strong>Geçerli bir tarih aralığı ve bölüm seçin.</strong></div>}</div>
