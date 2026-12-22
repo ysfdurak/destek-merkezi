@@ -5,7 +5,7 @@ import { createServer as httpsServer } from 'node:https';
 import { readFileSync, mkdirSync } from 'node:fs';
 import { createHash, randomBytes, randomUUID, scrypt, scryptSync, timingSafeEqual } from 'node:crypto';
 import { dirname, resolve } from 'node:path';
-import { availableParallelism, networkInterfaces } from 'node:os';
+import { networkInterfaces } from 'node:os';
 import { gercekIp } from './gercek-ip.mjs';
 import { fileURLToPath } from 'node:url';
 import { applyAction, record, sampleHistory, scoped, seed, withScope } from '../lib/domain.mjs';
@@ -37,23 +37,7 @@ export const passwordHash = password => {
 /** Hiçbir parolayla eşleşmeyen kayıt (demo alanının hesabı: alana yalnız çerezle girilir). scrypt hesaplamaz:
  *  her yeni demo ziyaretçisinde olay döngüsü ~50 ms kilitleniyordu. Biçim passwordHash ile aynı. */
 export const unusablePassword = () => randomBytes(16).toString('hex') + ':' + randomBytes(64).toString('hex');
-// Aynı anda en çok OZET_ESZAMANLI şifre özeti (çekirdek sayısının bir eksiği, 1-4). scrypt libuv'un 4 iş parçacığında
-// koşar; vardiya başı girişlerde dördü de özet hesaplayınca tek-iki çekirdekli sunucuda olay döngüsü (bütün istekler)
-// işlemcinin küçük bir payını alıyordu. Fazlası burada, iş parçacığı tutmadan sırasını bekler. Emanet'te aynı sorun
-// (22 Aralık 2026, ysfdurak.com hata defteri "Şifre özeti sırası iş parçacığı havuzunu tuttu").
-export const OZET_ESZAMANLI = Math.max(1, Math.min(4, Number(process.env.OZET_ESZAMANLI) || availableParallelism() - 1));
-let ozetEtkin = 0;
-const ozetSira = [];
-export function ozetSirasi(is) {
-  return new Promise((ok, hata) => {
-    const basla = () => {
-      ozetEtkin++;
-      Promise.resolve().then(is).then(ok, hata).finally(() => { ozetEtkin--; const s = ozetSira.shift(); if (s) s(); });
-    };
-    if (ozetEtkin < OZET_ESZAMANLI) basla(); else ozetSira.push(basla);
-  });
-}
-const scryptAsync = (password, salt) => ozetSirasi(() => new Promise((ok, fail) => scrypt(password, salt, 64, (err, key) => (err ? fail(err) : ok(key)))));
+const scryptAsync = (password, salt) => new Promise((ok, fail) => scrypt(password, salt, 64, (err, key) => (err ? fail(err) : ok(key))));
 async function passwordMatches(password, stored) {
   const [salt, hash] = stored.split(':');
   return timingSafeEqual(await scryptAsync(password,salt),Buffer.from(hash,'hex'));
