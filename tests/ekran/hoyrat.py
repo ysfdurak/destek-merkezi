@@ -18,6 +18,7 @@ Ekran listesi ayardaki "duzen" bölümünden gelir; isteğe bağlı "hoyrat": {"
 Yalnız yerel adreste koşar: canlı siteyi doldurmasın.
 """
 import argparse
+import asyncio
 import collections
 import contextlib
 import json
@@ -211,8 +212,10 @@ class Hoyrat(Kosu):
                 return
             s.evaluate(MAKUL, self.haric)
             for i, a in enumerate(s.locator(ALAN).all()):
+                if i >= s.locator(ALAN).count():   # aramaya yazınca liste kısaldı: silinen her alan 30 sn bekletiyordu (Kesit Python, 110 alan)
+                    break
                 try:
-                    tur = a.evaluate("e => e.type || 'text'")
+                    tur = a.evaluate("e => e.type || 'text'", timeout=1500)
                     if tur in ("checkbox", "radio", "file", "range", "color", "button", "submit"):
                         continue
                     if tur in ("date", "datetime-local", "month", "time"):
@@ -340,12 +343,21 @@ class Hoyrat(Kosu):
             self.saglam(s, ad, "seri")
             s.context.close()
 
+    @staticmethod
+    def govde(r):
+        """Yanıtın gövdesi. Düğme sayfayı değiştirdiyse ("Demodan çık") tarayıcı gövdeyi atar ve Playwright süresiz bekler: Destek'in seri
+        bölümü 2 saat sınırına dek takılı kaldı (22 Aralık 2026). Açık arayüzde süre sınırı olmadığı için iç çağrı 3 sn ile sınırlanır."""
+        try:
+            return r._sync(asyncio.wait_for(r._impl_obj.text(), 3))
+        except (TimeoutError, asyncio.TimeoutError):
+            raise ValueError("gövde okunamadı") from None
+
     def cift(self, s, bolum, ad, istekler):
         yanit = collections.defaultdict(set)
         for _, yol, durum, r in istekler:
             if 200 <= durum < 300 and not any(x in yol for x in self.cift_olur):
                 try:
-                    v = r.json()
+                    v = json.loads(self.govde(r))
                     yanit[yol].add(str(v.get("id") or v.get("no") or v.get("kod") or json.dumps(v, sort_keys=True)) if isinstance(v, dict) else str(v))
                 except (Error, ValueError):
                     continue
