@@ -57,8 +57,10 @@ jobs:
       - name: İmajı ghcr.io'ya gönder
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          docker push "$IMAJ:${{ steps.s.outputs.surum }}"
-          docker push "$IMAJ:latest"
+          # Kayıt sunucusu ara sıra "unknown blob" veriyor (22 Aralık 2026: Aday ve Nabız); üç kez denenir
+          gonder() { for i in 1 2 3; do docker push "$1" && return 0; echo "::warning::$1 gönderilemedi (deneme $i)"; sleep $((i*15)); done; return 1; }
+          gonder "$IMAJ:${{ steps.s.outputs.surum }}"
+          gonder "$IMAJ:latest"
       - name: Paketler
         run: |
           S=${{ steps.s.outputs.surum }}
