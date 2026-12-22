@@ -5,12 +5,12 @@ Her sürümde ya da doğrulamada güncellenir; `tools/durum-kontrol.mjs` CI'da t
 
 | Alan | Değer |
 |---|---|
-| **Sürüm** | 1.8.0 |
+| **Sürüm** | 1.9.0 |
 | **Son doğrulama** | 2026-12-19 · 19 Aralık kararları (hesap + IP kilidi, IP sınırında doğru parola geçer, örnek verili kurum alanında parolalı kullanıcı gelince kimlik seçici kapanır, dolu demoda boştaki en eski alan silinir); `npm test` 147 test (tests/kararlar-19-aralik.test.mjs 5), ekran testi 22 denetim 0 bulgu, `tests/yuk/test_senaryo.py` 22 test, seçici kapalı bandı 390 ve 1280 px TR/EN taşma yok · önceki: 2026-12-18 · ön test kararları (ayrılış tarihi, izinli etiketi, demoda "X olarak" işlem, vardiya toplamı uyarısı, ortak ekran testi CI'da); `npm test` 138 test, ekran testi 22 denetim 0 bulgu · önceki: 2026-12-18 · yetki tablosu (rapor izleyicisi daraltıldı, kişi sıralaması kendi bölüm, hiyerarşi biriminden yetki, yetki değişikliği eski → yeni); `npm test` 128 test, tarayıcı senaryosu 21 test geçti · önceki: 2026-12-16 · demo giriş kartı hazır HTML olarak gelir: 130 ms gecikmeli yerel telefon ölçümünde ilk açılış (LCP) 2,85 → 2,13 sn; `npm test` 114 test geçti · önceki: 2026-12-02 · kurulum kiti dalı main ile birleştirildi (denetim düzeltmeleri dahil); `npm test` yerelde geçti, CI'da ağsız duman testi |
 | **Test** | `npm test`, ekran testi `tests/ekran/` (CI) (+ Windows paket iş akışı) |
 | **Demo** | https://destek.ysfdurak.com/ |
 | **Yayın** | VPS, Docker Compose + Caddy (ters vekil); elle `docker compose up -d`; kurum kurulum kiti GitHub Releases (`kurulum/KURULUM.md`) |
 | **Bilinen sınır** | Gerçek kurumda pilot yok; Access istemcisi Windows’ta elle denenmeli. |
-| **Sonraki adım** | 1.8.0 Release'ini yayımla (Actions → Sürüm paketi), ghcr paketini herkese açık yap; Access istemcisini Windows’ta son sunucu sürümüyle dene (kullanıcı). |
+| **Sonraki adım** | ghcr paketini herkese açık yap; Access istemcisini Windows’ta son sunucu sürümüyle dene (kullanıcı). |
 
 Commit bilgisi bilerek bu tabloda yok: belge kendi commit'ini yazamaz; doğrulanan commit, CI çalıştırmasının özetinde görünür.
