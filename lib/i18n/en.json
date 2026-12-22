@@ -1193,6 +1193,7 @@
  "Puantaj yanlışsa onaylayabilirsin; kayıt uyumsuz destekler listesinde kalır. Emin değilsen reddet ya da önce kaydı incele.": "You can approve if the attendance data is wrong; the record stays in the mismatch list. If unsure, reject it or review the record first.",
  "Yine de onayla": "Approve anyway",
  "Günlük çalışma {0} saat; 11 saat sınırını aşıyor": "Daily working time is {0} hours, over the 11-hour limit",
+ "Gece çalışması {0} saat; 7,5 saat sınırını aşıyor": "Night work is {0} hours, over the 7.5-hour limit",
  "Mola {0} dk; bu süre için en az {1} dk ara dinlenmesi gerekir": "Break is {0} min; at least {1} min is required for this duration",
  "İki çalışma günü arasında {0} saat dinlenme var; en az 11 saat olmalı": "Only {0} hours of rest between two working days; at least 11 hours required",
  "Destek en çok 1 yıl ileri tarihe girilebilir.": "Support can be entered at most 1 year ahead.",
