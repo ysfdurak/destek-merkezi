@@ -6,6 +6,7 @@ Sürüm numarası üç yerde aynıdır: `package.json`, `server/surum.mjs` ve bu
 ## [Yayımlanmamış]
 
 - **Ortak çatı (22 Aralık 2026):** Ortak çatının tarih, arama ve arayüz parçaları bağlandı. Dashboard ve departman araması I/ı farkına takılmaz; odaktaki sayı alanı tekerlekle değişmez.
+- **İngilizce sürüm gerçek dosyalarla denendi (22 Aralık 2026):** şablonlar İngilizce başlıkla iner, Excel ve ekranda tarih ay adıyla (2 Mar 2026), ABD tarihli döküm sütunun kanıtıyla okunur, dosya adları ve "sa" birimi çevrilir (`tests/ingilizce-gercek.test.mjs`).
 
 ## [1.9.0] - 2026-12-22
 

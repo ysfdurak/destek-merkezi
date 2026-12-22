@@ -107,7 +107,7 @@ test('M41/M64/M67 kişinin okuduğu tarih gg.aa.yyyy, ondalık virgül; iletide 
   const mm = buildReport('uyumsuz', s, { from: '2026-11-18', to: '2026-12-15' });
   for (const row of mm.sections[1].rows) assert.doesNotMatch(row[1], /\d{4}-\d{2}-\d{2}/, row[1]);
   globalThis.__DIL = 'en';
-  try { assert.equal(dateText('2026-12-15'), '15/12/2026'); assert.equal(numText(1.94), '1.9'); } finally { globalThis.__DIL = undefined; }
+  try { assert.equal(dateText('2026-12-15'), '15 Dec 2026'); assert.equal(numText(1.94), '1.9'); } finally { globalThis.__DIL = undefined; }
 });
 
 // Metin ve etiketler: M40, M42, M51, M61, M65, M76.

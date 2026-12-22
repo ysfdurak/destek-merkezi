@@ -1112,6 +1112,7 @@
  " · Destek Merkezi": " · Destek Merkezi",
  "{0} sa · {1} kişi": "{0} h · {1} people",
  " sa": " h",
+ " sa)": " h)",
  "Ortalama {0} gün, ortanca {1} gün. Planlanan kayıtlar hariç.": "Average {0} days, median {1} days. Planned records excluded.",
  "{0} · önceki durum: {1}": "{0} · previous status: {1}",
  "{0} · önceki durum: {1} · değişen: {2}": "{0} · previous status: {1} · changed: {2}",

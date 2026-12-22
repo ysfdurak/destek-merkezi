@@ -8,6 +8,7 @@ import DeptPicker from './dept-picker';
 import OrgFilter, { orgDeptSet } from './org-filter';
 import { levels, plural, lower, rollup, ancestorAt } from '../lib/org.mjs';
 import { ara } from '../lib/ortak-metin.mjs';
+import { fileText } from '../lib/excel.mjs';
 
 const fmt = (x: number, d = 0) => new Intl.NumberFormat('tr-TR', { maximumFractionDigits: d }).format(x);
 const pct = (x: number | null) => x == null ? '—' : (globalThis as any).__DIL === 'en' ? fmt(x * 100, 1) + '%' : '%' + fmt(x * 100, 1);
@@ -113,7 +114,7 @@ export default function Dashboard({ s, u, idx, deptName: baseDeptName, onOpenMis
 
   function exportXlsx() {
     const scope = deptIds.length === s.departments.length ? 'Tümü' : deptIds.map(baseDeptName).join(', ');
-    download('destek-dashboard-' + from + '_' + to + '.xlsx', dashboardSheets(d, { from, to, scope, groupName: G, deptName, mismatch: showMismatch }));
+    download(fileText('destek-dashboard-', 'support-dashboard-') + from + '_' + to + '.xlsx', dashboardSheets(d, { from, to, scope, groupName: G, deptName, mismatch: showMismatch }));
   }
 
   const matrixMax = d ? Math.max(1, ...d.matrixDepts.flatMap((f: string) => d.matrixDepts.map((t: string) => d.matrix[f]?.[t] ?? 0))) : 1;
