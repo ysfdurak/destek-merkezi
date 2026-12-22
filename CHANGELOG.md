@@ -5,6 +5,8 @@ Sürüm numarası üç yerde aynıdır: `package.json`, `server/surum.mjs` ve bu
 
 ## [Yayımlanmamış]
 
+- **İngilizce sürüm gerçek dosyalarla denendi (22 Aralık 2026):** şablonlar İngilizce başlıkla iner, Excel ve ekranda tarih ay adıyla (2 Mar 2026), ABD tarihli döküm sütunun kanıtıyla okunur, dosya adları ve "sa" birimi çevrilir (`tests/ingilizce-gercek.test.mjs`).
+
 ## [1.9.0] - 2026-12-22
 
 **Güncelleme notu:** önce yedek alın. Destek artık başlangıç/bitiş yerine vardiya ve kişi başı saatle girilir; eski kayıtlar olduğu gibi kalır (1.8.0 verisinin aynen açıldığı denendi). Rapor izleyicisinin yetkisi daraldı. Access istemcisi kullanıyorsanız yeniden oluşturun.
