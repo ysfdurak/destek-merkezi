@@ -161,5 +161,9 @@ test('Access_Form.vba: kaynak ASCII, Türkçe metin TR() işaretleriyle; yapıla
   for (const m of vba.matchAll(/\{(.)\}/g)) assert.ok('iIsSgGuUoOcC'.includes(m[1]), 'bilinmeyen işaret ' + m[0]);
   for (const lit of vba.match(/"(?:[^"\n]|"")*\{[iIsSgGuUoOcC]\}(?:[^"\n]|"")*"/g) ?? []) if (!/^"\{.\}"$/.test(lit)) assert.ok(vba.includes('TR(' + lit + ')'), 'TR() dışında işaretli metin: ' + lit);
   assert.match(vba, /For Each a In Depts\s+If a\(1\) <> Nz\(Me\.cboFrom\.Value, ""\)/);
+  // Liste, ayrıntı kutusuyla aynı ayrımı yapar: vardiyalı kayıtta "2026-12-21 07:00" değil "2026-12-21 A" (22 Aralık 2026 Windows denemesi)
+  assert.match(vba, /lstRequests\.AddItem .*Q\(ListeZamani\(a\)\)/);
+  const form = await readFile(new URL('../access/Access_Olustur.ps1', import.meta.url), 'utf8');
+  assert.match(form, /'lblAddress'.*Enable Content/); // makro kapalıyken form kendi açıklamasını taşır
   assert.match(vba, /Me\.txtDate = Null/); // tarih bilerek boş başlar (21 Aralık 2026 kararı: web ile aynı)
 });
