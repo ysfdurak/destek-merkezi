@@ -6,7 +6,7 @@
 name: destek
 services:
   destek:
-    image: ghcr.io/ysfdurak/destek-merkezi:${DESTEK_SURUM:-1.8.0}
+    image: ghcr.io/ysfdurak/destek-merkezi:${DESTEK_SURUM:-1.9.0}
     # build:
     #   context: ..
     restart: unless-stopped

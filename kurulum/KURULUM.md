@@ -38,7 +38,7 @@ Gereken: Docker Engine 24+ ve Compose, kullanıcıların açacağı bir alan ad�
 
 ```bash
 # 1) Kurulum kitini indirin ve açın (GitHub Releases → destek-merkezi-<sürüm>-kurulum-kiti.zip)
-unzip destek-merkezi-1.8.0-kurulum-kiti.zip && cd destek-merkezi-1.8.0-kurulum-kiti
+unzip destek-merkezi-1.9.0-kurulum-kiti.zip && cd destek-merkezi-1.9.0-kurulum-kiti
 
 # 2) Ayar dosyası
 cp .env.ornek .env
@@ -65,7 +65,7 @@ docker compose logs destek # "İlk yönetici oluşturuldu" satırı
 
 ```bash
 sha256sum -c SHA256SUMS.txt --ignore-missing        # dosyalar bozulmadan geldi mi
-docker load -i destek-merkezi-1.8.0-docker-imaji.tar.gz
+docker load -i destek-merkezi-1.9.0-docker-imaji.tar.gz
 # sonra bölüm 2'deki adımlar (docker compose up -d)
 ```
 
@@ -95,7 +95,7 @@ Uygulama çalışırken internete ihtiyaç duymaz; CI'daki duman testi imajı **
 | `DESTEK_MAIL_DOMAINS` | boş | Canlı gönderimde izin verilen alıcı alan adları (virgülle). Başka alan adına e-posta gitmez |
 | `DESTEK_BILDIRIM_URL`, `DESTEK_SURUM_URL` | ysfdurak.com adresleri | Haberleşme (bölüm 6). Boş = bölüm görünmez |
 | `DESTEK_LANG` | `tr` | Bildirimdeki dil |
-| `DESTEK_SURUM`, `DESTEK_PORT` | 1.8.0, 8080 | Compose: imaj sürümü ve makinedeki port |
+| `DESTEK_SURUM`, `DESTEK_PORT` | 1.9.0, 8080 | Compose: imaj sürümü ve makinedeki port |
 
 **Şöyle daha iyi olur:** E-postayı önce `test` modunda açın, Ayarlar ekranındaki "Test e-postası gönder" ile deneyin; sonra `live`'a geçin. `DESTEK_MAIL_DOMAINS` yalnız kurum alan adlarını içersin.
 
@@ -180,7 +180,7 @@ Günlük: `docker compose logs --tail 50 destek` · Sağlık: `docker compose ps
 
 1. `main`'e birleştirin (Test ve derleme + Docker duman testi yeşil).
 2. Sürümü üç yerde güncelleyin: `package.json`, `server/surum.mjs`, `CHANGELOG.md` (test denetler).
-3. `git tag v1.8.0 && git push origin v1.8.0` → **Sürüm paketi** iş akışı Release'i oluşturur. Etiket gönderilemiyorsa: Actions → Sürüm paketi → Run workflow (main).
+3. `git tag v1.9.0 && git push origin v1.9.0` → **Sürüm paketi** iş akışı Release'i oluşturur. Etiket gönderilemiyorsa: Actions → Sürüm paketi → Run workflow (main).
 4. Windows paketi aynı Release'e kendiliğinden eklenir (windows-paket.yml).
 5. ysfdurak.com → `sunucu/olcum/surumler.json`'da `destek` sürümünü güncelleyin (PR) ve VPS'te `bash sunucu/kurulum-olcum.sh`.
 6. İlk Release'ten sonra **bir kez**: GitHub → Packages → `destek-merkezi` → Package settings → Change visibility → Public (yoksa kurumlar `docker pull` yapamaz).
