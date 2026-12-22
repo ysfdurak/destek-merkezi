@@ -5,7 +5,7 @@
 import React, { useState } from 'react';
 import { Copy, Trash2, Upload, Download, X, Pin, Plus } from 'lucide-react';
 import { addDays, instant, today, writable, isActive, shiftTimes, normalHours, numText, parseHours, personHours, duplicateOf } from '../lib/domain.mjs';
-import { SUPPORT_FIELDS, guessMapping, buildSupportRows, supportTemplate, supportTemplateBook } from '../lib/import.mjs';
+import { SUPPORT_FIELDS, readImport, importErrorText, guessMapping, buildSupportRows, supportTemplate, supportTemplateBook } from '../lib/import.mjs';
 
 let rowKey = 0;
 const newRow = (date: string, extra: any = {}) => ({ key: ++rowKey, date, shiftId: '', hours: '', personId: '', ...extra });
@@ -63,20 +63,20 @@ export default function BulkEntry({ s, u, busy, error, onSubmit, onClose, downlo
   async function fromExcel(f: File) {
     setLocalError(''); setSkipped([]);
     try {
-      const XLSX: any = await import('xlsx');
-      const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
-      const records: any[] = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { raw: true, defval: '' });
+      // CSV ortak içe aktarma paketiyle (hücreler metin, kodlama denenir); SheetJS yalnız gerçek Excel dosyasında iner.
+      const { headers, records, rowOffset, problems } = await readImport(await f.arrayBuffer(), { kind: SUPPORT_FIELDS, maxRows: 300, loadXLSX: () => import('xlsx') });
       if (!records.length || records.length > 300) throw new Error('Dosya 1–300 satır içermeli.');
-      const mapping: any = guessMapping(Object.keys(records[0]), SUPPORT_FIELDS);
+      const mapping: any = guessMapping(headers, SUPPORT_FIELDS);
       const missing = SUPPORT_FIELDS.filter(x => x.required && !mapping[x.key]).map(x => x.label);
       if (missing.length) throw new Error('Sütun bulunamadı: ' + missing.join(', ') + '. Şablondaki başlıkları kullanın.');
-      const { rows: parsed, errors } = buildSupportRows(records, mapping, people, shifts);
+      const built = buildSupportRows(records, mapping, people, shifts, rowOffset);
+      const parsed = built.rows, errors = [...problems, ...built.errors];
       // Hatalı satır geçerli satırları engellemez: geçerliler tabloya gelir, atlananlar listelenir (M63). Kayıt yine
       // "Onaya gönder"de topluca denetlenir.
       if (!parsed.length) throw new Error(errors.slice(0, 15).join('\n') || 'Dosyada alınacak satır yok.');
       setSkipped(errors);
       setRows([...rows.filter(r => r.personId), ...parsed.map((p: any) => newRow(p.date, { ...p, hours: String(p.hours ?? limit) }))]);
-    } catch (e: any) { setLocalError(e.message); }
+    } catch (e: any) { setLocalError(importErrorText(e, 'Dosya 1–300 satır içermeli.')); }
   }
   function submit() {
     setLocalError('');
