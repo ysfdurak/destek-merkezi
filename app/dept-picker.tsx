@@ -1,6 +1,7 @@
 // Çoklu bölüm seçici: arama, lokasyona göre hızlı seçim, tümünü seç/temizle. Boş seçim = tüm bölümler.
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Search } from 'lucide-react';
+import { ara } from '../lib/ortak-metin.mjs';
 
 export default function DeptPicker({ departments, locations, value, onChange, label = 'Bölüm', allText }: any) {
   const [open, setOpen] = useState(false), [q, setQ] = useState('');
@@ -12,7 +13,7 @@ export default function DeptPicker({ departments, locations, value, onChange, la
   }, []);
   const selected = new Set<string>(value);
   const text = !value.length || value.length === departments.length ? (allText ?? 'Tümü') + ' (' + departments.length + ')' : value.length === 1 ? departments.find((d: any) => d.id === value[0])?.name ?? '1 seçili' : value.length + ' seçili';
-  const shown = departments.filter((d: any) => !q || (d.name + ' ' + d.id).toLocaleLowerCase('tr').includes(q.toLocaleLowerCase('tr')));
+  const shown = departments.filter((d: any) => ara(q, d.name, d.id));
   const toggle = (id: string) => { const next = new Set(selected.size ? selected : []); next.has(id) ? next.delete(id) : next.add(id); onChange([...next]); };
   const usedLocations = locations.filter((l: any) => departments.some((d: any) => d.locationId === l.id));
   return <div className="dept-picker" ref={ref}>

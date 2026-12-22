@@ -5,6 +5,8 @@ Sürüm numarası üç yerde aynıdır: `package.json`, `server/surum.mjs` ve bu
 
 ## [Yayımlanmamış]
 
+- **Ortak çatı (22 Aralık 2026):** Ortak çatının tarih, arama ve arayüz parçaları bağlandı. Dashboard ve departman araması I/ı farkına takılmaz; odaktaki sayı alanı tekerlekle değişmez.
+
 ## [1.9.0] - 2026-12-22
 
 **Güncelleme notu:** önce yedek alın. Destek artık başlangıç/bitiş yerine vardiya ve kişi başı saatle girilir; eski kayıtlar olduğu gibi kalır (1.8.0 verisinin aynen açıldığı denendi). Rapor izleyicisinin yetkisi daraldı. Access istemcisi kullanıyorsanız yeniden oluşturun.
