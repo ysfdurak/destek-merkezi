@@ -200,8 +200,14 @@ class Hoyrat(Kosu):
           .map(e => (e.innerText || e.getAttribute('aria-label') || '').trim()).filter(y => y && !g.has(y) && g.add(y)) }""", [self.secici(s), self.haric])[:en_cok]
 
     def dugme(self, s, yazi):
-        d = s.locator(self.secici(s)).filter(has_text=yazi)
-        return d.first if d.count() else s.get_by_role("button", name=yazi).first
+        """Düğme, dugmeler() ile aynı ölçüyle (innerText) aranır. Metin süzgeci çok satırlı düğmeyi ("1 / Hiç bilmiyorum / …") bulamıyor,
+        120 sn bekleyip sessizce atlıyordu: hem yavaştı hem o düğmeler hiç denenmiyordu (Kesit Power BI, 22 Aralık 2026)."""
+        d = s.evaluate_handle("""([q, y]) => [...document.querySelectorAll(q.replaceAll(':visible', ''))].find(e => e.offsetParent && !e.disabled
+          && (e.innerText || e.getAttribute('aria-label') || '').trim() === y)""", [self.secici(s), yazi]).as_element()
+        if not d:   # önceki basış ekranı değiştirdi
+            self.sayac["ekrandan kalkan düğme"] += 1
+            raise Error(f"düğme yok: {yazi[:40]}")
+        return d
 
     def yazi(self, k):
         for ad_m, metin in METINLER.items():
@@ -385,7 +391,7 @@ class Hoyrat(Kosu):
                 try:
                     y.evaluate(MAKUL, self.haric)
                     self.sayac["eş zamanlı basış"] += 1
-                    self.dugme(y, yazi).evaluate("e => { setTimeout(() => e.click(), 1000 - Date.now() % 1000) }", timeout=1000)
+                    self.dugme(y, yazi).evaluate("e => { setTimeout(() => e.click(), 1000 - Date.now() % 1000) }")
                 except Error:
                     continue
             s.wait_for_timeout(1500)
