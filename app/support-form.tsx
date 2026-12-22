@@ -4,7 +4,7 @@
 import React from 'react';
 import { TriangleAlert, UsersRound } from 'lucide-react';
 import { lower } from '../lib/org.mjs';
-import { attendanceNote, availableOn, deptOn, instant, issues, today, keepsApproval, warnings, normalHours, numText, otherHours, parseHours, personHours, duplicateOf, shiftTimes, timed, unchangedResubmit, whenText, writable } from '../lib/domain.mjs';
+import { attendanceNote, availableOn, dateText, deptOn, instant, issues, today, keepsApproval, warnings, normalHours, numText, otherHours, parseHours, personHours, duplicateOf, shiftTimes, timed, unchangedResubmit, whenText, writable } from '../lib/domain.mjs';
 
 /** Formun başlangıç değeri. Eski kayıtta kişi saatleri kayıttaki süreden gelir. */
 export function supportValue(s: any, r: any, fromDept = '') {
@@ -63,7 +63,7 @@ export default function SupportForm({ s, u, form, setForm, original, L1, onSubmi
         <label>Tarih<input required type="date" value={form.date} onChange={e => place({ date: e.target.value })} /></label>
         <label>Vardiya<select required value={form.shiftId || ''} onChange={e => place({ shiftId: e.target.value || null })}><option value="">Vardiya seçin</option>{shifts.map((x: any) => <option key={x.id} value={x.id}>{x.name} · {x.start}–{x.end}</option>)}</select></label>
         {!shifts.length && <p className="footnote">Tanımlı vardiya yok. Yönetici, Tanımlar ve kullanıcılar ekranından vardiya ekleyebilir.</p>}
-      </> : <div className="shift-fixed"><strong>{form.date.split('-').reverse().join('.')} · {whenText(form)}</strong><span>Saat aralığıyla girilmiş eski kayıt.</span><button type="button" className="button small" onClick={() => setForm({ ...form, hours: Object.fromEntries(form.personIds.map((id: string) => [id, String(Math.round(personHours(form, id) * 100) / 100)])) })}>Vardiya ve saate çevir</button></div>}
+      </> : <div className="shift-fixed"><strong>{dateText(form.date)} · {whenText(form)}</strong><span>Saat aralığıyla girilmiş eski kayıt.</span><button type="button" className="button small" onClick={() => setForm({ ...form, hours: Object.fromEntries(form.personIds.map((id: string) => [id, String(Math.round(personHours(form, id) * 100) / 100)])) })}>Vardiya ve saate çevir</button></div>}
       <label>Kayıt türü<select value={form.realized ? 'actual' : 'plan'} onChange={e => setForm({ ...form, realized: e.target.value === 'actual' })}><option value="actual" disabled={!started(form)}>Gerçekleşen destek</option><option value="plan" disabled={ended(form)}>Planlanan destek</option></select></label>
     </div>
     <label className="field-label">Destek veren personeller <span>{form.personIds.length} seçildi</span></label>

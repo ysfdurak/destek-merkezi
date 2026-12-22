@@ -6,6 +6,7 @@ import React, { useState } from 'react';
 import { Copy, Trash2, Upload, Download, X, Pin, Plus } from 'lucide-react';
 import { addDays, instant, today, writable, isActive, shiftTimes, normalHours, numText, parseHours, personHours, duplicateOf } from '../lib/domain.mjs';
 import { SUPPORT_FIELDS, readImport, importErrorText, guessMapping, buildSupportRows, supportTemplate, supportTemplateBook } from '../lib/import.mjs';
+import { fileText } from '../lib/excel.mjs';
 
 let rowKey = 0;
 const newRow = (date: string, extra: any = {}) => ({ key: ++rowKey, date, shiftId: '', hours: '', personId: '', ...extra });
@@ -124,7 +125,7 @@ export default function BulkEntry({ s, u, busy, error, onSubmit, onClose, downlo
       <div className="bulk-tools">
         <span className="bulk-copy"><input type="date" aria-label="Kopyalanacak tarih" value={copyDate} onChange={e => setCopyDate(e.target.value)} /><button className="button small" onClick={copyLastDay}><Copy size={14} />Son günü bu tarihe kopyala</button></span>
         <label className="button small"><Upload size={14} />Excel'den doldur<input type="file" accept=".xlsx,.xls,.csv" hidden onChange={e => { const f = e.target.files?.[0]; if (f) fromExcel(f); e.target.value = ''; }} /></label>
-        <button className="button small" onClick={() => download('toplu-destek-sablon.xlsx', supportTemplateBook(supportTemplate(today(), shifts[0]?.id ?? ''), shifts))}><Download size={14} />Şablon</button>
+        <button className="button small" onClick={() => download(fileText('toplu-destek-sablon.xlsx', 'bulk-support-template.xlsx'), supportTemplateBook(supportTemplate(today(), shifts[0]?.id ?? ''), shifts))}><Download size={14} />Şablon</button>
         <button className="button small" onClick={() => setRows([...rows, newRow(rows.at(-1)?.date ?? today(), rows.at(-1) ? { shiftId: rows.at(-1).shiftId, hours: top } : { hours: top })])}><Plus size={14} />Boş satır</button>
         {rows.length > 0 && <button className="button small" disabled={!hoursOk(top) || rows.every(r => parseHours(r.hours) === parseHours(top))} onClick={() => setRows(rows.map(r => ({ ...r, hours: top })))}>{`${numText(parseHours(top), 2)} saati hepsine uygula`}</button>}
       </div>
