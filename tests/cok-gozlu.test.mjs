@@ -388,7 +388,9 @@ test('M31 başlık satırı bulunur, seçilebilir; kütüphane yer tutucu adlar�
   // Arayüz bu yolu kullanır ve başlık satırı seçici gösterir.
   const { readFileSync } = await import('node:fs');
   const ui = readFileSync(new URL('../app/ui.tsx', import.meta.url), 'utf8');
-  assert.match(ui, /detectHeaderRow\(aoa\)/);
+  // Başlık satırı lib/import.mjs → tableFrom'da bulunur (Excel: detectHeaderRow, CSV: ortak paketin tabloOku'su).
+  assert.match(ui, /readImport\(/);
+  assert.match(ui, /tableFrom\(imp\.src,\{headerRow:h/);
   assert.match(ui, /aria-label="Başlık satırı"/);
   assert.doesNotMatch(ui, /sheet_to_json\(wb\.Sheets\[wb\.SheetNames\[0\]\],\{raw:true/);
 });
