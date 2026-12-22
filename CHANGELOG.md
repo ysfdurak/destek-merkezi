@@ -5,6 +5,8 @@ Sürüm numarası üç yerde aynıdır: `package.json`, `server/surum.mjs` ve bu
 
 ## [Yayımlanmamış]
 
+- **Access formu (22 Aralık 2026, 1.9.0 paketinin Windows denemesinden):** listenin Tarih sütunu vardiyalı kayıtta saat ("2026-12-21 07:00") yerine vardiya adını yazar ("2026-12-21 A"); ayrıntı kutusu zaten öyleydi. Makrolar kapalıyken form boş duruyor, giriş düğmesi sessiz kalıyordu: başlığın altında "İçeriği Etkinleştir düğmesine basın" yazar, etkinleşince yerini sunucu adresi alır. Saat kutusu açıklama kutusunun altında kalmaz. Test: `tests/destek-saat.test.mjs`.
+
 ## [1.9.0] - 2026-12-22
 
 **Güncelleme notu:** önce yedek alın. Destek artık başlangıç/bitiş yerine vardiya ve kişi başı saatle girilir; eski kayıtlar olduğu gibi kalır (1.8.0 verisinin aynen açıldığı denendi). Rapor izleyicisinin yetkisi daraldı. Access istemcisi kullanıyorsanız yeniden oluşturun.

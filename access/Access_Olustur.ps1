@@ -49,7 +49,7 @@ try {
     $change = @{AfterUpdate='[Event Procedure]'}
     $combo = @{RowSourceType='Value List';ColumnCount=2;BoundColumn=1;ColumnWidths='0;3200';LimitToList=$true}
     Add-Control 'lblTitle' 100 @(360,250,6800,510) '' 'Destek Merkezi' @{FontSize=22;FontWeight=700;ForeColor=5711879}
-    Add-Control 'lblAddress' 100 @(390,805,6800,320) '' '' @{ForeColor=5987160}
+    Add-Control 'lblAddress' 100 @(390,805,6800,320) '' 'Üstteki sarı şeritte İçeriği Etkinleştir (Enable Content) düğmesine basın.' @{ForeColor=5987160}
     Add-Control 'cmdPortal' 104 @(8570,320,2270,490) '' 'Yönetim portalı' $click
     Add-Control 'lblUser' 100 @(360,1210,7500,370) 'signed' '' @{FontWeight=700}
     Add-Control 'cmdLogout' 104 @(9280,1140,1560,430) 'signed' 'Oturumu kapat' $click
@@ -88,7 +88,7 @@ try {
     Add-Control 'lblShift' 100 @(5660,3670,4900,320) 'new' 'Vardiya'
     Add-Control 'cboShift' 111 @(5660,4040,5180,420) 'new' '' $combo
     Add-Control 'lblHours' 100 @(5660,4580,2800,320) 'new' 'Kişi başı saat'
-    Add-Control 'txtHours' 109 @(5660,4940,1870,400) 'new' ''
+    Add-Control 'txtHours' 109 @(5660,4900,1870,370) 'new' ''
     Add-Control 'chkRealized' 106 @(7840,4960,260,260) 'new' ''
     Add-Control 'lblRealized' 100 @(8220,4950,2500,320) 'new' 'Gerçekleşen destek'
     Add-Control 'lblNote' 100 @(360,4930,4900,310) 'new' 'Açıklama'
