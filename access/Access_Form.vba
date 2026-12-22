@@ -176,7 +176,7 @@ Private Sub RefreshWork()
             Case "S": Me.cboShift.AddItem Q(CStr(a(1))) & ";" & Q(CStr(a(2)) & " " & CStr(a(3)) & "-" & CStr(a(4)))
             Case "R"
                 Requests.Add a
-                Me.lstRequests.AddItem Q(CStr(a(2))) & ";" & Q(Left$(CStr(a(3)), 48)) & ";" & Q(Left$(CStr(a(4)), 48)) & ";" & Q(Replace(CStr(a(5)), "T", " ")) & ";" & Q(StatusName(CStr(a(7))))
+                Me.lstRequests.AddItem Q(CStr(a(2))) & ";" & Q(Left$(CStr(a(3)), 48)) & ";" & Q(Left$(CStr(a(4)), 48)) & ";" & Q(ListeZamani(a)) & ";" & Q(StatusName(CStr(a(7))))
         End Select
     Next row
     If Len(role) = 0 Then GoTo Failed
@@ -229,6 +229,13 @@ Private Function Zaman(ByVal a As Variant) As String
         End If
     End If
     Zaman = Replace(a(5), "T", " ") & " - " & Replace(a(6), "T", " ") & " | Mola: " & a(13) & " dk"
+End Function
+
+' Listenin Tarih sutunu: vardiyali kayitta saat yerine vardiya adi (ayrinti kutusuyla ayni ayrim).
+Private Function ListeZamani(ByVal a As Variant) As String
+    ListeZamani = Replace(CStr(a(5)), "T", " ")
+    If UBound(a) < 15 Then Exit Function
+    If a(15) = "1" Then ListeZamani = Left$(CStr(a(5)), 10) & " " & Left$(CStr(a(14)), 10)
 End Function
 
 Private Sub cmdView_Click()

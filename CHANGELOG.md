@@ -6,6 +6,7 @@ Sürüm numarası üç yerde aynıdır: `package.json`, `server/surum.mjs` ve bu
 ## [Yayımlanmamış]
 
 - **Ortak çatı (22 Aralık 2026):** Ortak çatının tarih, arama ve arayüz parçaları bağlandı. Dashboard ve departman araması I/ı farkına takılmaz; odaktaki sayı alanı tekerlekle değişmez.
+- **Access formu (22 Aralık 2026, 1.9.0 paketinin Windows denemesinden):** listenin Tarih sütunu vardiyalı kayıtta saat ("2026-12-21 07:00") yerine vardiya adını yazar ("2026-12-21 A"); ayrıntı kutusu zaten öyleydi. Makrolar kapalıyken form boş duruyor, giriş düğmesi sessiz kalıyordu: başlığın altında "İçeriği Etkinleştir düğmesine basın" yazar, etkinleşince yerini sunucu adresi alır. Saat kutusu açıklama kutusunun altında kalmaz. Test: `tests/destek-saat.test.mjs`.
 - **İngilizce sürüm gerçek dosyalarla denendi (22 Aralık 2026):** şablonlar İngilizce başlıkla iner, Excel ve ekranda tarih ay adıyla (2 Mar 2026), ABD tarihli döküm sütunun kanıtıyla okunur, dosya adları ve "sa" birimi çevrilir (`tests/ingilizce-gercek.test.mjs`).
 
 ## [1.9.0] - 2026-12-22
