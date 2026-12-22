@@ -130,6 +130,6 @@ jobs:
           else
             gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
               --title "Destek Merkezi $GITHUB_REF_NAME" \
-              --notes "Windows hazır paketi (Node.js kurulumu gerekmez). Zip'i açın, Baslat.cmd'yi çalıştırın. Değişiklikler: docs/DEGISIKLIKLER_VE_KOD_REHBERI.md" \
+              --notes "Windows hazır paketi (Node.js kurulumu gerekmez). Zip'i açın, Baslat.cmd'yi çalıştırın. Değişiklikler: docs/PROJE.md" \
               paket/*.zip paket/*.zip.sha256
           fi

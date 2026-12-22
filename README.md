@@ -87,7 +87,7 @@ npm start            # http://127.0.0.1:8732
 ## Belgeler
 
 - [Kurallar ve kararlar](docs/Kurallar_ve_Kararlar.md): iş kurallarının tek listesi
-- [Değişiklikler ve kod rehberi](docs/DEGISIKLIKLER_VE_KOD_REHBERI.md): V1.1–V1.4'te ne değişti, hangi kural kodda nerede
+- [Değişiklikler ve kod rehberi](docs/PROJE.md): V1.1–V1.4'te ne değişti, hangi kural kodda nerede
 - [Proje notu](docs/Isgucu_Destek_Yonetimi_Proje_Notu.md)
 - [Access istemcisi kurulumu](access/ACCESS_KURULUM.md): istemci V1.1'de donduruldu; yeni özellikler yalnızca tarayıcı arayüzüne eklenir
 

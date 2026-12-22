@@ -1,7 +1,7 @@
 # Değişiklikler
 
 Sürüm numarası üç yerde aynıdır: `package.json`, `server/surum.mjs` ve bu dosya (`tests/kurulum.test.mjs` denetler).
-1.8.0 öncesi ayrıntılı geçmiş: [docs/DEGISIKLIKLER_VE_KOD_REHBERI.md](docs/DEGISIKLIKLER_VE_KOD_REHBERI.md).
+1.8.0 öncesi ayrıntılı geçmiş: [docs/PROJE.md](docs/PROJE.md).
 
 ## [Yayımlanmamış]
 

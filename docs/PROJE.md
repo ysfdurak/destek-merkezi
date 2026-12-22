@@ -1,4 +1,19 @@
-# Destek Merkezi · Değişiklikler ve kod rehberi
+# Destek Merkezi · Proje dokümanı
+
+Yaşayan belge: kod değişince aynı PR'da güncellenir. 22 Aralık 2026'da adı `DEGISIKLIKLER_VE_KOD_REHBERI.md`'den `PROJE.md` oldu (portföyde tek ad). İlk bölüm özet, sonrası sürüm sürüm değişiklikler ve kod.
+
+## Bir bakışta
+
+| | |
+|---|---|
+| **Ne** | Bölümler arası işgücü desteğini kaydeder, karşı bölüme onaylatır, puantajla karşılaştırır |
+| **Kimin için** | Depo ve üretimde bölüm yetkilisi, İK / idari işler (puantaj), yönetim (rapor) |
+| **Canlı** | https://destek.ysfdurak.com (girişsiz; kişiye özel örnek alan, son kullanımdan 3 gün sonra silinir) |
+| **Yapı** | Node.js 26, SQLite, React; Windows hazır paketi ve dondurulmuş Access istemcisi |
+| **Sorun** | Destek WhatsApp'la istenir, günler sonra yazılır; iki bölümün kaydı ve puantaj birbirini tutmaz |
+| **Temel karar** | Adam-saat ve verimlilik hesaplanmaz; kişi başına saat ve mesai izlenir, engellenmez |
+
+**Nerede ne var:** iş kuralları [Kurallar_ve_Kararlar.md](Kurallar_ve_Kararlar.md) · kim ne görür [Yetki tablosu](#yetki-tablosu--18-aralık-2026) · dosyalar [Kodun haritası](#kodun-haritası) · mülakat [MULAKAT.md](MULAKAT.md) · kurulum [SUNUCU_KURULUMU.md](SUNUCU_KURULUMU.md) · çeviri [CEVIRI.md](CEVIRI.md)
 
 ## Yedek ayarı doğrulaması · 23 Kasım 2026 (1.7.2)
 
