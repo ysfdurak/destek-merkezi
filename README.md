@@ -61,7 +61,7 @@ Adam-saat ve verimlilik hesabı bilinçli olarak yok. Kaydın saati ve mesai izl
 2. Zip'e sağ tıkla › **Özellikler** › **Engellemeyi kaldır** (varsa), sonra yazılabilir bir klasöre ayıkla (ör. `C:\DestekMerkezi` ya da Belgeler). `C:\Program Files` gibi yazma izni olmayan klasörlere koyma: veri ve yedek paket klasöründe oluşur.
 3. **Baslat.cmd** dosyasına çift tıkla. Tarayıcı **http://127.0.0.1:8732** adresinde açılır. İnternet ve kurulum gerekmez.
 
-Pakette Node.js'in resmî taşınabilir sürümü (`runtime\node\node.exe`) ve derlenmiş arayüz hazır gelir. Yerel ağa açma (`AgaAc.cmd`) ve profiller kaynak koddaki gibi çalışır. Yeni sürüme geçerken yeni zip'i ayrı klasöre aç, eski klasördeki **veri**, **yedek** ve **ayarlar.json**'u (varsa `access\Sunucu_Adresi.txt` ve `access\Destek_Merkezi.accdb`'yi de) yeni klasöre kopyala.
+Pakette Node.js'in resmî taşınabilir sürümü (`runtime\node\node.exe`) ve derlenmiş arayüz hazır gelir. Yerel ağa açma (`AgaAc.cmd`) ve profiller kaynak koddaki gibi çalışır. Yeni sürüme geçerken yeni zip'i ayrı klasöre aç, eski klasördeki **veri**, **yedek** ve **ayarlar.json**'u yeni klasöre kopyala.
 
 ### Kaynak koddan
 
