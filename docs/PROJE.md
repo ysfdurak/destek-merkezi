@@ -466,6 +466,25 @@ Dönem kapalıysa yalnızca yönetici geri çekebilir. Yeniden gönderilen kayı
 - **Otomatik yedek:** Her gün saat 02.00'den sonra `yedek/destek-YYYY-AA-GG.sqlite` oluşur. Sunucu çalışırken alınır. Geri dönmek için sunucuyu durdur, yedeği `veri/destek.sqlite` adıyla kopyala, sunucuyu başlat.
 - **Giriş güvenliği:** Aynı hesaba 15 dakikada 5 hatalı denemeden sonra hesap 15 dakika kilitlenir. Bu, kurum proxy'si arkasında herkesin birlikte kilitlenmesini önler; IP sınırı 30 denemeye çıkarıldı. *19 Aralık 2026:* kilit hesap + IP çiftine bağlandı (başkası yöneticiyi her yerden kilitleyemez) ve IP sınırı yalnız yanlış parolayı durdurur, doğru parola geçer.
 
+## Yıllar birikmiş puantaj · 23 Aralık 2026
+
+**Sorun:** Her istek bütün puantajı okuyor ve gönderiyordu. Küçük örnek veride görünmez; 300 kişilik işletmede bir yılda 109.500 satır birikir.
+
+| 300 kişi | Yanıt | Okuma | Kaydetme | Bellek |
+|---|---|---|---|---|
+| 1 yıl, önce | 24,1 MB | 177 ms | 464 ms | 410 MB |
+| 1 yıl, sonra | 9,2 MB | 204 ms | 294 ms | 290 MB |
+| 3 yıl, önce | 72,2 MB | 773 ms | 1499 ms | 1135 MB |
+| 3 yıl, sonra | 17,6 MB | 507 ms | 547 ms | 478 MB |
+
+**Nasıl:**
+- `store.load()` son 92 günü (`PUANTAJ_GUN`) ve destek girilmiş kişi-günleri (bir gün öncesi ve sonrasıyla) okur. Pano, rapor ve uyumsuzluk hesabı puantaja yalnız destek üzerinden baktığı için sayılar değişmez; test bunu tam puantajla karşılaştırır.
+- Formda ya da aktarımda 92 günden eski tarih varsa sunucu tam puantajı okur (`eskiTarihVar`). Yoksa eski bir izin günü "puantaj yok" sayılırdı.
+- `save()` yalnız değişen satırı yazar. Okunmamış eski satırlar "silinmiş" sanılmaz.
+- 64 KB'tan büyük yanıt gzip ile gider (ekran denemesinde 27.601 puantaj satırı 181 KB). Access istemcisi düz metin almaya devam eder.
+
+**Alternatif:** Sayfalama ve her ekran için ayrı uç nokta daha az veri taşırdı, ama hesapların tamamı tarayıcıyla ortak kodda; o bölünme ayrı bir yeniden yazım olur. **Sınır:** Destek kayıtları ve onların puantaj günleri hâlâ bütünüyle gider; veri büyüdükçe artış oradan gelir.
+
 ## Bilinen açıklar ve sonraki adımlar
 
 - **`xlsx` paketi:** Sürüm 0.18.5'te bilinen iki açık var; düzeltilmiş sürüm npm'de değil, SheetJS'in kendi sunucusunda. İnternete açık bir bilgisayarda proje klasöründe şu komutu çalıştır, sonra `npm run build` ve `npm test`:

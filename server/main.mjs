@@ -8,8 +8,9 @@ import { dirname, resolve } from 'node:path';
 import { networkInterfaces } from 'node:os';
 import { gercekIp } from './gercek-ip.mjs';
 import { fileURLToPath } from 'node:url';
-import { applyAction, record, sampleHistory, scoped, seed, withScope } from '../lib/domain.mjs';
-import { openStore } from './store.mjs';
+import { addDays, applyAction, record, sampleHistory, scoped, seed, withScope } from '../lib/domain.mjs';
+import { gzip } from 'node:zlib';
+import { openStore, puantajBaslangici } from './store.mjs';
 import { graphClient, mailWorker, validAddress } from './mail.mjs';
 import { backupWorker } from './backup.mjs';
 import { DEMO_COOKIE, demoManager } from './demo.mjs';
@@ -48,6 +49,10 @@ export function validPassword(password) {
 class RequestError extends Error {
   constructor(status,message) { super(message); this.status=status; }
 }
+// Ekran "Tümünü getir" dedikten sonra bütün istekler bu başlıkla gelir (app/ui.tsx).
+const tumPuantaj = req => req.headers['x-puantaj'] === 'tumu';
+/** Yazılan içerikte puantaj penceresinden eski bir gün geçiyor mu? */
+export const eskiTarihVar = (payload, since) => (JSON.stringify(payload ?? {}).match(/\b20\d\d-\d\d-\d\d/g) ?? []).some(day => addDays(day,-1) < since);
 async function readJson(req) {
   if (req.headers['content-type']?.split(';')[0].trim() !== 'application/json') throw new RequestError(415,'JSON bekleniyor.');
   let length = 0;
@@ -197,10 +202,21 @@ export function createApplication(config, { send = null, ownAddress = null, fetc
   function json(res,status,data) {
     const nativeAccess = res.req.headers['x-destek-access'] === '1';
     const type = nativeAccess ? 'text/plain' : 'application/json';
-    res.writeHead(status, { 'Content-Type':type+'; charset=utf-8', 'Cache-Control':'no-store' });
     // İngilizce arayüzden gelen istekte hata iletisi İngilizce döner (Access istemcisi Türkçe kalır)
     if (!nativeAccess && typeof data?.error === 'string') data = { ...data, error: tx(langOf(res.req), data.error) };
-    res.end(nativeAccess ? accessResponse(data,res.req.url) : JSON.stringify(data));
+    const text = nativeAccess ? accessResponse(data,res.req.url) : JSON.stringify(data);
+    const headers = { 'Content-Type':type+'; charset=utf-8', 'Cache-Control':'no-store' };
+    // Büyük yanıt sıkıştırılır (arka iş parçacığında): bir yıllık veride 9 MB yerine 1 MB'tan az gider. Yanıtta gizli anahtar yok.
+    if (!nativeAccess && text.length > 65536 && /\bgzip\b/.test(String(res.req.headers['accept-encoding'] ?? ''))) {
+      gzip(text,{ level:4 },(error,packed) => {
+        if (error) { res.writeHead(status,headers); return res.end(text); }
+        res.writeHead(status,{ ...headers, 'Content-Encoding':'gzip', Vary:'Accept-Encoding' });
+        res.end(packed);
+      });
+      return;
+    }
+    res.writeHead(status,headers);
+    res.end(text);
   }
   function girisKoy(html,req,hasDemo) {
     const q = new URL(req.url,baseUrl).searchParams.get('lang');
@@ -265,6 +281,8 @@ export function createApplication(config, { send = null, ownAddress = null, fetc
     const { data, actor, canTest, testKapali } = ctx;
     return {
       state: scoped(data.state,actor), actor, revision:data.meta.revision,
+      // Puantajın yalnız son günleri gönderildiyse başlangıcı; satır sayısını yalnız yönetici görür
+      puantaj: data.puantaj ? { since:data.puantaj.since, ...(actor.role==='admin' ? { total:data.puantaj.total } : {}) } : undefined,
       canTest, testUsers:canTest ? data.state.users : [], testKapali: testKapali || undefined,
       demo: demo ? { ttlHours: demo.ttlHours } : undefined,
       mail:actor.role==='admin' && !demo ? { mode:mail.mode, testRecipient:mail.testRecipient, canTest:mail.mode==='test' } : undefined,
@@ -401,7 +419,7 @@ export function createApplication(config, { send = null, ownAddress = null, fetc
         setCookie(res,'',0);
         return json(res,200,{ok:true});
       }
-      if (req.method==='GET' && path==='/api/state') return json(res,200,payload(context(req,store?.read(),store)));
+      if (req.method==='GET' && path==='/api/state') return json(res,200,payload(context(req,store?.read(tumPuantaj(req)),store)));
       if (req.method==='POST' && path==='/api/password') {
         const ctx=context(req,store?.read(),store);
         const { current, next }=await readJson(req);
@@ -453,6 +471,8 @@ export function createApplication(config, { send = null, ownAddress = null, fetc
         let passwordChanged=false;
         let ctx;
         if (!store) throw new RequestError(401,'AUTH');
+        // Eski tarihe yazılan kayıtta puantaj kontrolü bütün puantajla yapılır; yoksa var olan puantaj "yok" sayılırdı.
+        const full=tumPuantaj(req) || eskiTarihVar(body.payload,puantajBaslangici());
         const result=store.update(data=>{
           ctx=context(req,data,store);
           if (body.revision!==data.meta.revision) throw new RequestError(409,'Kayıtlar değişti. Ekranı yenileyip tekrar deneyin.');
@@ -481,7 +501,7 @@ export function createApplication(config, { send = null, ownAddress = null, fetc
             store.setPassword(ctx.account.id,ctx.account.hash);
             passwordChanged=ctx.account.id===ctx.real.id;
           }
-        });
+        },full);
         if (!result) throw new RequestError(401,'AUTH');
         if (passwordChanged) newSession(res,ctx.real.id,store);
         ctx.data=result;
