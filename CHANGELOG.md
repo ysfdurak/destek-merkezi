@@ -5,6 +5,7 @@ Sürüm numarası üç yerde aynıdır: `package.json`, `server/surum.mjs` ve bu
 
 ## [Yayımlanmamış]
 
+- **Yıllar birikmiş puantaj (23 Aralık 2026):** Her istekte bütün puantaj gidiyordu (300 kişi, bir yıl: 24 MB; üç yıl: 72 MB). Artık son 92 gün ve destek girilmiş günler gelir, büyük yanıt sıkıştırılır; puantaj listesinde "Eski kayıtları da getir" düğmesi var. Eski tarihli destek ve aktarım yine tam puantajla denetlenir, pano ve raporların sayıları değişmez. Kaydederken yalnız değişen satır yazılır. Liste 500'er satır açılır, en yeni gün üsttedir. Test: `tests/buyuk-puantaj.test.mjs`.
 - **İngilizce arayüz (23 Aralık 2026):** E-posta taslağının konusu ve metni Ayarlar'da Türkçe kalıyordu, çevrildi. Bütün ekranlar ve indirilen dosyalar artık Türkçe kalıntı için taranıyor (`tests/ekran` › `turkce`).
 - **Ortak çatı (22 Aralık 2026):** Ortak çatının tarih, arama ve arayüz parçaları bağlandı. Dashboard ve departman araması I/ı farkına takılmaz; odaktaki sayı alanı tekerlekle değişmez.
 - **Access formu (22 Aralık 2026, 1.9.0 paketinin Windows denemesinden):** listenin Tarih sütunu vardiyalı kayıtta saat ("2026-12-21 07:00") yerine vardiya adını yazar ("2026-12-21 A"); ayrıntı kutusu zaten öyleydi. Makrolar kapalıyken form boş duruyor, giriş düğmesi sessiz kalıyordu: başlığın altında "İçeriği Etkinleştir düğmesine basın" yazar, etkinleşince yerini sunucu adresi alır. Saat kutusu açıklama kutusunun altında kalmaz. Test: `tests/destek-saat.test.mjs`.

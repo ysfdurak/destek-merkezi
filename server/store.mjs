@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
+import { addDays, today } from '../lib/domain.mjs';
 
 const tables = ['locations','departments','people','users','supports','attendance','volumes','windows','events','notifications','imports','shifts','orgUnits','settings'];
 const relations = {
@@ -9,6 +10,12 @@ const relations = {
   attendance: { person_id: 'personId' },
   volumes: { dept_id: 'deptId' }
 };
+
+// Puantaj penceresi (23 Aralık 2026): 300 kişide üç yılda 328 bin puantaj satırı birikiyor. Her istekte hepsini okuyup tarayıcıya
+// göndermek 72 MB ve saniyeler demekti. Varsayılan okuma son PUANTAJ_GUN günü ve destek kaydı olan kişi-günleri (dinlenme
+// kontrolü için bir gün öncesi ve sonrasıyla) getirir; destek kontrolleri ve raporlar bunlarla tam sonuç verir.
+export const PUANTAJ_GUN = 92;
+export const puantajBaslangici = (now = new Date()) => addDays(today(now), -PUANTAJ_GUN);
 
 export function openStore(path) {
   const db = new DatabaseSync(path);
@@ -22,9 +29,11 @@ export function openStore(path) {
     -- Her yeni oturumda süresi geçmiş oturumlar silinir: dizinsiz her girişte tablo baştan sona taranıyordu
     -- (Kalkan gece yük testi, 19-20 Aralık 2026; tests/oturum.test.mjs). Eski veritabanında da açılışta kurulur.
     CREATE INDEX IF NOT EXISTS sessions_expires ON sessions (expires);
+    -- Kimlik kişi:tarih biçimindedir; pencere okuması bütün puantajı taramasın
+    CREATE INDEX IF NOT EXISTS attendance_day ON attendance (substr(id,-10));
     CREATE TABLE IF NOT EXISTS local_config (id TEXT PRIMARY KEY, demo INTEGER NOT NULL);
   `);
-  const reader = Object.fromEntries(tables.map(table => [table, db.prepare(`SELECT data FROM ${table} ORDER BY rowid`)]));
+  const reader = Object.fromEntries(tables.map(table => [table, db.prepare(`SELECT id, data FROM ${table} ORDER BY rowid`)]));
   const writers = Object.fromEntries(tables.map(table => {
     const keys = Object.keys(relations[table] ?? {});
     const columns = ['id', ...keys, 'data'];
@@ -42,32 +51,65 @@ export function openStore(path) {
       throw error;
     }
   }
-  function load() {
+  const recentAttendance = db.prepare('SELECT id, data FROM attendance WHERE substr(id,-10) >= ? ORDER BY rowid');
+  const oneAttendance = db.prepare('SELECT id, data FROM attendance WHERE id = ?');
+  const attendanceTotal = db.prepare('SELECT COUNT(*) AS n FROM attendance');
+  function windowed(supports) {
+    const since = puantajBaslangici(), rows = recentAttendance.all(since), seen = new Set();
+    for (const r of supports) {
+      const date = r.start?.slice(0,10);
+      if (!date || date > addDays(since,1)) continue;
+      for (const id of r.personIds ?? []) for (const day of [addDays(date,-1), date, addDays(date,1)]) {
+        const key = id + ':' + day;
+        if (day >= since || seen.has(key)) continue;
+        seen.add(key);
+        const row = oneAttendance.get(key);
+        if (row) rows.push(row);
+      }
+    }
+    return { rows, since };
+  }
+  // full: bütün puantaj (kullanıcı "Tümünü getir" dediğinde ya da eski tarihe kayıt yazılırken). original: yüklenen satırların
+  // ham hâli; kaydederken değişmeyen satır yeniden yazılmaz. Kayıt silinmediği için pencere dışındaki satır güvendedir.
+  function load(full = false) {
     const meta = db.prepare("SELECT * FROM meta WHERE id='main'").get();
     if (!meta) return null;
     const state = {};
-    for (const table of tables) state[table] = reader[table].all().map(row => JSON.parse(row.data));
+    const original = new Map();
+    let puantaj = null;
+    for (const table of tables) {
+      let rows;
+      if (table === 'attendance' && !full) {
+        const w = windowed(state.supports);
+        rows = w.rows;
+        puantaj = { since: w.since, total: attendanceTotal.get().n };
+        if (rows.length === puantaj.total) puantaj = null; // pencere dışında satır yok
+      } else rows = reader[table].all();
+      state[table] = rows.map(row => { original.set(table + ':' + row.id, row.data); return JSON.parse(row.data); });
+    }
     state.settings = state.settings[0];
     state.imports.sort((a,b) => b.time.localeCompare(a.time));
     state.isDemo = db.prepare("SELECT demo FROM local_config WHERE id='main'").get()?.demo === 1;
     state.notifications.sort((a,b) => b.time.localeCompare(a.time));
     state.events.sort((a,b) => b.time.localeCompare(a.time));
     state.supports.sort((a,b) => b.createdAt.localeCompare(a.createdAt) || b.code.localeCompare(a.code));
-    return { state, meta };
+    return { state, meta, puantaj, original };
   }
-  function save(state) {
+  function save(state, original = new Map()) {
     for (const table of tables) {
       const rows = table === 'settings' ? [{ ...state.settings, id: 'config' }] : (state[table] ?? []);
       for (const row of rows) {
+        const text = JSON.stringify(row);
+        if (original.get(table + ':' + row.id) === text) continue;
         const values = Object.values(relations[table] ?? {}).map(field => row[field]);
-        writers[table].run(row.id, ...values, JSON.stringify(row));
+        writers[table].run(row.id, ...values, text);
       }
     }
     db.prepare("UPDATE meta SET revision=revision+1 WHERE id='main'").run();
   }
   return {
     db,
-    read: () => transaction(load, false),
+    read: (full = false) => transaction(() => load(full), false),
     /** Birden çok yazma tek işlemde (tek diske eşitleme): hepsi ya yazılır ya hiçbiri. */
     transaction,
     initialize(owner, state, password) {
@@ -79,12 +121,12 @@ export function openStore(path) {
         db.prepare('INSERT INTO accounts VALUES (?,?)').run(owner, password);
       });
     },
-    update(fn, afterSave) {
+    update(fn, afterSave, full = false) {
       return transaction(() => {
-        const data = load();
+        const data = load(full);
         if (!data) return null;
         if (fn(data) === false) return data;
-        save(data.state);
+        save(data.state, data.original);
         afterSave?.();
         data.meta.revision++;
         return data;
