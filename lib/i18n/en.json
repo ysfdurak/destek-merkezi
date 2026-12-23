@@ -241,6 +241,8 @@
  "Destek onaya gönderildi": "Support sent for approval",
  "Destek onaylandı": "Support approved",
  "Destek onaylandı.": "Support approved.",
+ "Destek onayı için son gün · {0}": "Last day for support approval · {0}",
+ "{0} numaralı destek kaydı için son onay/ret zamanı: {1}. Destek Merkezi / Onay kutusu ekranından inceleyebilirsiniz.": "Decision deadline for support record no. {0}: {1}. You can review it in Destek Merkezi / Approval inbox.",
  "Destek onayı için son gün · ": "Last day for support approval · ",
  "Destek personelleri": "Support staff",
  "Destek personellerini puantaj ile karşılaştır.": "Compare support staff with the timesheet.",
