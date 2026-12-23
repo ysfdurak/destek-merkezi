@@ -5,6 +5,7 @@ Sürüm numarası üç yerde aynıdır: `package.json`, `server/surum.mjs` ve bu
 
 ## [Yayımlanmamış]
 
+- **Access istemcisi kaldırıldı (24 Aralık 2026):** Onay uyarılarını göstermiyordu; puantajda izinli görünen kişiye yazılan destek tek tıkla onaylanabiliyordu. Tek arayüz tarayıcı. Eski form sunucudan "tarayıcıdan gir" iletisi alır; kayıtlar etkilenmez.
 - **Yıllar birikmiş puantaj (23 Aralık 2026):** Her istekte bütün puantaj gidiyordu (300 kişi, bir yıl: 24 MB; üç yıl: 72 MB). Artık son 92 gün ve destek girilmiş günler gelir, büyük yanıt sıkıştırılır; puantaj listesinde "Eski kayıtları da getir" düğmesi var. Eski tarihli destek ve aktarım yine tam puantajla denetlenir, pano ve raporların sayıları değişmez. Kaydederken yalnız değişen satır yazılır. Liste 500'er satır açılır, en yeni gün üsttedir. Test: `tests/buyuk-puantaj.test.mjs`.
 - **İngilizce arayüz (23 Aralık 2026):** E-posta taslağının konusu ve metni Ayarlar'da Türkçe kalıyordu, çevrildi. Bütün ekranlar ve indirilen dosyalar artık Türkçe kalıntı için taranıyor (`tests/ekran` › `turkce`).
 - **Ortak çatı (22 Aralık 2026):** Ortak çatının tarih, arama ve arayüz parçaları bağlandı. Dashboard ve departman araması I/ı farkına takılmaz; odaktaki sayı alanı tekerlekle değişmez.

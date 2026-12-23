@@ -1,4 +1,3 @@
-import { accessResponse } from './access-view.mjs';
 import { execFile } from 'node:child_process';
 import { createServer as httpServer } from 'node:http';
 import { createServer as httpsServer } from 'node:https';
@@ -200,14 +199,12 @@ export function createApplication(config, { send = null, ownAddress = null, fetc
     ['/fonts/manrope-latin-ext-wght-normal.woff2', ['fonts/manrope-latin-ext-wght-normal.woff2','font/woff2']]
   ]);
   function json(res,status,data) {
-    const nativeAccess = res.req.headers['x-destek-access'] === '1';
-    const type = nativeAccess ? 'text/plain' : 'application/json';
-    // İngilizce arayüzden gelen istekte hata iletisi İngilizce döner (Access istemcisi Türkçe kalır)
-    if (!nativeAccess && typeof data?.error === 'string') data = { ...data, error: tx(langOf(res.req), data.error) };
-    const text = nativeAccess ? accessResponse(data,res.req.url) : JSON.stringify(data);
-    const headers = { 'Content-Type':type+'; charset=utf-8', 'Cache-Control':'no-store' };
+    // İngilizce arayüzden gelen istekte hata iletisi İngilizce döner
+    if (typeof data?.error === 'string') data = { ...data, error: tx(langOf(res.req), data.error) };
+    const text = JSON.stringify(data);
+    const headers = { 'Content-Type':'application/json; charset=utf-8', 'Cache-Control':'no-store' };
     // Büyük yanıt sıkıştırılır (arka iş parçacığında): bir yıllık veride 9 MB yerine 1 MB'tan az gider. Yanıtta gizli anahtar yok.
-    if (!nativeAccess && text.length > 65536 && /\bgzip\b/.test(String(res.req.headers['accept-encoding'] ?? ''))) {
+    if (text.length > 65536 && /\bgzip\b/.test(String(res.req.headers['accept-encoding'] ?? ''))) {
       gzip(text,{ level:4 },(error,packed) => {
         if (error) { res.writeHead(status,headers); return res.end(text); }
         res.writeHead(status,{ ...headers, 'Content-Encoding':'gzip', Vary:'Accept-Encoding' });
@@ -301,6 +298,12 @@ export function createApplication(config, { send = null, ownAddress = null, fetc
         // Bütün projelerde aynı biçim: 200 ve {"ok":true} (izleme yalnız durum koduna ve "ok" kelimesine bakar).
         res.writeHead(200, { 'Content-Type':'application/json; charset=utf-8', 'Cache-Control':'no-store' });
         return res.end('{"ok":true}');
+      }
+      // Access istemcisi kaldırıldı (kullanıcı kararı, 24 Aralık 2026): onay uyarılarını göstermiyordu, izinli kişiye yazılan destek
+      // tek tıkla onaylanıyordu. Sahada kalmış eski form sessizce bozulmasın; anladığı biçimde (ERROR<sekme>ileti) yanıt alır.
+      if (req.headers['x-destek-access'] === '1') {
+        res.writeHead(410, { 'Content-Type':'text/plain; charset=utf-8', 'Cache-Control':'no-store' });
+        return res.end('ERROR\tAccess istemcisi kaldırıldı. Destek Merkezi\'ne tarayıcıdan, aynı adres ve hesapla gir.');
       }
       // Demo sunucusunda her istek, çerezdeki anahtarın gösterdiği ziyaretçi alanında çalışır.
       let store = demo ? demo.storeFor(readCookie(req,DEMO_COOKIE)) : mainStore;

@@ -50,7 +50,7 @@ jobs:
           Expand-Archive -Path $zip.FullName -DestinationPath $yer
           $kok = (Get-ChildItem $yer -Directory | Select-Object -First 1).FullName
           Write-Host "Açılan klasör: $kok"
-          foreach ($d in "runtime\node\node.exe", "public\app.js", "public\index.html", "server\main.mjs", "access\Baslat_Access.cmd", "SURUM.txt") {
+          foreach ($d in "runtime\node\node.exe", "public\app.js", "public\index.html", "server\main.mjs", "SURUM.txt") {
             if (-not (Test-Path (Join-Path $kok $d))) { throw "Pakette eksik: $d" }
           }
           if (Test-Path (Join-Path $kok "node_modules")) { throw "Pakete node_modules girmemeli" }

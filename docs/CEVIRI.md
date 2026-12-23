@@ -39,7 +39,7 @@ Sözlüğe eklenmeyen metin İngilizce arayüzde Türkçe görünür; bir şey b
 - Nesne anahtarı olarak yazılan Türkçe metinler de (ör. Excel sütun başlıkları `{ 'Başlangıç': … }`) çevrilir.
 - Çoğul ve küçük harf kuralı (`lib/org.mjs` → `plural`, `lower`) arayüz İngilizceyse İngilizce kurala geçer; yüzde işareti İngilizcede sayıdan sonra yazılır.
 - Excel içe aktarma eş adları (`lib/import.mjs` → `aliases`) sözlüğe **eklenmez**: Türkçe başlıklı puantaj dosyaları her iki dilde de okunur. İngilizce şablon için birkaç İngilizce eş ad eklendi.
-- Access istemcisi ve e-postalar Türkçe kalır; Access isteklerinde sunucu iletileri çevrilmez.
+- E-postalar Türkçe kalır.
 - Dil değiştirmek mevcut demo alanının verisini değiştirmez; İngilizce örnek veri için "Yeni demo alanı aç".
 
 ## Test

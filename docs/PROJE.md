@@ -9,7 +9,7 @@ Yaşayan belge: kod değişince aynı PR'da güncellenir. 22 Aralık 2026'da ad�
 | **Ne** | Bölümler arası işgücü desteğini kaydeder, karşı bölüme onaylatır, puantajla karşılaştırır |
 | **Kimin için** | Depo ve üretimde bölüm yetkilisi, İK / idari işler (puantaj), yönetim (rapor) |
 | **Canlı** | https://destek.ysfdurak.com (girişsiz; kişiye özel örnek alan, son kullanımdan 3 gün sonra silinir) |
-| **Yapı** | Node.js 26, SQLite, React; Windows hazır paketi ve dondurulmuş Access istemcisi |
+| **Yapı** | Node.js 26, SQLite, React; Windows hazır paketi |
 | **Sorun** | Destek WhatsApp'la istenir, günler sonra yazılır; iki bölümün kaydı ve puantaj birbirini tutmaz |
 | **Temel karar** | Adam-saat ve verimlilik hesaplanmaz; kişi başına saat ve mesai izlenir, engellenmez |
 
@@ -57,7 +57,7 @@ Yaşayan belge: kod değişince aynı PR'da güncellenir. 22 Aralık 2026'da ad�
 - **Ne:** `?lang=en` ya da kenar çubuğundaki **English** düğmesiyle tüm arayüz, raporlar, Excel çıktıları ve sunucu hata iletileri İngilizce; İngilizce sayfadan açılan demo alanı İngilizce örnek verilerle gelir.
 - **Nasıl:** Kaynak Türkçe kaldı. `npm run build` artık `ceviri/derle.mjs`'i çalıştırır: esbuild derlerken sözlükte (`lib/i18n/en.json`, ~1.000 kayıt) karşılığı olan metinleri dile göre seçilen çağrılara çevirir. Sunucu aynı sözlüğü `server/i18n.mjs` ile kullanır. Ayrıntı ve dikkat edilecekler: [CEVIRI.md](CEVIRI.md).
 - **Kod değişiklikleri:** `lib/org.mjs` çoğul/küçük harf kuralı dile bağlı; yüzde biçimi dile bağlı; `lib/import.mjs`'e İngilizce eş adlar (`staff id`, `hours`, `working time`); `server/demo.mjs` dil parametresi.
-- **Türkçe kalan:** Access istemcisi, e-postalar.
+- **Türkçe kalan:** e-postalar.
 - Kontrol: 48 test (4'ü yeni) geçti; demo sunucusunda 11 ekran İngilizce tarandı, sayfa hatası yok.
 
 ## Okunabilirlik ve erişilebilirlik · 15 Kasım 2026 (1.4.2)
@@ -303,7 +303,7 @@ kişiyi değerlendiren ekranları yönetici ve ekip lideri (kendi ekibi) görür
 | Kullanıcı listesi, başkalarının işlem kaydı, bildirimler | Hepsi | Yalnız kendisi | Yalnız kendisi |
 | Tanımlar, dönem, parametre | Yönetir | — | — |
 
-**İçeride ne oluyor:** Tarayıcıya giden veri sunucuda `scoped(s, u)` ile ayıklanır; Access istemcisi, e-posta ve Excel
+**İçeride ne oluyor:** Tarayıcıya giden veri sunucuda `scoped(s, u)` ile ayıklanır; e-posta ve Excel
 aynı veriden beslenir. Üst kademe yetkisi saklanmaz, her istekte açılır: kullanıcıda `orgUnitIds` tutulur, `withScope`
 oturumdaki kullanıcının `deptIds`'ine hiyerarşinin altındaki bölümleri ekler. Böylece `access`, `writable` ve `canDecide`
 hiç değişmeden müdürlük yetkisini anlar, sonradan eklenen bölüm de kendiliğinden kapsama girer.
@@ -331,7 +331,6 @@ olabilir. Kapsam açılmasaydı müdür ekranda gördüğü kaydın hatırlatmas
 | `server/store.mjs` | SQLite okuma/yazma ve yedek alma (`backup`). |
 | `server/backup.mjs` | **Yeni.** Günlük otomatik yedek. |
 | `server/mail.mjs` | Microsoft 365 e-posta kuyruğu (değişmedi). |
-| `server/access-view.mjs` | Access istemcisine düz metin yanıt (karar yetkisi artık çekirdekten geliyor). |
 | `app/ui.tsx` | Tarayıcı arayüzü. |
 | `tests/v11.test.mjs` | **Yeni.** V1.1 düzeltmelerinin testleri; test adları aşağıdaki numaralarla eşleşir. |
 
@@ -481,7 +480,7 @@ Dönem kapalıysa yalnızca yönetici geri çekebilir. Yeniden gönderilen kayı
 - `store.load()` son 92 günü (`PUANTAJ_GUN`) ve destek girilmiş kişi-günleri (bir gün öncesi ve sonrasıyla) okur. Pano, rapor ve uyumsuzluk hesabı puantaja yalnız destek üzerinden baktığı için sayılar değişmez; test bunu tam puantajla karşılaştırır.
 - Formda ya da aktarımda 92 günden eski tarih varsa sunucu tam puantajı okur (`eskiTarihVar`). Yoksa eski bir izin günü "puantaj yok" sayılırdı.
 - `save()` yalnız değişen satırı yazar. Okunmamış eski satırlar "silinmiş" sanılmaz.
-- 64 KB'tan büyük yanıt gzip ile gider (ekran denemesinde 27.601 puantaj satırı 181 KB). Access istemcisi düz metin almaya devam eder.
+- 64 KB'tan büyük yanıt gzip ile gider (ekran denemesinde 27.601 puantaj satırı 181 KB).
 
 **Alternatif:** Sayfalama ve her ekran için ayrı uç nokta daha az veri taşırdı, ama hesapların tamamı tarayıcıyla ortak kodda; o bölünme ayrı bir yeniden yazım olur. **Sınır:** Destek kayıtları ve onların puantaj günleri hâlâ bütünüyle gider; veri büyüdükçe artış oradan gelir.
 
@@ -489,7 +488,7 @@ Dönem kapalıysa yalnızca yönetici geri çekebilir. Yeniden gönderilen kayı
 
 - **`xlsx` paketi:** Sürüm 0.18.5'te bilinen iki açık var; düzeltilmiş sürüm npm'de değil, SheetJS'in kendi sunucusunda. İnternete açık bir bilgisayarda proje klasöründe şu komutu çalıştır, sonra `npm run build` ve `npm test`:
   `npm install https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz`
-- **Access istemcisi:** Donduruldu. Sunucuyla uyumlu kalıyor ama yeni özellik eklenmiyor.
+- **Access istemcisi:** 24 Aralık 2026'da kaldırıldı (kullanıcı kararı, denetim DST-04). Onay uyarılarını göstermiyordu; iki istemciyi eş tutmak her kuralı iki kez yazmak demekti. Eski form 410 ve "tarayıcıdan gir" iletisi alır.
 - **V2'ye kalanlar:**
   - İlişkisel tablolar ve kayıt bazında kilit
   - Sunucu tarafında rapor hesabı ve sayfalama

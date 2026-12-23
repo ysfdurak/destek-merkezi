@@ -10,7 +10,7 @@ Her sürümde ya da doğrulamada güncellenir; `tools/durum-kontrol.mjs` CI'da t
 | **Test** | `npm test`, ekran testi `tests/ekran/` (CI) (+ Windows paket iş akışı) |
 | **Demo** | https://destek.ysfdurak.com/ |
 | **Yayın** | VPS, Docker Compose + Caddy (ters vekil); elle `docker compose up -d`; kurum kurulum kiti GitHub Releases (`kurulum/KURULUM.md`) |
-| **Bilinen sınır** | Gerçek kurumda pilot yok; Access istemcisi Windows’ta elle denenmeli. |
-| **Sonraki adım** | ghcr paketini herkese açık yap; Access istemcisini Windows’ta son sunucu sürümüyle dene (kullanıcı). |
+| **Bilinen sınır** | Gerçek kurumda pilot yok. |
+| **Sonraki adım** | ghcr paketini herkese açık yap (kullanıcı). |
 
 Commit bilgisi bilerek bu tabloda yok: belge kendi commit'ini yazamaz; doğrulanan commit, CI çalıştırmasının özetinde görünür.

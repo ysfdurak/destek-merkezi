@@ -15,7 +15,7 @@ Karşı bölüm onayı, aynı gün, vardiya ve bölüme ikinci kayıt engeli ve 
 Bilinçli bir karar: kaydın saati ve mesaisi tutulur, ama bölüm ya da kişi verimliliği hesaplanmaz. Verimlilik hesabı bireysel performans ölçümüne kayar ve çalışana gözetim gibi gelir.
 
 **5. Teknik yapı?**
-Node.js 26, yalnız yerleşik modüller (node:sqlite, node:http, node:crypto); arayüz React. İş kuralları tek çekirdekte (lib/domain.mjs › applyAction), sunucu ve testler aynı kuralı kullanır. İsteğe bağlı Access istemcisi var.
+Node.js 26, yalnız yerleşik modüller (node:sqlite, node:http, node:crypto); arayüz React. İş kuralları tek çekirdekte (lib/domain.mjs › applyAction), sunucu ve testler aynı kuralı kullanır. Access istemcisi vardı; onay uyarılarını göstermediği için kaldırıldı.
 
 **6. Nasıl kurulur?**
 Küçük işletmede bir Windows bilgisayarda Baslat.cmd ile; kurumda bir sunucuda Docker ile. Kurulum profili (küçük, orta, kurumsal) yedek sayısını ve ağ kurallarını belirler.
