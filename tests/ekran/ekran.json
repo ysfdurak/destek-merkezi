@@ -1,4 +1,5 @@
 {
+ "turkce": {"evren": "../../lib/evren/evren.json", "izin": ["/^(?:DESTEK |destek )?MERKEZİ/", "KÖ"], "gerekce": "demo evrenindeki kişi, mağaza ve şehir adları özel addır; Destek MERKEZİ ürün adıdır, KÖ kişi adının baş harfleri"},
  "ortak_oturum": true,
  "yok": {
   "iki_sekme": "Kayıtların hepsi sunucuda, her kayıt tek istek; tarayıcıda yalnız dil ve panodaki tek görünüm tercihi (destek.dashboard.mismatch) tutulur. İki sekmenin birbirini silebileceği ilerleme ya da kayıt yok."
