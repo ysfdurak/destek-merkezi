@@ -26,3 +26,14 @@ test('örnek alan evrenin depolarını ve kişilerini kullanır', () => {
     assert.equal(k.depo, DEPO[s.departments.find(d => d.id === u.deptIds[0]).locationId], ad);
   }
 });
+
+// İngilizce demo kişi adlarını da çevirir (kullanıcı kararı, 23 Aralık 2026): yeni eklenen kişi sözlükte yoksa burada kırılır.
+test('İngilizce örnek alanda kişi adları evrendeki İngilizce karşılığıdır', async () => {
+  const { translateState } = await import('../server/i18n.mjs');
+  const { sampleHistory } = await import('../lib/domain.mjs');
+  const s = seed('u-admin', 'admin@example.com', new Date('2026-12-18T09:00:00+03:00'));
+  sampleHistory(s, new Date('2026-12-18T09:00:00+03:00'));
+  const en = translateState('en', s), metin = JSON.stringify(en);
+  s.people.forEach((p, i) => assert.equal(en.people[i].name, kisi.get(p.name).ad_en));
+  assert.deepEqual([...kisi.keys()].filter((ad) => metin.includes(ad)), []);
+});
