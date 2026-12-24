@@ -6,7 +6,7 @@
 name: destek
 services:
   destek:
-    image: ghcr.io/ysfdurak/destek-merkezi:${DESTEK_SURUM:-1.9.0}
+    image: ghcr.io/ysfdurak/destek-merkezi:${DESTEK_SURUM:-1.10.0}
     # build:
     #   context: ..
     restart: unless-stopped
@@ -16,7 +16,7 @@ services:
       DEMO_MODE: "false"
       # Node yığın tavanı kap sınırının ~%65'i: geri kalanı SQLite, tamponlar ve kodun kendisi kullanır.
       # Tavan yazılmazsa Node sınırı sunucu belleğine göre seçer, belleği geç toplar ve kap sınıra vurur (10 Aralık 2026).
-      NODE_OPTIONS: --max-old-space-size=332
+      NODE_OPTIONS: --max-old-space-size=660
     ports:
       - "127.0.0.1:${DESTEK_PORT:-8080}:8080"
     volumes:
@@ -30,7 +30,7 @@ services:
       - no-new-privileges:true
     cap_drop:
       - ALL
-    mem_limit: 512m
+    mem_limit: 1g   # bir yıllık kayıtla 20 kişi aynı anda kaydederken 600 MB'a çıkıyor (24 Aralık 2026)
     pids_limit: 256
     logging:
       driver: json-file

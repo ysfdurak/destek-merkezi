@@ -38,7 +38,7 @@ Gereken: Docker Engine 24+ ve Compose, kullanıcıların açacağı bir alan ad�
 
 ```bash
 # 1) Kurulum kitini indirin ve açın (GitHub Releases → destek-merkezi-<sürüm>-kurulum-kiti.zip)
-unzip destek-merkezi-1.9.0-kurulum-kiti.zip && cd destek-merkezi-1.9.0-kurulum-kiti
+unzip destek-merkezi-1.10.0-kurulum-kiti.zip && cd destek-merkezi-1.10.0-kurulum-kiti
 
 # 2) Ayar dosyası
 cp .env.ornek .env
@@ -50,7 +50,7 @@ docker compose ps          # "healthy" görünmeli
 docker compose logs destek # "İlk yönetici oluşturuldu" satırı
 ```
 
-4) HTTPS: `Caddyfile.ornek`'teki alan adını değiştirip sunucudaki Caddy'ye ekleyin (`sudo cp Caddyfile.ornek /etc/caddy/Caddyfile && sudo systemctl reload caddy`). IIS ya da nginx kullanıyorsanız aynı kural: `https://<alan adı>` → `http://127.0.0.1:8080`, **Host başlığı olduğu gibi iletilmeli**.
+4) HTTPS: `Caddyfile.ornek`'teki alan adını değiştirip sunucudaki Caddy'ye ekleyin (`sudo cp Caddyfile.ornek /etc/caddy/Caddyfile && sudo systemctl reload caddy`). IIS ya da nginx kullanıyorsanız aynı kural: `https://<alan adı>` → `http://127.0.0.1:8080`, **Host başlığı olduğu gibi iletilmeli** ve istemcinin adresi eklenmeli (nginx: `proxy_set_header Host $host; proxy_set_header X-Forwarded-For $remote_addr;`; yoksa giriş denemesi sınırı bütün çalışanlar için ortak sayılır).
 
 ### Nasıl çalışır?
 
@@ -65,7 +65,7 @@ docker compose logs destek # "İlk yönetici oluşturuldu" satırı
 
 ```bash
 sha256sum -c SHA256SUMS.txt --ignore-missing        # dosyalar bozulmadan geldi mi
-docker load -i destek-merkezi-1.9.0-docker-imaji.tar.gz
+docker load -i destek-merkezi-1.10.0-docker-imaji.tar.gz
 # sonra bölüm 2'deki adımlar (docker compose up -d)
 ```
 

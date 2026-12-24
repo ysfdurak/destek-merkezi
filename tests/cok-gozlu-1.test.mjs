@@ -145,7 +145,7 @@ test('M76 arama Türkçe harf ve büyük/küçük harf farkını katlar', async 
   for (const [text, q] of [['Okan Taş', 'okan tas'], ['Cengiz Bal', 'cengiz bal'], ['Kadir Özer', 'KADİR ÖZER'], ['İade kabul', 'iade'], ['Çağrı Öztürk', 'cagri ozturk']])
     assert.ok(fold(text).includes(fold(q)), text + ' / ' + q);
   const ui = readFileSync(new URL('../app/ui.tsx', import.meta.url), 'utf8');
-  assert.match(ui, /person\(id\)\?\.code\]\)\]\.join\(' '\)\)\.includes\(fold\(search\)\)/, 'arama sicili de tarar');
+  assert.match(ui, /aramaMetni=birKez\(.*\?\.code\]\)\]\.join\(' '\)\)/, 'arama sicili de tarar');
 });
 
 // Excel biçimi: M29, M43, M69, M71, M81.

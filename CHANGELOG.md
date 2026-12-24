@@ -5,6 +5,14 @@ Sürüm numarası üç yerde aynıdır: `package.json`, `server/surum.mjs` ve bu
 
 ## [Yayımlanmamış]
 
+## [1.10.0] - 2026-12-24
+
+- **Sayıyla destek talebi:** İhtiyacı olan bölüm kişi seçmeden "5 kişi lazım" der; bir ya da birkaç bölüm kendi personelinden gönderir, toplam talebi aşamaz. Reddedilen ya da geri çekilen gönderimin yeri yeniden açılır. Gönderilen kayıt olağan destek kaydıdır: onay, puantaj ve raporlar aynen işler (`lib/talep.mjs`, Destek talepleri ekranı).
+- **Aynı anda kayıt (DST-01):** Bütün veri için tek sürüm vardı; vardiya sonunda aynı anda kaydeden 10 kişiden 8'i "Kayıtlar değişti" hatası alıyordu. Sürüm artık kayıt başına: ayrı kayıtlar birbirini engellemez. Aynı kaydı eski hâliyle kaydeden uyarılır; önceden ekran kendiliğinden yeniden gönderip ötekinin düzeltmesini sessizce eziyordu.
+- **Bir yıllık veri (DST-02):** Listeler 50 satırla açılır, arama her tuşta bütün kontrolleri yeniden hesaplamaz (12 bin destekte liste 6-15 sn → 0,2 sn, arama 16-32 sn → 0,6 sn). Değişen bir şey yoksa dakikalık yenileme 7-15 MB yerine tek satır alır. İşlem geçmişinin son 3 ayı gelir, eskisi düğmeyle.
+- **Ret iletisi (DST-03):** Kaydın neden alınmadığı düğmelerin hemen üstünde yazar; önce formun başında, ekranın dışında kalıyordu.
+- **Hiyerarşi birimi silme:** "Silindi" denen birim ekran yenilenince geri geliyordu; artık gerçekten silinir.
+- **Kurulum:** Kitin bellek sınırı 512 MB → 1 GB; nginx için istemci adresi satırı.
 - **Access istemcisi kaldırıldı (24 Aralık 2026):** Onay uyarılarını göstermiyordu; puantajda izinli görünen kişiye yazılan destek tek tıkla onaylanabiliyordu. Tek arayüz tarayıcı. Eski form sunucudan "tarayıcıdan gir" iletisi alır; kayıtlar etkilenmez.
 - **Yıllar birikmiş puantaj (23 Aralık 2026):** Her istekte bütün puantaj gidiyordu (300 kişi, bir yıl: 24 MB; üç yıl: 72 MB). Artık son 92 gün ve destek girilmiş günler gelir, büyük yanıt sıkıştırılır; puantaj listesinde "Eski kayıtları da getir" düğmesi var. Eski tarihli destek ve aktarım yine tam puantajla denetlenir, pano ve raporların sayıları değişmez. Kaydederken yalnız değişen satır yazılır. Liste 500'er satır açılır, en yeni gün üsttedir. Test: `tests/buyuk-puantaj.test.mjs`.
 - **İngilizce arayüz (23 Aralık 2026):** E-posta taslağının konusu ve metni Ayarlar'da Türkçe kalıyordu, çevrildi. Bütün ekranlar ve indirilen dosyalar artık Türkçe kalıntı için taranıyor (`tests/ekran` › `turkce`).

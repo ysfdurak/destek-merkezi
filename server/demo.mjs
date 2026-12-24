@@ -67,7 +67,7 @@ export function demoManager({ dir, ttlHours = 72, max = 200, perIpHour = 10, idl
       const path = join(dir, name);
       if (!existsSync(path)) return null;
       if (Date.now() - statSync(path).mtimeMs > ttl) { remove(name); return null; }
-      entry = { store: openStore(path), used: 0 };
+      entry = { store: openStore(path, { onbellek: false }), used: 0 };
       open.set(name, entry);
     }
     touch(name, entry);
@@ -86,7 +86,7 @@ export function demoManager({ dir, ttlHours = 72, max = 200, perIpHour = 10, idl
     created.set(ip, limit);
     const token = randomBytes(32).toString('hex');
     const name = fileOf(token);
-    const store = openStore(join(dir, name));
+    const store = openStore(join(dir, name), { onbellek: false });
     const id = randomUUID();
     const state = seed(id, 'demo@ornek.test');
     state.users[0].name = 'Demo Yönetici';

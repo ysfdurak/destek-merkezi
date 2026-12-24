@@ -115,6 +115,7 @@
  "duzen": [
   "#/",
   "#/kayitlar",
+  "#/talepler",
   "#/onay",
   "#/uyumsuz",
   "#/puantaj",
@@ -129,6 +130,18 @@
    "adimlar": [
     {
      "tikla": "text=/Yeni destek|New support/"
+    },
+    {
+     "bekle": 400
+    }
+   ]
+  },
+  {
+   "ad": "Yeni talep",
+   "sayfa": "#/talepler",
+   "adimlar": [
+    {
+     "tikla": "text=/Yeni talep|New request/"
     },
     {
      "bekle": 400

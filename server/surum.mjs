@@ -2,4 +2,4 @@
 // .github/workflows/surum.yml de üçü tutmazsa sürüm paketini durdurur).
 // PROJE: ortak ölçüm servisindeki proje adı (ysfdurak.com → sunucu/olcum/projeler.json).
 export const PROJE = 'destek';
-export const SURUM = '1.9.0';
+export const SURUM = '1.10.0';
