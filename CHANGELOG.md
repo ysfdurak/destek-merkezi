@@ -5,6 +5,8 @@ Sürüm numarası üç yerde aynıdır: `package.json`, `server/surum.mjs` ve bu
 
 ## [Yayımlanmamış]
 
+## [1.10.0] - 2026-12-24
+
 - **Açılış hızı:** `app.js` ve `app.css` sunucudan sıkıştırılmış gider ve değişmediyse yeniden inmez (ETag, 304); ters vekil olmayan ya da sıkıştırması kapalı kurumda da açılış hızlıdır. Demo ziyaretçisine özel açılış sayfası sıkıştırılmaz (`server/statik.mjs`).
 - **Kararı geri alma (DST-07):** Yanlış basılan onay ya da ret, kararı veren kişi tarafından ilk 10 dakikada geri alınır (Onay kutusu › "Az önce verdiğin kararlar" ve kayıt ayrıntısı). Kayıt yeniden bekler, işlem geçmişine yazılır. Sistem onayı, başkasının kararı ve otomatik onay süresi dolmuş kayıt geri alınamaz; reddin yeri bu arada dolduysa ret kalır. Test: `tests/karar-geri-al.test.mjs`.
 - **Telefonda liste (DST-09):** Destek kayıtları ve Uyumsuz destekler telefonda karttır; durum kayıt numarasının yanında, yana kaydırma yok. Kayıtlar, Gösterge paneli ve Raporlar'da süzgeçler "Süz" düğmesinde. 1280 pikselde Uyumsuz destekler satırındaki işlem düğmeleri ekranın dışında kalmıyor.
@@ -13,9 +15,6 @@ Sürüm numarası üç yerde aynıdır: `package.json`, `server/surum.mjs` ve bu
 - **Kalabalık bölümde personel arama (DST-08):** 8 kişiden kalabalık bölümde destek formunda "Ad ya da sicil ara" kutusu çıkar; seçilenler aramadan etkilenmez ve listenin başında durur. Toplu girişteki "Kişileri sabitle" kutusunda da aynısı var. Saat alanı ve puantaj etiketi sığmayınca onay kutusunu görünmez olana kadar sıkıştırıyordu; kutu artık sabit 18 piksel. Test: `tests/personel-secici.test.mjs`, `tests/yuk/test_senaryo.py`.
 - **IPv6'da giriş ve demo sınırı (DIY-02):** bir internet bağlantısı bütün bir IPv6 /64 bloğu alır; tam adresle sayılan deneme sınırı adres değiştirilerek aşılabiliyordu. Sayaçlar artık /64 bloğuyla sayar, IPv4 değişmedi (`server/gercek-ip.mjs` › `sinirAnahtari`).
 - **Duman testi:** günlükte ilk yönetici satırı ararken `docker logs | grep -q` arada yanlış kırmızı verebiliyordu; günlük önce değişkene alınıyor (`kurulum/duman-testi.sh`).
-
-## [1.10.0] - 2026-12-24
-
 - **Sayıyla destek talebi:** İhtiyacı olan bölüm kişi seçmeden "5 kişi lazım" der; bir ya da birkaç bölüm kendi personelinden gönderir, toplam talebi aşamaz. Reddedilen ya da geri çekilen gönderimin yeri yeniden açılır. Gönderilen kayıt olağan destek kaydıdır: onay, puantaj ve raporlar aynen işler (`lib/talep.mjs`, Destek talepleri ekranı).
 - **Aynı anda kayıt (DST-01):** Bütün veri için tek sürüm vardı; vardiya sonunda aynı anda kaydeden 10 kişiden 8'i "Kayıtlar değişti" hatası alıyordu. Sürüm artık kayıt başına: ayrı kayıtlar birbirini engellemez. Aynı kaydı eski hâliyle kaydeden uyarılır; önceden ekran kendiliğinden yeniden gönderip ötekinin düzeltmesini sessizce eziyordu.
 - **Bir yıllık veri (DST-02):** Listeler 50 satırla açılır, arama her tuşta bütün kontrolleri yeniden hesaplamaz (12 bin destekte liste 6-15 sn → 0,2 sn, arama 16-32 sn → 0,6 sn). Değişen bir şey yoksa dakikalık yenileme 7-15 MB yerine tek satır alır. İşlem geçmişinin son 3 ayı gelir, eskisi düğmeyle.
