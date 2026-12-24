@@ -315,7 +315,7 @@ td small .over-tag{margin-left:6px}.person-over{flex-basis:100%;display:flex;fle
 .suz-bar{display:flex;align-items:center;gap:10px;padding:12px 16px;font-size:12px;color:#5b6b62}.suz-bar .button{min-height:48px;font-size:14px}.suz-bar>span{flex:1;min-width:0}.suz-bar .suz-yan{margin-left:auto}.suz-acik{transform:rotate(180deg)}
 .suz-ara{padding:14px 16px 0}.suz-ic{display:none!important}.suz-ic.acik{display:flex!important;padding-top:4px!important}.suz-ic .genis{display:none}.suz-ic.acik select,.suz-ic.acik input:not([type=checkbox]),.suz-ic.acik .picker-button{min-height:48px;font-size:16px}
 /* Tablo satırı karta döner: kayıt no ile durum aynı satırda, yana kaydırma yok */
-.kart-tablo,.kart-tablo tbody{display:block;white-space:normal}.kart-tablo thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.kart-tablo,.kart-tablo tbody{display:block;white-space:normal}.kart-tablo thead{display:none}
 .kart-tablo tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"kod durum" "akis akis" "orta tur" "islem islem";gap:8px 12px;padding:14px 16px;border-bottom:1px solid var(--line)}
 .kart-tablo tbody tr:last-child{border-bottom:0}.kart-tablo td{display:block;padding:0;border:0;min-width:0}
 .kart-tablo .k-kod{grid-area:kod}.kart-tablo .k-durum{grid-area:durum;text-align:right}.kart-tablo .k-akis{grid-area:akis}.kart-tablo .k-orta{grid-area:orta}.kart-tablo .k-tur{grid-area:tur;text-align:right}.kart-tablo .k-islem{grid-area:islem}.kart-tablo .k-ok{display:none}
