@@ -5,7 +5,7 @@ import { readFileSync, mkdirSync } from 'node:fs';
 import { createHash, randomBytes, randomUUID, scrypt, scryptSync, timingSafeEqual } from 'node:crypto';
 import { dirname, resolve } from 'node:path';
 import { networkInterfaces } from 'node:os';
-import { gercekIp } from './gercek-ip.mjs';
+import { gercekIp, sinirAnahtari } from './gercek-ip.mjs';
 import { fileURLToPath } from 'node:url';
 import { addDays, applyAction, record, sampleHistory, scoped, seed, withScope } from '../lib/domain.mjs';
 import { gzip } from 'node:zlib';
@@ -174,7 +174,8 @@ export function createApplication(config, { send = null, ownAddress = null, fetc
   // Vekil arkasında gerçek IP yalnız güvenilen vekilden okunur; istemcinin yazdığı başlık sınırları aşmaya yetmez (gercek-ip.mjs).
   // Kurulum bildirimi ve sürüm kontrolü: yalnız kurum kurulumunda, yalnız yöneticinin onayıyla (server/kurulum.mjs).
   const haber = demo ? null : kurulumHaberlesme(mainStore.db, { bildirimUrl: config.haberlesme?.bildirimUrl, surumUrl: config.haberlesme?.surumUrl, dil: config.dil, fetcher });
-  const clientIp = req => proxy ? gercekIp(req) : req.socket.remoteAddress;
+  // Yalnız sınır sayaçlarında kullanılır: IPv6 /64 bloğuna indirgenir (DIY-02)
+  const clientIp = req => sinirAnahtari(proxy ? gercekIp(req) : req.socket.remoteAddress);
   const loginAttempts = new Map();
   const accountAttempts = new Map();
   // Aynı hesaba aynı adresten 15 dakikada 5 hatalı denemeden sonra o hesap o adreste geçici olarak kilitlenir (proxy

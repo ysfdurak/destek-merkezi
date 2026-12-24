@@ -153,3 +153,11 @@ test('demo dolunca en uzun süredir boşta (en az 1 saat) duran alan silinir; he
   assert.ok(kalan.includes(a), 'daha az boşta olan kaldı');
   assert.equal(app.demo.summary().rows.some(r => r.tur === 'yer_acildi'), true, 'sayaçta görünür');
 });
+
+test('hesap kilidi: aynı IPv6 bağlantısı adres değiştirerek kilidi aşamaz (DIY-02)', async t => {
+  const { call } = await kurum(t);
+  const gir = (password, ip) => call('/api/login', { body: { email: 'admin@example.com', password }, ip });
+  for (let i = 0; i < 5; i++) assert.equal((await gir('yanlis-parola-xx', `2a02:1:2:3::${i + 1}`)).status, 401);
+  assert.equal((await gir('yanlis-parola-xx', '2a02:1:2:3:aaaa::9')).status, 429);
+  assert.equal((await gir('Ilk-Parola-123456', '2a02:1:2:4::1')).status, 200, 'başka bağlantı kilitlenmez');
+});
