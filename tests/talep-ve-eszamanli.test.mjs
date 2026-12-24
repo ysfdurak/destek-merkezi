@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createApplication } from '../server/main.mjs';
 import { openStore } from '../server/store.mjs';
-import { addDays, applyAction, scoped, seed, today } from '../lib/domain.mjs';
+import { addDays, applyAction, record, scoped, seed, today } from '../lib/domain.mjs';
 import { gonderilen, kalan, talepDurumu } from '../lib/talep.mjs';
 
 const PAROLA = 'cok-gizli-parola-1';
@@ -81,6 +81,16 @@ test('değişmeyen durum yeniden gitmez; bellekteki kopya veritabanıyla aynı k
   assert.equal((await fetch(k.app.baseUrl.origin + '/api/state', { headers: { cookie: top.cookie, 'x-bilinen': 'x' } })).status, 401, 'pasif hesap kısa yanıt da alamaz');
   const bellek = k.app.store.read().state, taze = openStore(k.app.store.db.prepare('PRAGMA database_list').get().file, { onbellek: false }).read().state;
   for (const alan of ['supports', 'users', 'people', 'events', 'settings', 'requests']) assert.deepEqual(JSON.parse(JSON.stringify(bellek[alan])), taze[alan], alan);
+});
+
+test('aynı milisaniyede yazılan iki işlemin sırası yeniden açılışta değişmez', () => {
+  const dosya = join(mkdtempSync(join(tmpdir(), 'destek-sira-')), 'd.sqlite'), depo = openStore(dosya), s = seed('o', 'o@f.test'), an = new Date();
+  depo.initialize('o', s, 'x');
+  depo.read();
+  for (const ad of ['birinci', 'ikinci']) depo.update(d => { record(d.state, d.state.users[0], ad, ad, an); });
+  const ilk = x => x.read().state.events.slice(0, 2).map(e => e.action);
+  assert.deepEqual(ilk(depo), ['ikinci', 'birinci']);
+  assert.deepEqual(ilk(openStore(dosya)), ['ikinci', 'birinci']);
 });
 
 test('silinen hiyerarşi birimi yenilemeden sonra geri gelmez', async t => {

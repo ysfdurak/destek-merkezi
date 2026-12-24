@@ -558,7 +558,8 @@ class SenaryoTesti(unittest.TestCase):
         # 390 px'te tablolar ve sekmeler kartın dışına taşıyordu ama kaydırma ipucu yoktu; sayfa sonunu
         # "Geri bildirim ver" düğmesi örtüyordu.
         sayfa = self._demo(genislik=390)
-        senaryo.menu(sayfa, "Destek kayıtları")
+        # Destek kayıtları telefonda artık karttır ve taşmaz (DST-09); taşan tablo olarak kullanıcı tanımları denenir.
+        self._ekran(sayfa, "Tanımlar ve kullanıcılar")
         kap = sayfa.locator("main .table-scroll").first
         olcu = kap.evaluate("e => ({ tasar: e.scrollWidth > e.clientWidth, arka: getComputedStyle(e).backgroundImage })")
         self.assertTrue(olcu["tasar"])
@@ -660,6 +661,51 @@ class SenaryoTesti(unittest.TestCase):
         self.assertIn("Salt okunur görünüm", main)
         self.assertNotIn("incele ve sonuçlandır", main)
         self.assertGreater(sayfa.locator("main tbody tr").count(), 0)
+
+    def test_karar_geri_alinir(self):
+        """DST-07: yanlış basılan onay, kararı verene ilk dakikalarda geri alma düğmesi gösterir; başka rol görmez."""
+        sayfa = self._demo()
+        senaryo.menu(sayfa, "Onay kutusu")
+        kart = sayfa.locator(".approval-card").first
+        kod = kart.locator(".code").inner_text()
+        kart.get_by_role("button", name="Onayla").click()
+        serit = sayfa.locator(".son-karar li").filter(has_text=kod)
+        serit.wait_for()
+        self.assertIn("Onaylandı", serit.inner_text())
+        serit.get_by_role("button", name="Geri al").click()
+        sayfa.locator(".toast").filter(has_text="Karar geri alındı").wait_for()
+        self.assertEqual(sayfa.locator(".son-karar").count(), 0)
+        self.assertEqual(sayfa.locator(".approval-card").filter(has_text=kod).count(), 1)
+        sayfa.locator(".approval-card").filter(has_text=kod).get_by_role("button", name="Onayla").click()
+        serit.wait_for()
+        sayfa.locator(".test-bar select").select_option("u-read")
+        senaryo.menu(sayfa, "Onay kutusu")
+        self.assertEqual(sayfa.locator(".son-karar").count(), 0)
+
+    def test_telefonda_kart_ve_suzgec_1280de_islem_dugmeleri(self):
+        """DST-09: telefonda durum ilk bakışta görünür, tablo yana kaymaz, süzgeçler tek düğmede. 1280 pikselde "Uyumsuz destekler"
+        satırındaki işlem düğmeleri ekranın dışında kalmaz."""
+        sayfa = self._demo()
+        self._ekran(sayfa, "Uyumsuz destekler")
+        tablo = sayfa.locator("main .uyumsuz")
+        self.assertLessEqual(tablo.evaluate("t => t.parentElement.scrollWidth - t.parentElement.clientWidth"), 1)
+        sayfa.set_viewport_size({"width": 390, "height": 844})
+        self.assertLessEqual(tablo.evaluate("t => t.parentElement.scrollWidth - t.parentElement.clientWidth"), 1)
+        for b in tablo.locator("tbody tr").first.get_by_role("button").all():
+            self.assertGreaterEqual(b.bounding_box()["height"], 48)
+        self._ekran(sayfa, "Destek kayıtları")
+        satir = sayfa.locator("main .kart-tablo tbody tr").first
+        kod, durum = satir.locator(".code").bounding_box(), satir.locator(".badge").bounding_box()
+        self.assertLess(abs(kod["y"] - durum["y"]), 12, "kayıt no ile durum aynı satırda")
+        self.assertLessEqual(durum["x"] + durum["width"], 390)
+        self.assertFalse(sayfa.get_by_label("Lokasyon").first.is_visible())
+        self.assertTrue(sayfa.get_by_label("Kayıt ara").is_visible(), "arama kapalı süzgeçte de durur")
+        sayfa.get_by_role("button", name="Süz", exact=True).click()
+        sayfa.get_by_label("Durum", exact=True).select_option("approved")
+        sayfa.get_by_role("button", name="Süz (1)").click()
+        self.assertFalse(sayfa.get_by_label("Lokasyon").first.is_visible())
+        self._ekran(sayfa, "Gösterge paneli")
+        self.assertLess(sayfa.locator("main .dash-kpis .stat").first.bounding_box()["y"], 844, "ilk sayı ilk ekranda")
 
 
 if __name__ == "__main__":

@@ -6,6 +6,7 @@ import { createHash, randomBytes, randomUUID, scrypt, scryptSync, timingSafeEqua
 import { dirname, resolve } from 'node:path';
 import { networkInterfaces } from 'node:os';
 import { gercekIp, sinirAnahtari } from './gercek-ip.mjs';
+import { statikSunucu } from './statik.mjs';
 import { fileURLToPath } from 'node:url';
 import { addDays, applyAction, record, sampleHistory, scoped, seed, withScope } from '../lib/domain.mjs';
 import { gzip } from 'node:zlib';
@@ -46,7 +47,7 @@ const KAYIT_TABLOLARI = ['locations','departments','people','users','supports','
 /** İstekteki kayıt sürümleri: [[tablo, kimlik], sürüm]. Düzenlenen kaydın sürümü zorunludur (yoksa denetim atlanabilirdi). */
 function kayitSurumleri({ kayitlar, payload:p = {}, action }) {
   if (!kayitlar || Array.isArray(kayitlar) || typeof kayitlar !== 'object') throw new RequestError(400,'İstek okunamadı.');
-  const table = action==='definition' ? p?.kind : { support:'supports', decision:'supports', cancel:'supports', resolve:'supports', closeWindow:'windows', deleteOrgUnit:'orgUnits', settings:'settings', orgLevels:'settings', request:'requests', closeRequest:'requests' }[action];
+  const table = action==='definition' ? p?.kind : { support:'supports', decision:'supports', undoDecision:'supports', cancel:'supports', resolve:'supports', closeWindow:'windows', deleteOrgUnit:'orgUnits', settings:'settings', orgLevels:'settings', request:'requests', closeRequest:'requests' }[action];
   const id = table==='settings' ? 'config' : action==='definition' ? p?.value?.id : p?.id;
   if (table && id && !Object.hasOwn(kayitlar,table+':'+id)) throw new RequestError(409,'Bu kaydı sen açtıktan sonra başka biri değiştirdi.');
   return Object.entries(kayitlar).slice(0,50).map(([key,seen]) => [[key.slice(0,key.indexOf(':')),key.slice(key.indexOf(':')+1)],Number(seen)||0]).filter(([[t]]) => KAYIT_TABLOLARI.includes(t));
@@ -195,6 +196,7 @@ export function createApplication(config, { send = null, ownAddress = null, fetc
   const geriBildirim = !olcum && config.geriBildirim?.kapali !== true;
   const gbAdres = String(config.geriBildirim?.adres ?? '').trim().replace(/[^A-Za-z0-9.@_+-]/g, '');
   const csp = `default-src 'self'; script-src 'self'${olcum ? ' '+OLCUM : ''}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'${olcum ? ' '+OLCUM : ''}; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`;
+  const statikGonder = statikSunucu();
   const assets = new Map([
     ['/', ['index.html','text/html; charset=utf-8']],
     ['/app.js', ['app.js','text/javascript; charset=utf-8']],
@@ -330,8 +332,9 @@ export function createApplication(config, { send = null, ownAddress = null, fetc
         let body;
         try { body = readFileSync(resolve(ROOT,'public',path.slice(1))); }
         catch (error) { if (error.code !== 'ENOENT') throw error; throw new RequestError(404,'Sayfa bulunamadı.'); }
-        res.writeHead(200, { 'Content-Type':'text/javascript; charset=utf-8', 'Cache-Control':'public, max-age=31536000, immutable' });
-        return res.end(body);
+        res.setHeader('Content-Type','text/javascript; charset=utf-8');
+        res.setHeader('Cache-Control','public, max-age=31536000, immutable');
+        return statikGonder(req,res,path,body);
       }
       if (req.method === 'GET' && assets.has(path)) {
         const [file,type] = assets.get(path);
@@ -353,9 +356,10 @@ export function createApplication(config, { send = null, ownAddress = null, fetc
         // HTML olarak gelir (telefonda app.js inip çalışmadan görünür). Yanıt ziyaretçiye özeldir; no-store: geri tuşunda
         // eski kopya "demo alanın yok" deyip var olan alanı sıfırlatmasın.
         const giris = demo && file === 'index.html' && !plainRemote(req) && !sessionUser(req,store && store.read(),store) ? girisKoy(body.toString('utf8'),req,Boolean(store)) : null;
-        res.writeHead(200, { 'Content-Type':type, 'Cache-Control':giris ? 'no-store' : 'no-cache' });
-        res.end(giris ?? body);
-        return;
+        res.setHeader('Content-Type',type);
+        res.setHeader('Cache-Control',giris ? 'no-store' : 'no-cache');
+        if (giris) return res.end(giris); // ziyaretçiye özel: sıkıştırılmaz, etiketi olmaz
+        return statikGonder(req,res,path,body);
       }
       if (req.method === 'POST' && req.headers.origin !== baseUrl.origin) throw new RequestError(403,'Geçersiz istek kaynağı.');
       if (path.startsWith('/api/') && path !== '/api/startup' && plainRemote(req)) throw new RequestError(403,HTTPS_REQUIRED);

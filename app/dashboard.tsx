@@ -3,8 +3,9 @@
 import React, { useMemo, useState } from 'react';
 import { Download, TriangleAlert, ArrowUpRight } from 'lucide-react';
 import { dashboard, autoGrain, analytics, dashboardSheets, rangeProblem } from '../lib/dashboard.mjs';
-import { access, addDays, rankablePeople, today } from '../lib/domain.mjs';
+import { access, addDays, dateText, rankablePeople, today } from '../lib/domain.mjs';
 import DeptPicker from './dept-picker';
+import Suzgec from './suzgec';
 import OrgFilter, { orgDeptSet } from './org-filter';
 import { levels, plural, lower, rollup, ancestorAt } from '../lib/org.mjs';
 import { ara } from '../lib/ortak-metin.mjs';
@@ -119,7 +120,8 @@ export default function Dashboard({ s, u, idx, deptName: baseDeptName, onOpenMis
 
   const matrixMax = d ? Math.max(1, ...d.matrixDepts.flatMap((f: string) => d.matrixDepts.map((t: string) => d.matrix[f]?.[t] ?? 0))) : 1;
   return <>
-    <section className="panel dash-filters">
+    <section className="panel"><Suzgec className="dash-filters" ozet={dateText(from) + ' – ' + dateText(to)} yan={<button className="button suz-yan" aria-label="Excel'e aktar" disabled={!d} onClick={exportXlsx}><Download size={16} />Excel</button>}
+      sayi={[grainSel !== 'auto', loc !== 'all', shiftSel !== 'all', org.ids.length > 0, deptSel.length > 0, level > 1, topN !== 10].filter(Boolean).length}>
       <label>Başlangıç<input type="date" value={from} max={to} onChange={e => setFrom(e.target.value)} /></label>
       <label>Bitiş<input type="date" value={to} min={from} onChange={e => setTo(e.target.value)} /></label>
       <label>Gruplama<select value={grainSel} onChange={e => setGrainSel(e.target.value)}><option value="auto">Otomatik ({grainName[valid ? autoGrain(from, to) : 'day']})</option><option value="day">Gün</option><option value="week">Hafta</option><option value="month">Ay</option></select></label>
@@ -131,8 +133,8 @@ export default function Dashboard({ s, u, idx, deptName: baseDeptName, onOpenMis
       <label>Gösterim<select value={topN} onChange={e => setTopN(+e.target.value)}><option value={10}>En yoğun 10</option><option value={20}>En yoğun 20</option><option value={50}>En yoğun 50</option><option value={9999}>Tümü</option></select></label>
       <div className="dash-quick">{[[7, 'Son 7 gün'], [28, 'Son 4 hafta'], [90, 'Son 3 ay']].map(([n, t]: any) => <button key={n} className="button small" onClick={() => { setFrom(addDays(today(), -(n - 1))); setTo(today()); }}>{t}</button>)}{rangeError && <span className="footnote" role="status">{rangeError}</span>}</div>
       <label className="checkbox-line"><input type="checkbox" checked={showMismatch} onChange={e => { setShowMismatch(e.target.checked); writePref(e.target.checked); }} />Uyumsuz destekleri göster</label>
-      <button className="button" disabled={!d} onClick={exportXlsx}><Download size={16} />Excel'e aktar</button>
-    </section>
+      <button className="button genis" disabled={!d} onClick={exportXlsx}><Download size={16} />Excel'e aktar</button>
+    </Suzgec></section>
     {!d ? <section className="panel"><div className="empty"><strong>Geçerli bir tarih aralığı ve en az bir bölüm seçin.</strong></div></section> : <>
       <div className="stats dash-kpis">
         {/* Planlanan (onaylı ama gerçekleşmemiş) kayıt "Onay bekleyen" kartının altında yazıyordu; başka bir durum (M57). */}

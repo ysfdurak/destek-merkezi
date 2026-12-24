@@ -303,3 +303,23 @@ td small .over-tag{margin-left:6px}.person-over{flex-basis:100%;display:flex;fle
 .talep-cubuk{height:10px;border-radius:5px;background:var(--line);overflow:hidden}.talep-cubuk div{height:100%;background:var(--teal)}
 .talep-kimden{border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:0}.talep-kimden legend{padding:0 6px;font-size:12px}.talep-kimden>div{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:8px}.talep-kimden label{display:flex;flex-direction:row;align-items:center;gap:7px;min-height:32px;font-weight:400}.talep-kimden input{width:auto}
 .inline-warning.bilgi{background:#eef6f9;border-color:#cfe3ea;color:#24505f}
+
+/* Süzgeç kutusu (app/suzgec.tsx): geniş ekranda düğme yok, alanlar açık; telefonda "Süz" düğmesiyle açılır (DST-09) */
+.suz-bar{display:none}.suz-ara{padding:20px 22px 0}.suz-ara+.suz-bar+.filters{padding-top:10px}
+/* Uyumsuz destekler: uzun uyumsuzluk metni sarar; tek satırda kalınca 1280 pikselde işlem düğmeleri ekranın dışında kalıyordu */
+.uyumsuz td{padding-left:14px;padding-right:14px;vertical-align:top}.uyumsuz th{padding-left:14px;padding-right:14px}
+.uyumsuz .k-orta{white-space:normal;min-width:190px;overflow-wrap:anywhere}.uyumsuz .k-akis .flow{white-space:normal}.uyumsuz .row-actions{flex-wrap:nowrap}
+/* Az önce verilen kararlar (DST-07) */
+.son-karar{padding:16px 20px}.son-karar strong{font-size:13px}.son-karar ul{list-style:none;margin:10px 0 0;padding:0}.son-karar li{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line);font-size:13px}.son-karar li>span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
+@media(max-width:760px){
+.suz-bar{display:flex;align-items:center;gap:10px;padding:12px 16px;font-size:12px;color:#5b6b62}.suz-bar .button{min-height:48px;font-size:14px}.suz-bar>span{flex:1;min-width:0}.suz-bar .suz-yan{margin-left:auto}.suz-acik{transform:rotate(180deg)}
+.suz-ara{padding:14px 16px 0}.suz-ic{display:none!important}.suz-ic.acik{display:flex!important;padding-top:4px!important}.suz-ic .genis{display:none}.suz-ic.acik select,.suz-ic.acik input:not([type=checkbox]),.suz-ic.acik .picker-button{min-height:48px;font-size:16px}
+/* Tablo satırı karta döner: kayıt no ile durum aynı satırda, yana kaydırma yok */
+.kart-tablo,.kart-tablo tbody{display:block;white-space:normal}.kart-tablo thead{display:none}
+.kart-tablo tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"kod durum" "akis akis" "orta tur" "islem islem";gap:8px 12px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.kart-tablo tbody tr:last-child{border-bottom:0}.kart-tablo td{display:block;padding:0;border:0;min-width:0}
+.kart-tablo .k-kod{grid-area:kod}.kart-tablo .k-durum{grid-area:durum;text-align:right}.kart-tablo .k-akis{grid-area:akis}.kart-tablo .k-orta{grid-area:orta}.kart-tablo .k-tur{grid-area:tur;text-align:right}.kart-tablo .k-islem{grid-area:islem}.kart-tablo .k-ok{display:none}
+.kart-tablo .flow{flex-wrap:wrap;gap:4px 8px;font-size:14px}.kart-tablo .flow strong{font-size:14px}.kart-tablo .code{font-size:14px}
+.kart-tablo.uyumsuz tbody tr{grid-template-areas:"kod durum" "akis tur" "orta orta" "islem islem"}.kart-tablo .row-actions{flex-wrap:wrap;justify-content:flex-start}.kart-tablo .row-actions .button{min-height:48px;padding:8px 16px;font-size:14px}
+.son-karar li{flex-wrap:wrap}.son-karar li .button{min-height:48px}
+}
