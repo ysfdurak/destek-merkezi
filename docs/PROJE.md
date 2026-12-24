@@ -15,6 +15,25 @@ Yaşayan belge: kod değişince aynı PR'da güncellenir. 22 Aralık 2026'da ad�
 
 **Nerede ne var:** iş kuralları [Kurallar_ve_Kararlar.md](Kurallar_ve_Kararlar.md) · kim ne görür [Yetki tablosu](#yetki-tablosu--18-aralık-2026) · dosyalar [Kodun haritası](#kodun-haritası) · mülakat [MULAKAT.md](MULAKAT.md) · kurulum [SUNUCU_KURULUMU.md](SUNUCU_KURULUMU.md) · çeviri [CEVIRI.md](CEVIRI.md)
 
+## Kalabalık bölümde personel seçme · 24 Aralık 2026
+
+- **Sorun:** 108 kişilik bölümde destek formu alt alta 108 kutu gösteriyordu, arama yoktu. Ayrıca kişi seçilince satıra gelen saat alanı ve "Puantaj henüz girilmedi" etiketi onay kutusunu 0,3 piksele sıkıştırıyor, seçim geri alınamıyordu.
+- **Şimdi:** Bölümde 8'den çok kişi varsa ad ya da sicille arama kutusu çıkar. Seçilenler hep üsttedir; arama yalnız kalanları süzer. Aramada harf ve sözcük sırası önemsizdir ("yildiz isil" → Işıl Yıldız), Enter formu göndermez.
+- **İçeride:** Liste tek yerde kurulur (`lib/domain.mjs`), form yalnız çizer (`app/support-form.tsx`):
+
+```js
+export function secimListesi(people, selectedIds, sorgu = '') {
+  const secilen = new Set(selectedIds);
+  return { secili: people.filter(p => secilen.has(p.id)), diger: people.filter(p => !secilen.has(p.id) && ara(sorgu, p.name, p.code)) };
+}
+```
+
+- **Neden seçilenler süzülmüyor:** "Okan" ararken önce seçtiğin Hüseyin kaybolsaydı formda kaç kişi olduğunu yalnız sayaçtan bilirdin; yanlış kişiyle onaya gönderirdin.
+- **Neden kutu eziliyordu:** Esnek satırda (flex) sabit genişlik verilmeyen öğe, yer daralınca sıfıra kadar küçülebilir. `flex:0 0 18px` "büyüme, küçülme, 18 piksel" demektir.
+- **İki yer, tek kutu:** Toplu girişteki "Kişileri sabitle" de aynı aramayı kullanır (`app/person-search.tsx`).
+- **Yapılmayan:** "Son desteğe gidenler" kısayolu denetimde önerilmişti, eklenmedi.
+- **Test:** `tests/personel-secici.test.mjs` (kural), `tests/yuk/test_senaryo.py` › `test_kalabalik_bolumde_personel_arama` (tarayıcıda 100 kişi eklenip 1280 ve 390 pikselde kutunun boyu ölçülür).
+
 ## Yedek ayarı doğrulaması · 23 Kasım 2026 (1.7.2)
 
 - **Ne değişti:** `yedek.saklanacak` (ya da `BACKUP_KEEP`) 0 veya geçersizken sunucu açılmaz, hata verir. Önceden yedek alınıyor, hemen ardından eski kopyalarla birlikte siliniyordu; ekranda "son yedek" görünse de klasör boştu.
@@ -44,7 +63,7 @@ Yaşayan belge: kod değişince aynı PR'da güncellenir. 22 Aralık 2026'da ad�
 
 ## Başka cihazdan giriş HTTPS ister · 19 Kasım 2026 (1.6.0)
 
-- **Sahte IP başlığı:** Sunucu (VPS) demosunda IP başına saatlik demo alanı sınırı `CF-Connecting-IP` / `X-Forwarded-For` başlığının ilk değerinden okunuyordu; alan adı Cloudflare'den geçmiyorsa herkes bu başlığı yazıp sınırı aşabilirdi. `server/gercek-ip.mjs` başlıkları yalnız güvenilen vekilden (özel ağdaki Caddy, Cloudflare aralıkları) kabul eder. Test: `tests/gercek-ip.test.mjs`.
+- **Sahte IP başlığı:** Sunucu (VPS) demosunda IP başına saatlik demo alanı sınırı `CF-Connecting-IP` / `X-Forwarded-For` başlığının ilk değerinden okunuyordu; alan adı Cloudflare'den geçmiyorsa herkes bu başlığı yazıp sınırı aşabilirdi. `server/gercek-ip.mjs` başlıkları yalnız güvenilen vekilden (özel ağdaki Caddy, Cloudflare aralıkları) kabul eder. Test: `tests/gercek-ip.test.mjs`. 24 Aralık 2026: sayaçlar IPv6'da tam adres yerine /64 bloğunu sayar (`sinirAnahtari`); bir ev bağlantısı o bloğun içinde istediği kadar adres üretebilir.
 
 - **Önceki durum:** Küçük işletme profili yerel ağa HTTP ile açılabiliyordu. Telefondan veya ikinci bilgisayardan girişte parola ve oturum çerezi ağda şifresiz gidiyordu.
 - **Şimdi:** HTTPS'siz kurulumda yalnız uygulamanın kurulu olduğu bilgisayardan giriş yapılır. Başka bir cihaz giriş ekranında "bağlantı şifreli değil, https:// adresini iste" uyarısını görür; giriş ve bütün API istekleri `HTTPS_REQUIRED` iletisiyle reddedilir. Daha önce alınmış bir oturum çerezi de HTTP üzerinden işe yaramaz.
@@ -324,6 +343,7 @@ olabilir. Kapsam açılmasaydı müdür ekranda gördüğü kaydın hatırlatmas
 | `lib/dashboard.mjs` | Dashboard hesapları (dönemler, kayıt ve kişi sayıları, destek matrisi, uyumsuz destek özeti) ve `analytics()` (takvim, vardiya, kanal, gecikme, onay süresi, personel). |
 | `lib/reports.mjs` | **V1.2.** Rapor merkezi raporları. |
 | `app/bulk.tsx` | **V1.2.** Toplu destek girişi ekranı. |
+| `app/support-form.tsx` | Destek kaydı formu: bölüm, tarih, vardiya, personel arama ve kişi başı saat. |
 | `app/report-center.tsx` | **V1.2.** Rapor merkezi ekranı, Excel ve yazdırma. |
 | `app/dashboard.tsx` | **Yeni.** Dashboard ekranı. |
 | `lib/import.mjs` | **Yeni.** Excel satırlarını sunucunun beklediği biçime çevirir (tarih, saat, durum kodu, sütun eşleştirme). |
@@ -486,14 +506,11 @@ Dönem kapalıysa yalnızca yönetici geri çekebilir. Yeniden gönderilen kayı
 
 ## Bilinen açıklar ve sonraki adımlar
 
-- **`xlsx` paketi:** Sürüm 0.18.5'te bilinen iki açık var; düzeltilmiş sürüm npm'de değil, SheetJS'in kendi sunucusunda. İnternete açık bir bilgisayarda proje klasöründe şu komutu çalıştır, sonra `npm run build` ve `npm test`:
-  `npm install https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz`
+- **`xlsx` paketi:** npm'deki sürüm eski ve açıklı olduğu için düzeltilmiş 0.20.3 depoda durur (`vendor/xlsx-0.20.3.tgz`, `package.json` oradan kurar). Yeni sürüm çıkarsa dosya elle değişir.
 - **Access istemcisi:** 24 Aralık 2026'da kaldırıldı (kullanıcı kararı, denetim DST-04). Onay uyarılarını göstermiyordu; iki istemciyi eş tutmak her kuralı iki kez yazmak demekti. Eski form 410 ve "tarayıcıdan gir" iletisi alır.
-- **V2'ye kalanlar:**
-  - İlişkisel tablolar ve kayıt bazında kilit
+- **V2'ye kalanlar** (vardiya tanımı, kişi başı saat, kayıt başına sürüm ve sayıyla talep 1.3–1.10'da geldi):
+  - İlişkisel tablolar
   - Sunucu tarafında rapor hesabı ve sayfalama
-  - Vardiya tanımı
-  - Adetle talep ve kişi bazında saat
   - SMTP e-posta
   - Windows servisi kurulumu
 
