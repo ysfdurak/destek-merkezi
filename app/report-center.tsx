@@ -5,8 +5,9 @@ import { Download, Printer, FileSpreadsheet, Files } from 'lucide-react';
 import { REPORTS, buildReport, buildAll, SHEET_NAMES } from '../lib/reports.mjs';
 import { rangeProblem } from '../lib/dashboard.mjs';
 import { display, fileText, infoSheet } from '../lib/excel.mjs';
-import { access, addDays, rankablePeople, today } from '../lib/domain.mjs';
+import { access, addDays, dateText, rankablePeople, today } from '../lib/domain.mjs';
 import DeptPicker from './dept-picker';
+import Suzgec from './suzgec';
 import OrgFilter, { orgDeptSet } from './org-filter';
 import { levels, plural, lower } from '../lib/org.mjs';
 
@@ -68,7 +69,8 @@ export default function ReportCenter({ s, u, idx, download, route = {}, onRoute 
     setTimeout(() => { window.print(); setPrinting(null); }, 150);
   }
   return <>
-    <section className="panel dash-filters">
+    <section className="panel"><Suzgec className="dash-filters" ozet={dateText(from) + ' – ' + dateText(to)}
+      sayi={[loc !== 'all', shift !== 'all', org.ids.length > 0, deptSel.length > 0, groupLevel > 1].filter(Boolean).length}>
       <label>Başlangıç<input type="date" value={from} max={to} onChange={e => setFrom(e.target.value)} /></label>
       <label>Bitiş<input type="date" value={to} min={from} onChange={e => setTo(e.target.value)} /></label>
       <label>Lokasyon<select value={loc} onChange={e => { setLoc(e.target.value); setDeptSel([]); }}><option value="all">Tüm lokasyonlar</option>{s.locations.map((l: any) => <option key={l.id} value={l.id}>{l.name}</option>)}</select></label>
@@ -77,7 +79,7 @@ export default function ReportCenter({ s, u, idx, download, route = {}, onRoute 
       {lv.length > 1 && <label>Gruplama düzeyi<select value={Math.min(groupLevel, lv.length)} onChange={e => setGroupLevel(+e.target.value)}>{lv.map((n: string, i: number) => <option key={i} value={i + 1}>{n}</option>)}</select></label>}
       {(s.shifts ?? []).length > 0 && <label>Vardiya<select value={shift} onChange={e => setShift(e.target.value)}><option value="all">Tüm vardiyalar</option>{s.shifts.map((x: any) => <option key={x.id} value={x.id}>{x.name}</option>)}<option value="none">Vardiyasız</option></select></label>}
       <div className="dash-quick">{[[7, 'Son 7 gün'], [30, 'Son 30 gün']].map(([n, t]: any) => <button key={n} className="button small" onClick={() => { setFrom(addDays(today(), -(n - 1))); setTo(today()); }}>{t}</button>)}{rangeError && <span className="footnote" role="status">{rangeError}</span>}<button className="button small" onClick={() => { const t = today(); setFrom(t.slice(0, 8) + '01'); setTo(t); }}>Bu ay</button></div>
-    </section>
+    </Suzgec></section>
     <div className="report-cards">{reports.map(r => <button key={r.id} className={'report-card' + (kind === r.id ? ' selected' : '')} onClick={() => setKind(r.id)}><FileSpreadsheet size={18} /><strong>{r.name}</strong><span>{r.description}</span></button>)}</div>
     <section className="panel">
       <div className="panel-head"><div><h2>Önizleme</h2><p>Seçili rapor, yukarıdaki filtrelerle</p></div>

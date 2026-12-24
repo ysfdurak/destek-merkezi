@@ -3,6 +3,12 @@ import { DatabaseSync } from 'node:sqlite';
 import { addDays, today } from '../lib/domain.mjs';
 
 const tables = ['locations','departments','people','users','supports','attendance','volumes','windows','events','notifications','imports','shifts','orgUnits','requests','settings'];
+// Başa eklenen (unshift) kayıtlar: aynı milisaniyede yazılan ikisinin sırası da korunsun diye en eskisi önce yazılır, tersten okunur.
+// Önceden ekranda "yeni üstte" duran iki işlem sunucu yeniden başlayınca yer değiştiriyordu (24 Aralık 2026).
+const bastan = new Set(['imports','notifications','events']);
+// Satırı yerinde değiştirilmeyen tablolar: puantaj aktarımı satırı yenisiyle değiştirir, işlem kaydı hiç değişmez. Veritabanındaki hâliyle
+// aynı olduğu bilinen nesne kaydederken yeniden metne çevrilmez; bir yıllık veride her kayıt 42 bin satırı boşuna çeviriyordu (DST-06).
+const yerindeDegismez = new Set(['attendance','events']);
 const relations = {
   departments: { location_id: 'locationId' },
   people: { dept_id: 'deptId' },
@@ -39,7 +45,7 @@ export function openStore(path, { onbellek = true } = {}) {
     CREATE TABLE IF NOT EXISTS requests (id TEXT PRIMARY KEY, data TEXT NOT NULL); -- sayıyla destek talebi (1.10)
     CREATE TABLE IF NOT EXISTS local_config (id TEXT PRIMARY KEY, demo INTEGER NOT NULL);
   `);
-  const reader = Object.fromEntries(tables.map(table => [table, db.prepare(`SELECT id, data FROM ${table} ORDER BY rowid`)]));
+  const reader = Object.fromEntries(tables.map(table => [table, db.prepare(`SELECT id, data FROM ${table} ORDER BY rowid${bastan.has(table) ? ' DESC' : ''}`)]));
   const writers = Object.fromEntries(tables.map(table => {
     const keys = Object.keys(relations[table] ?? {});
     const columns = ['id', ...keys, 'data'];
@@ -63,6 +69,7 @@ export function openStore(path, { onbellek = true } = {}) {
   const attendanceTotal = db.prepare('SELECT COUNT(*) AS n FROM attendance');
   const dataVersion = db.prepare('PRAGMA data_version'), metaRow = db.prepare("SELECT * FROM meta WHERE id='main'");
   let cache = null;
+  const temiz = new WeakSet();
   /** Başka bağlantının (yedekten dönme, bakım komutu) yazması data_version'ı, kendi kaydımız revision'ı değiştirir. */
   const cacheKey = meta => meta && [meta.revision, dataVersion.get().data_version, puantajBaslangici()].join('|');
   function windowed(supports) {
@@ -102,7 +109,7 @@ export function openStore(path, { onbellek = true } = {}) {
         puantaj = { since: w.since, total: attendanceTotal.get().n };
         if (rows.length === puantaj.total) puantaj = null; // pencere dışında satır yok
       } else rows = reader[table].all();
-      state[table] = rows.map(row => { original.set(table + ':' + row.id, row.data); return JSON.parse(row.data); });
+      state[table] = rows.map(row => { original.set(table + ':' + row.id, row.data); const v = JSON.parse(row.data); if (yerindeDegismez.has(table)) temiz.add(v); return v; });
     }
     state.settings = state.settings[0];
     state.isDemo = db.prepare("SELECT demo FROM local_config WHERE id='main'").get()?.demo === 1;
@@ -110,7 +117,7 @@ export function openStore(path, { onbellek = true } = {}) {
     return { state, meta, puantaj, original };
   }
   function sort(state) {
-    for (const table of ['imports','notifications','events']) state[table].sort((a,b) => b.time.localeCompare(a.time));
+    for (const table of bastan) state[table].sort((a,b) => b.time.localeCompare(a.time));
     state.supports.sort((a,b) => b.createdAt.localeCompare(a.createdAt) || b.code.localeCompare(a.code));
   }
   const removeUnit = db.prepare('DELETE FROM orgUnits WHERE id=?');
@@ -121,8 +128,9 @@ export function openStore(path, { onbellek = true } = {}) {
     const units = new Set((state.orgUnits ?? []).map(unit => 'orgUnits:' + unit.id));
     for (const key of [...original.keys()]) if (key.startsWith('orgUnits:') && !units.has(key)) { removeUnit.run(key.slice(9)); original.delete(key); }
     for (const table of tables) {
-      const rows = table === 'settings' ? [{ ...state.settings, id: 'config' }] : (state[table] ?? []);
+      const rows = table === 'settings' ? [{ ...state.settings, id: 'config' }] : bastan.has(table) ? [...(state[table] ?? [])].reverse() : (state[table] ?? []);
       for (const row of rows) {
+        if (temiz.has(row)) continue;
         const key = table + ':' + row.id, before = original.get(key);
         let text = JSON.stringify(row);
         if (before === text) continue;
@@ -138,6 +146,7 @@ export function openStore(path, { onbellek = true } = {}) {
         original.set(key, text);
         const values = Object.values(relations[table] ?? {}).map(field => row[field]);
         writers[table].run(row.id, ...values, text);
+        if (yerindeDegismez.has(table)) temiz.add(row);
         changed.add(table);
       }
     }

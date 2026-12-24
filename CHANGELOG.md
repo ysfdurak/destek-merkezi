@@ -5,6 +5,10 @@ Sürüm numarası üç yerde aynıdır: `package.json`, `server/surum.mjs` ve bu
 
 ## [Yayımlanmamış]
 
+- **Kararı geri alma (DST-07):** Yanlış basılan onay ya da ret, kararı veren kişi tarafından ilk 10 dakikada geri alınır (Onay kutusu › "Az önce verdiğin kararlar" ve kayıt ayrıntısı). Kayıt yeniden bekler, işlem geçmişine yazılır. Sistem onayı, başkasının kararı ve otomatik onay süresi dolmuş kayıt geri alınamaz; reddin yeri bu arada dolduysa ret kalır. Test: `tests/karar-geri-al.test.mjs`.
+- **Telefonda liste (DST-09):** Destek kayıtları ve Uyumsuz destekler telefonda karttır; durum kayıt numarasının yanında, yana kaydırma yok. Kayıtlar, Gösterge paneli ve Raporlar'da süzgeçler "Süz" düğmesinde. 1280 pikselde Uyumsuz destekler satırındaki işlem düğmeleri ekranın dışında kalmıyor.
+- **Kurum yük testi (DST-06):** `tools/yuk-testi/kurum.mjs`: 50 bölüm yetkilisi aynı alanda, 12.000 kayıtlı veride kayıt girer ve onaylar; tek hata kırmızıdır. Haftada bir 10 dakika, PR'da 2 dakika koşar (`kurum-yuku.yml`). Bulduğu yavaşlık giderildi: bölüm yetkilisinin her isteği bütün kurumun mesaisini hesaplıyor, her kayıt 42 bin değişmeyen satırı yeniden yazıya çeviriyordu.
+- **İşlem geçmişi sırası:** Aynı milisaniyede yazılan iki işlem sunucu yeniden başlayınca yer değiştiriyordu.
 - **Kalabalık bölümde personel arama (DST-08):** 8 kişiden kalabalık bölümde destek formunda "Ad ya da sicil ara" kutusu çıkar; seçilenler aramadan etkilenmez ve listenin başında durur. Toplu girişteki "Kişileri sabitle" kutusunda da aynısı var. Saat alanı ve puantaj etiketi sığmayınca onay kutusunu görünmez olana kadar sıkıştırıyordu; kutu artık sabit 18 piksel. Test: `tests/personel-secici.test.mjs`, `tests/yuk/test_senaryo.py`.
 - **IPv6'da giriş ve demo sınırı (DIY-02):** bir internet bağlantısı bütün bir IPv6 /64 bloğu alır; tam adresle sayılan deneme sınırı adres değiştirilerek aşılabiliyordu. Sayaçlar artık /64 bloğuyla sayar, IPv4 değişmedi (`server/gercek-ip.mjs` › `sinirAnahtari`).
 - **Duman testi:** günlükte ilk yönetici satırı ararken `docker logs | grep -q` arada yanlış kırmızı verebiliyordu; günlük önce değişkene alınıyor (`kurulum/duman-testi.sh`).

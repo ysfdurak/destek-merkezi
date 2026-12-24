@@ -15,6 +15,21 @@ Yaşayan belge: kod değişince aynı PR'da güncellenir. 22 Aralık 2026'da ad�
 
 **Nerede ne var:** iş kuralları [Kurallar_ve_Kararlar.md](Kurallar_ve_Kararlar.md) · kim ne görür [Yetki tablosu](#yetki-tablosu--18-aralık-2026) · dosyalar [Kodun haritası](#kodun-haritası) · mülakat [MULAKAT.md](MULAKAT.md) · kurulum [SUNUCU_KURULUMU.md](SUNUCU_KURULUMU.md) · çeviri [CEVIRI.md](CEVIRI.md)
 
+## Yanlış kararı geri alma · 24 Aralık 2026
+
+- **Sorun:** Onay tek tıktır ve geri dönüşü yoktu. Düzeltmek için veren bölümün geri çekmesi, yeniden göndermesi ve yeniden onay gerekiyordu.
+- **Şimdi:** Kararı veren kişi 10 dakika içinde "Geri al"a basar, kayıt yeniden onay bekler.
+- **Neden onay sorusu değil:** "Emin misin?" kutusu her onaya bir tık ekler ve kısa sürede okunmadan geçilir. Geri alma yalnız yanlış yapana iş çıkarır.
+- **Kural nasıl aşılmaz:** `lib/domain.mjs` › `undoDecision` dört şeye bakar: karar benim mi, 10 dakika geçti mi, otomatik onay süresi doldu mu (dolduysa sistem kaydı hemen onaylardı), reddedilen kaydın yeri hâlâ boş mu (aynı kişiye başka destek ya da talebe başka gönderim girilmiş olabilir). Son denetim, kayıt girerken çalışan `kisiDenetle` ve `talepDenetle`'nin aynısıdır.
+
+## Tek kurumda yük · 24 Aralık 2026
+
+- **Kör nokta:** Gece yük testinde her sanal kullanıcı kendi demo alanını açıyordu. "1000 kişi" yazan sonuç, aynı veriye yazan 10 kişinin 8'inin hata aldığını göstermiyordu.
+- **Şimdi:** `tools/yuk-testi/kurum.mjs` kendi sunucusunu açar (canlıya gidemez), 12.000 destek ve 30.000 puantajlı bir kurumda 50 yetkiliyi aynı 10 dakikada çalıştırır. Ölçüt: kimse hata görmez, "kaydedildi" denen her kayıt veritabanındadır.
+- **Sonuç (24 Aralık 2026, yerel, 2 işlemcili ve başka işlerle paylaşılan makine):** 150 kayıt, 99 onay, 0 hata; %95 kaydetme 0,94 sn, yenileme 0,96 sn.
+- **Bulduğu iki yavaşlık:** (1) Bölüm yetkilisine giden yanıtta mesai bütün kurumun 12 bin kaydından hesaplanıyordu; artık yalnız ekranda görünecek kişilerden (`scoped`). (2) Kaydederken puantaj ve işlem geçmişinin bütün satırları metne çevrilip eskisiyle karşılaştırılıyordu; bu satırlar yerinde değişmediği için artık atlanır (`server/store.mjs` › `temiz`). Kaydetme 228 → 75 ms.
+- **Sınır:** Sunucu tek iş parçacıklıdır. Aynı iş 30 saniyeye sıkışınca (20 kat yoğunluk) düzeltmeden önce istekler zaman aşımına uğruyordu; 60 saniyede hata yok ama %95 2,3 sn.
+
 ## Kalabalık bölümde personel seçme · 24 Aralık 2026
 
 - **Sorun:** 108 kişilik bölümde destek formu alt alta 108 kutu gösteriyordu, arama yoktu. Ayrıca kişi seçilince satıra gelen saat alanı ve "Puantaj henüz girilmedi" etiketi onay kutusunu 0,3 piksele sıkıştırıyor, seçim geri alınamıyordu.

@@ -46,7 +46,7 @@ const KAYIT_TABLOLARI = ['locations','departments','people','users','supports','
 /** İstekteki kayıt sürümleri: [[tablo, kimlik], sürüm]. Düzenlenen kaydın sürümü zorunludur (yoksa denetim atlanabilirdi). */
 function kayitSurumleri({ kayitlar, payload:p = {}, action }) {
   if (!kayitlar || Array.isArray(kayitlar) || typeof kayitlar !== 'object') throw new RequestError(400,'İstek okunamadı.');
-  const table = action==='definition' ? p?.kind : { support:'supports', decision:'supports', cancel:'supports', resolve:'supports', closeWindow:'windows', deleteOrgUnit:'orgUnits', settings:'settings', orgLevels:'settings', request:'requests', closeRequest:'requests' }[action];
+  const table = action==='definition' ? p?.kind : { support:'supports', decision:'supports', undoDecision:'supports', cancel:'supports', resolve:'supports', closeWindow:'windows', deleteOrgUnit:'orgUnits', settings:'settings', orgLevels:'settings', request:'requests', closeRequest:'requests' }[action];
   const id = table==='settings' ? 'config' : action==='definition' ? p?.value?.id : p?.id;
   if (table && id && !Object.hasOwn(kayitlar,table+':'+id)) throw new RequestError(409,'Bu kaydı sen açtıktan sonra başka biri değiştirdi.');
   return Object.entries(kayitlar).slice(0,50).map(([key,seen]) => [[key.slice(0,key.indexOf(':')),key.slice(key.indexOf(':')+1)],Number(seen)||0]).filter(([[t]]) => KAYIT_TABLOLARI.includes(t));

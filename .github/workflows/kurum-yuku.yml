@@ -1,0 +1,36 @@
+# Kurum yük testi (DST-06): 50 bölüm yetkilisi aynı alanda, 12.000 kayıtlı veride aynı anda kayıt girer ve onay verir.
+# Hedef: hiç kimse hata görmez, "kaydedildi" denen her kayıt veritabanındadır. Sunucuyu kendisi açar, canlıya gitmez.
+# PR'da iş 2 dakikaya sıkışır (yalnız hata ve kayıp aranır, süre sınırı geniştir); haftada bir gerçek yoğunlukla (10 dakika) koşar.
+name: Kurum yük testi
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 1 * * 0'   # Pazar 04:17 (TR)
+  pull_request:
+    paths: ['server/**', 'lib/domain.mjs', 'lib/talep.mjs', 'tools/yuk-testi/**', '.github/workflows/kurum-yuku.yml']
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  kurum:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: 50 kişi, 12.000 kayıt, tek kurum
+        env:
+          SURE: ${{ github.event_name == 'pull_request' && '120' || '600' }}
+          SINIR_DURUM: ${{ github.event_name == 'pull_request' && '4000' || '1000' }}
+          SINIR_KAYDET: ${{ github.event_name == 'pull_request' && '4000' || '1500' }}
+        run: |
+          set -o pipefail
+          node tools/yuk-testi/kurum.mjs | tee -a "$GITHUB_STEP_SUMMARY"

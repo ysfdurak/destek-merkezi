@@ -1407,5 +1407,17 @@
  "Açılış gerekçesi en çok 1000 karakter olabilir.": "The reason can be at most 1000 characters.",
  "Personel ara": "Search staff",
  "Ad ya da sicil ara…": "Search by name or staff ID…",
- "Bu aramaya uyan başka personel yok.": "No other staff match this search."
+ "Bu aramaya uyan başka personel yok.": "No other staff match this search.",
+ "Karar geri alındı": "Decision undone",
+ "Geri alınacak bir karar yok.": "There is no decision to undo.",
+ "Kararı yalnız veren kişi geri alabilir.": "Only the person who made the decision can undo it.",
+ "Karar ancak ilk {0} dakika içinde geri alınabilir. Sonrasında kaydı veren bölüm geri çekip yeniden gönderir.": "A decision can only be undone within the first {0} minutes. After that, the supplying department withdraws the record and submits it again.",
+ "Onay süresi doldu; kayıt beklemeye dönerse sistem onu hemen onaylar. Karar geri alınamaz.": "The approval deadline has passed; if the record went back to pending, the system would approve it right away. The decision can't be undone.",
+ "Karar geri alındı; kayıt yeniden onay bekliyor.": "Decision undone; the record is awaiting approval again.",
+ "Az önce verdiğin kararlar": "Your recent decisions",
+ "Yanlış basıldıysa ilk {0} dakika içinde geri alabilirsin.": "If you clicked by mistake, you can undo it within the first {0} minutes.",
+ "Geri al": "Undo",
+ "Kararı geri al": "Undo decision",
+ "Süz": "Filter",
+ "Süz ({0})": "Filter ({0})"
 }
