@@ -95,6 +95,19 @@ function gun(ofset) {
   return `${d.getFullYear()}-${iki(d.getMonth() + 1)}-${iki(d.getDate())}`;
 }
 
+// Formun çift giriş denetimiyle aynı kural (lib/domain.mjs › duplicateOf): aynı kişi, gün, vardiya (A) ve alan bölüm (SEV)
+// için iptal ya da ret edilmemiş kayıt varsa o seçenek doludur.
+export function bosSecim(st, rastgele = Math.random) {
+  const dolu = new Set();
+  for (const r of (st && st.supports) || []) {
+    if (r.status === 'rejected' || r.status === 'cancelled' || r.toDept !== 'SEV' || (r.shiftId && r.shiftId !== 'A')) continue;
+    for (const k of r.personIds || []) dolu.add(`${k}|${String(r.start || '').slice(0, 10)}`);
+  }
+  const adaylar = [];
+  for (let g = 1; g <= 5; g++) for (const kisi of ['p1', 'p2']) if (!dolu.has(`${kisi}|${gun(g)}`)) adaylar.push({ kisi, tarih: gun(g) });
+  return adaylar.length ? adaylar[Math.floor(rastgele() * adaylar.length)] : null;
+}
+
 export default function () {
   cerez = '';
   istek('GET', '/', null, 'sayfa');
@@ -113,12 +126,15 @@ export default function () {
     return;
   }
   // Toplama şefi Sevkiyat'a yarın için planlı destek açar (her döngüde farklı gün: aynı kişiye çakışan kayıt olmasın)
-  durum('u-top');
+  const top = durum('u-top');
   bekle(10, 30); // formu doldurur
-  const tarih = gun(1 + Math.floor(Math.random() * 5));
-  const kayit = eylem('u-top', 'support', {
-    fromDept: 'TOP', toDept: 'SEV', personIds: [Math.random() < 0.5 ? 'p1' : 'p2'],
-    date: tarih, shiftId: 'A', hours: { p1: 4, p2: 4 }, realized: false,
+  // Şef, formda "zaten girilmiş" uyarısını görür ve boş bir kişi/gün seçer. Senaryo bunu yapmadan rastgele seçtiği için
+  // demo alanındaki örnek kayıtla (DST-0001, DST-0003) çakışıyor, sunucunun doğru 400'ü her gece 25-31 hata sayılıyordu
+  // (Aralık 2026). Boş seçenek kalmadıysa kayıt açılmaz.
+  const secim = bosSecim(top && top.state);
+  const kayit = secim && eylem('u-top', 'support', {
+    fromDept: 'TOP', toDept: 'SEV', personIds: [secim.kisi],
+    date: secim.tarih, shiftId: 'A', hours: { [secim.kisi]: 4 }, realized: false,
     note: 'Sevkiyat yoğunluğu: araç yükleme desteği',
   });
   if (kayit && kayit.status >= 400 && kayit.status !== 409 && __ENV.AYRINTI) console.warn(`support ${kayit.status}`);
