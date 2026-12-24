@@ -37,7 +37,7 @@ async function kurum(t) {
   const kisiler = (await admin.oku()).state.people;
   return { app, admin, giris, kisi: kod => kisiler.find(p => p.code === kod).id };
 }
-const destek = (fromDept, toDept, personIds, ek = {}) => ({ fromDept, toDept, personIds, date: today(), shiftId: 'A', hours: Object.fromEntries(personIds.map(id => [id, 3])), breakMinutes: 0, realized: false, note: 'Yoğunluk', ...ek });
+const destek = (fromDept, toDept, personIds, ek = {}) => ({ fromDept, toDept, personIds, date: addDays(today(), 1), shiftId: 'A', hours: Object.fromEntries(personIds.map(id => [id, 3])), breakMinutes: 0, realized: false, note: 'Yoğunluk', ...ek });
 const vardiya = async a => { const s = (await a.oku()).state; if (!s.shifts.some(x => x.id === 'A')) await a.yaz('definition', { kind: 'shifts', value: { name: 'A', code: 'A', start: '07:00', end: '15:30', mealMinutes: 30, teaMinutes: 30 } }); };
 
 test('aynı anda ayrı kayıt giren 10 kişinin hepsi kaydeder; aynı kaydı eski hâliyle düzenleyen uyarılır', async t => {
