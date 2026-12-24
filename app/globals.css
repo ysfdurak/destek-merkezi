@@ -221,6 +221,8 @@ table.sortable th.sorted{color:#1e7661}
 .sidebar nav details.nav-more>summary:hover{background:rgba(8,127,114,.06)}
 .sidebar nav details.nav-more[open]>summary{color:var(--ink)}
 .sidebar nav details.nav-more>button{padding-left:22px}
+/* Menü kısa ekrana sığmazsa çubuk kendi içinde kayar: "Talepler" eklenince alttaki dil düğmesi ekranın dışında kalıyordu (24 Aralık 2026) */
+.sidebar{overflow-y:auto;overscroll-behavior:contain}.sidebar>*{flex-shrink:0}
 
 /* Onay kartı: bekleme süresi, işlem bekleyen ve toplam saate etkisi bir arada */
 .approval-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:12px 0 4px;padding:0}
