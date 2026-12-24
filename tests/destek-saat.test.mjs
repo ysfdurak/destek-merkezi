@@ -4,7 +4,6 @@ import assert from 'node:assert/strict';
 import { applyAction, seed, scoped, issues, laborWarnings, overtimeIndex, overtimeOf, personHours, totalHours, netHours, hoursRange, sameSupport, keepsApproval } from '../lib/domain.mjs';
 import { buildSupportRows, guessMapping, SUPPORT_FIELDS, supportTemplate } from '../lib/import.mjs';
 import { buildReport } from '../lib/reports.mjs';
-import { accessResponse } from '../server/access-view.mjs';
 
 const now = new Date('2026-11-04T14:30:00Z'); // 17:30 TR
 function setup() {
@@ -58,7 +57,7 @@ test('çift giriş: aynı gün, vardiya ve bölüme ikinci kayıt girilmez; baş
   assert.throws(() => applyAction(s, top, 'support', p({ personIds: ['p1'], hours: { p1: 2 } }), now), /zaten girilmiş \(DST-0001\)/);
   applyAction(s, top, 'support', p({ personIds: ['p1'], toDept: 'MAL', hours: { p1: 2 } }), now);
   applyAction(s, top, 'support', p({ personIds: ['p1'], shiftId: 'B', hours: { p1: 2 } }), now);
-  // Access istemcisi saat aralığı gönderir: aynı gün aynı bölüme ikinci giriş yine engellenir
+  // Saat aralıklı kayıt (eski sürümlerden, API): aynı gün aynı bölüme ikinci giriş yine engellenir
   assert.throws(() => applyAction(s, top, 'support', { fromDept: 'TOP', toDept: 'SEV', personIds: ['p1'], start: '2026-11-03T18:00', end: '2026-11-03T20:00', breakMinutes: 0, realized: true }, now), /zaten girilmiş/);
 });
 
@@ -116,7 +115,7 @@ test('normal süre ayarı: yeni kaydın hazır saati ve mesai sınırı birlikte
   assert.throws(() => applyAction(s, admin, 'settings', { ...s.settings, normalHours: 0 }, now), /Normal destek süresi/);
 });
 
-test('raporlar ve Access listesi kişi başı saati ve mesaiyi gösterir', () => {
+test('raporlar kişi başı saati ve mesaiyi gösterir', () => {
   const { s, top, sev, admin } = setup();
   applyAction(s, top, 'support', p({ hours: { p1: 3, p2: 9 } }), now);
   applyAction(s, sev, 'decision', { id: s.supports[0].id, status: 'approved' }, now);
@@ -127,43 +126,4 @@ test('raporlar ve Access listesi kişi başı saati ve mesaiyi gösterir', () =>
   const liste = rep('liste').sections[0], cell = c => liste.rows[0][liste.columns.indexOf(c)];
   assert.deepEqual([cell('Vardiya'), cell('Toplam saat'), cell('Mesai saati')], ['A', 12, 1.5]);
   assert.deepEqual(liste.printHide.map(i => liste.columns[i]), ['Veren müdürlük', 'Alan müdürlük', 'Veren direktörlük', 'Alan direktörlük']);
-  assert.match(accessResponse({ state: s, actor: admin, revision: 1 }, '/x'), /Kadir Özer \(3 sa\), Ebru Yalçın \(9 sa, 1,5 sa mesai\)/);
-});
-
-test('Access: vardiya ve saatle gönderilen kayıt; listede vardiyalar, normal süre ve kayıt türü', () => {
-  const { s, top, admin } = setup();
-  // Access_Form.vba cmdSave'in gönderdiği gövde
-  applyAction(s, top, 'support', JSON.parse('{"fromDept":"TOP","toDept":"SEV","personIds":["p1","p2"],"date":"2026-11-03","shiftId":"A","hours":{"p1":3,"p2":3},"realized":true,"note":""}'), now);
-  const r = s.supports[0];
-  assert.deepEqual([r.shiftId, r.hours, r.start.slice(0, 10)], ['A', { p1: 3, p2: 3 }, '2026-11-03']);
-  const satirlar = accessResponse({ state: s, actor: admin, revision: 1 }, '/x').split('\n').map(x => x.split('\t'));
-  assert.equal(satirlar[0][7], '7,5');
-  assert.ok(satirlar.filter(x => x[0] === 'S').length >= 3);
-  const kayit = satirlar.find(x => x[0] === 'R');
-  assert.deepEqual(kayit.slice(14), [s.shifts.find(x => x.id === 'A').name, '1']);
-});
-
-test('Access: kayıt ayrıntısında mesai yetkili görünümde de doğru (başka bölüme verilen destek sayılır)', () => {
-  const { s, top, admin } = setup();
-  applyAction(s, top, 'support', JSON.parse('{"fromDept":"TOP","toDept":"SEV","personIds":["p1"],"date":"2026-11-03","shiftId":"A","hours":{"p1":7.5},"realized":true,"note":""}'), now);
-  applyAction(s, top, 'support', JSON.parse('{"fromDept":"TOP","toDept":"SEV","personIds":["p1"],"date":"2026-11-03","shiftId":"B","hours":{"p1":3},"realized":true,"note":""}'), now);
-  const satir = kod => accessResponse({ state: s, actor: admin, revision: 1 }, '/x').split('\n').map(x => x.split('\t')).find(x => x[0] === 'R' && x[2] === kod)[11];
-  const kod = id => s.supports.find(r => r.shiftId === id).code;
-  assert.equal(satir(kod('A')), 'Kadir Özer (7,5 sa)');
-  assert.equal(satir(kod('B')), 'Kadir Özer (3 sa, 3 sa mesai)');
-});
-
-test('Access_Form.vba: kaynak ASCII, Türkçe metin TR() işaretleriyle; yapılan bölüm listesi veren bölümü dışlar', async () => {
-  const { readFile } = await import('node:fs/promises');
-  const vba = await readFile(new URL('../access/Access_Form.vba', import.meta.url), 'utf8');
-  // VBA modülü ANSI kod sayfasında saklanır: kaynaktaki Türkçe harf Türkçe olmayan Windows'ta '?' olur.
-  assert.equal(/[^\x00-\x7f]/.test(vba), false);
-  for (const m of vba.matchAll(/\{(.)\}/g)) assert.ok('iIsSgGuUoOcC'.includes(m[1]), 'bilinmeyen işaret ' + m[0]);
-  for (const lit of vba.match(/"(?:[^"\n]|"")*\{[iIsSgGuUoOcC]\}(?:[^"\n]|"")*"/g) ?? []) if (!/^"\{.\}"$/.test(lit)) assert.ok(vba.includes('TR(' + lit + ')'), 'TR() dışında işaretli metin: ' + lit);
-  assert.match(vba, /For Each a In Depts\s+If a\(1\) <> Nz\(Me\.cboFrom\.Value, ""\)/);
-  // Liste, ayrıntı kutusuyla aynı ayrımı yapar: vardiyalı kayıtta "2026-12-21 07:00" değil "2026-12-21 A" (22 Aralık 2026 Windows denemesi)
-  assert.match(vba, /lstRequests\.AddItem .*Q\(ListeZamani\(a\)\)/);
-  const form = await readFile(new URL('../access/Access_Olustur.ps1', import.meta.url), 'utf8');
-  assert.match(form, /'lblAddress'.*Enable Content/); // makro kapalıyken form kendi açıklamasını taşır
-  assert.match(vba, /Me\.txtDate = Null/); // tarih bilerek boş başlar (21 Aralık 2026 kararı: web ile aynı)
 });

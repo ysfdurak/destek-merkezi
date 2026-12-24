@@ -3,7 +3,7 @@
 # Ne yapar:
 #   1. Resmî Node.js Windows zip'ini (nodejs.org, sürümü aşağıda sabit) indirir ve SHA-256 değerini doğrular.
 #      Tutmazsa durur. Pakete yalnızca node.exe ve Node.js lisansı girer (npm gerekmez).
-#   2. Derlenmiş arayüzü (public), sunucuyu (server, lib), Access istemcisini, betikleri ve belgeleri kopyalar.
+#   2. Derlenmiş arayüzü (public), sunucuyu (server, lib), betikleri ve belgeleri kopyalar.
 #      Yerel denemeden kalmış kişisel dosyalar (veri, yedek, ayarlar.json, .accdb, Sunucu_Adresi.txt) pakete girmez.
 #   3. dist\destek-merkezi-<sürüm>-windows-x64.zip ve yanına .sha256 dosyasını yazar.
 #
@@ -42,15 +42,12 @@ New-Item -ItemType Directory -Force $nodeHedef | Out-Null
 Copy-Item (Join-Path $gecici "$nodeAd\node.exe"), (Join-Path $gecici "$nodeAd\LICENSE") $nodeHedef
 
 # 2) Uygulama
-foreach ($klasor in "server", "lib", "public", "access", "lisanslar", "docs") {
+foreach ($klasor in "server", "lib", "public", "lisanslar", "docs") {
   Copy-Item -Recurse (Join-Path $kok $klasor) (Join-Path $hedef $klasor)
 }
 foreach ($dosya in "Baslat.cmd", "AgaAc.cmd", "AgaAc.ps1", "ayarlar.ornek.json", "README.md", "KURULUM.md", "LICENSE.md") {
   Copy-Item (Join-Path $kok $dosya) $hedef
 }
-Get-ChildItem (Join-Path $hedef "access") -File |
-  Where-Object { $_.Name -eq "Sunucu_Adresi.txt" -or $_.Extension -in ".accdb", ".laccdb", ".ldb", ".mdb", ".accde" } |
-  Remove-Item -Force
 $commit = if ($env:GITHUB_SHA) { $env:GITHUB_SHA } else { (git -C $kok rev-parse HEAD 2>$null) }
 $bilgi = "Destek Merkezi $surum`r`nNode.js $NodeSurum (win-x64, nodejs.org, SHA-256 $NodeSha256)`r`nKaynak: https://github.com/ysfdurak/destek-merkezi/commit/$commit`r`n"
 [IO.File]::WriteAllText((Join-Path $hedef "SURUM.txt"), $bilgi)

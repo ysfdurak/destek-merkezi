@@ -75,31 +75,15 @@ test('local application serves assets, sets up accounts and enforces approval ro
   await app.tick();
   assert.equal((await state()).state.supports.find(row=>row.id==='r6').status,'approved');
   assert.equal(testMessages.length,1);
-  const nativeHeaders={'x-destek-access':'1'};
-  const nativeLogin=await request('/api/login',{email:user.email,password:user.localPassword},undefined,nativeHeaders);
-  assert.equal(nativeLogin.status,200);
-  assert.equal(await nativeLogin.text(),'OK');
-  const nativeCookie=nativeLogin.headers.get('set-cookie').split(';')[0];
-  const nativeInbox=await request('/api/state?view=inbox&page=900',undefined,nativeCookie,nativeHeaders);
-  const rows=(await nativeInbox.text()).split('\n').map(row=>row.split('\t'));
-  assert.equal(nativeInbox.status,200);
-  assert.match(nativeInbox.headers.get('content-type'),/text\/plain/);
-  assert.equal(rows[0][3],'manager');
-  assert.equal(rows[0][4],'1');
-  assert.ok(rows.filter(row=>row[0]==='R').every(row=>row[7]==='pending'&&row[8]==='1'));
-  assert.ok(rows.filter(row=>row[0]==='P').every(row=>row[2]==='SEV'));
-  const badDecision=await request('/api/state',{action:'decision',payload:{id:'r3',status:'approved'},revision:Number(rows[0][1])},nativeCookie,nativeHeaders);
-  assert.equal(badDecision.status,400);
-  assert.match(await badDecision.text(),/^ERROR\t/);
-  const tomorrow=today(new Date(Date.now()+86400000)) // İstanbul tarihi: gece yarısından sonra UTC ile karışmasın;
-  const support=await request('/api/state',{action:'support',payload:{fromDept:'SEV',toDept:'MAL',personIds:['p3'],start:tomorrow+'T09:00',end:tomorrow+'T12:00',breakMinutes:15,realized:false,note:'Access istemcisi'},revision:Number(rows[0][1])},nativeCookie,nativeHeaders);
-  assert.equal(support.status,200,await support.clone().text());
-  const created=(await support.text()).split('\n').map(row=>row.split('\t')).find(row=>row[0]==='R'&&row[9]==='Access istemcisi');
-  assert.ok(created);
-  const ownerView=await state();
-  const approved=await request('/api/state',{action:'decision',payload:{id:created[1],status:'approved'},revision:ownerView.revision},admin,nativeHeaders);
-  assert.equal(approved.status,200);
-  assert.equal((await state()).state.supports.find(row=>row.id===created[1]).status,'approved');
+  // Bölüm yöneticisi kendisine gelmeyen talebe karar veremez
+  assert.equal((await action('decision',{id:'r3',status:'approved'},(await state(manager)).revision,manager)).status,400);
+  // Access istemcisi kaldırıldı (24 Aralık 2026): sahada kalmış form ne giriş yapar ne karar yazar, nedenini okur
+  for (const [yol,govde] of [['/api/login',{email:user.email,password:user.localPassword}],['/api/state',{action:'decision',payload:{id:'r3',status:'approved'},revision:1}],['/api/state',undefined]]) {
+    const eski=await request(yol,govde,manager,{'x-destek-access':'1'});
+    assert.equal(eski.status,410);
+    assert.match(await eski.text(),/^ERROR\t.*tarayıcıdan/);
+    assert.equal(eski.headers.get('set-cookie'),null);
+  }
   const outsider=await fetch(origin+'/api/state',{method:'POST',headers:{origin:'https://example.com','content-type':'application/json'},body:'{}'});
   assert.equal(outsider.status,403);
   const logout=await request('/api/logout',{},manager);

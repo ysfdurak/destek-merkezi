@@ -30,7 +30,7 @@ Lisans: PolyForm Shield 1.0.0. Kurum içinde kullanım ücretsizdir, izin gerekm
 | Sunucu internete çıkamıyor | Yol A + [internetsiz kurulum](#3-internetsiz-kurulum) |
 | Yalnız Windows var, Docker yok | [Windows hazır paketi](../KURULUM.md) (`destek-merkezi-<sürüm>-windows-x64.zip`) |
 
-İki yolda da uygulama ve veri yapısı aynıdır; Access istemcisi her ikisine de bağlanır.
+İki yolda da uygulama ve veri yapısı aynıdır.
 
 ## 2. Yol A: Kendi sunucusunda Docker
 
