@@ -5,6 +5,7 @@ Sürüm numarası üç yerde aynıdır: `package.json`, `server/surum.mjs` ve bu
 
 ## [Yayımlanmamış]
 
+- **Açılış hızı:** `app.js` ve `app.css` sunucudan sıkıştırılmış gider ve değişmediyse yeniden inmez (ETag, 304); ters vekil olmayan ya da sıkıştırması kapalı kurumda da açılış hızlıdır. Demo ziyaretçisine özel açılış sayfası sıkıştırılmaz (`server/statik.mjs`).
 - **Kararı geri alma (DST-07):** Yanlış basılan onay ya da ret, kararı veren kişi tarafından ilk 10 dakikada geri alınır (Onay kutusu › "Az önce verdiğin kararlar" ve kayıt ayrıntısı). Kayıt yeniden bekler, işlem geçmişine yazılır. Sistem onayı, başkasının kararı ve otomatik onay süresi dolmuş kayıt geri alınamaz; reddin yeri bu arada dolduysa ret kalır. Test: `tests/karar-geri-al.test.mjs`.
 - **Telefonda liste (DST-09):** Destek kayıtları ve Uyumsuz destekler telefonda karttır; durum kayıt numarasının yanında, yana kaydırma yok. Kayıtlar, Gösterge paneli ve Raporlar'da süzgeçler "Süz" düğmesinde. 1280 pikselde Uyumsuz destekler satırındaki işlem düğmeleri ekranın dışında kalmıyor.
 - **Kurum yük testi (DST-06):** `tools/yuk-testi/kurum.mjs`: 50 bölüm yetkilisi aynı alanda, 12.000 kayıtlı veride kayıt girer ve onaylar; tek hata kırmızıdır. Haftada bir 10 dakika, PR'da 2 dakika koşar (`kurum-yuku.yml`). Bulduğu yavaşlık giderildi: bölüm yetkilisinin her isteği bütün kurumun mesaisini hesaplıyor, her kayıt 42 bin değişmeyen satırı yeniden yazıya çeviriyordu.
