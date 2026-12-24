@@ -139,8 +139,8 @@ export default function BulkEntry({ s, u, busy, error, onSubmit, onClose, downlo
         </tr>; })}
       </tbody></table></div> : <div className="empty"><strong>Henüz satır yok.</strong><span>Kişileri sabitleyip günleri seçin, son günü kopyalayın veya Excel'den doldurun.</span></div>}
       {skipped.length > 0 && <div className="alert" role="status" style={{ whiteSpace: 'pre-line' }}>{`${skipped.length} satır alınmadı; düzeltip dosyayı yeniden yükleyebilir ya da satırı elle ekleyebilirsin.`}{'\n' + skipped.slice(0, 15).join('\n')}</div>}
-      {(localError || error) && <div className="alert danger" role="alert" style={{ whiteSpace: 'pre-line' }}>{localError || error}</div>}
     </div>
+    {(localError || error) && <div className="alert danger form-hatasi" role="alert">{localError || error}</div>}
     <div className="modal-footer"><span className="muted">{`${filled.length} satır → ${groupsCount} destek kaydı (aynı tarih ve vardiyadaki kişiler tek kayıtta birleşir) · toplam ${numText(total, 2)} saat, mesai ${numText(over, 2)} saat.`} Tek satırda hata varsa hiçbiri kaydedilmez.</span><div className="detail-buttons">{rows.length > 0 && <button className="button" onClick={() => setRows([])}>Satırları temizle</button>}<button className="button" onClick={onClose}>Vazgeç</button><button className="button primary" disabled={busy || !filled.length} onClick={submit}>Onaya gönder</button></div></div>
   </section></div>;
 }

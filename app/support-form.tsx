@@ -1,6 +1,7 @@
 // Destek kaydı formu. Sahada "kaçtan kaça" bilgisi yoktur: hangi gün, hangi vardiyada, kim kaç saat destek verdi yazılır.
 // Seçilen kişi üstteki saatle (varsayılan normal süre, 7,5) gelir; "Hepsine uygula" seçili herkesi eşitler, kişinin
 // saati tek tek de değiştirilebilir. Normal süreyi aşan kısım mesaidir ve ayrı izlenir.
+import { gonderebilir, gonderilen, kalan } from '../lib/talep.mjs';
 import React from 'react';
 import { TriangleAlert, UsersRound } from 'lucide-react';
 import { lower } from '../lib/org.mjs';
@@ -21,6 +22,8 @@ const withType = (f: any) => ({ ...f, realized: ended(f) || (started(f) && !!f.r
 export function supportProblem(s: any, f: any) {
   if (!f.fromDept || !f.toDept) return 'Destek veren ve alan bölümü seçin.';
   if (f.fromDept === f.toDept) return 'Destek veren ve alan bölüm farklı olmalı.';
+  const q = f.requestId && (s.requests || []).find((x: any) => x.id === f.requestId);
+  if (q && f.personIds?.length > kalan(s, q, f.id)) return `${q.code} için ${q.count} kişi istendi; en çok ${kalan(s, q, f.id)} kişi daha gönderilebilir.`;
   if (f.hours && !f.date) return 'Tarih seçin.';
   if (f.hours && !f.shiftId) return 'Vardiya seçin.';
   if (!f.personIds?.length) return 'En az bir personel seçin.';
@@ -55,13 +58,15 @@ export default function SupportForm({ s, u, form, setForm, original, L1, onSubmi
   const total = form.personIds.reduce((a: number, id: string) => a + hoursOf(id), 0), over = form.personIds.reduce((a: number, id: string) => a + overOf(id), 0);
   const ready = !!form.start, view = { ...form, hours: form.hours ? Object.fromEntries(form.personIds.map((id: string) => [id, hoursOf(id)])) : null };
   const notes = ready ? issues(s, view) : [], labor = ready ? warnings(s, view) : [];
+  const q = form.requestId ? (s.requests || []).find((x: any) => x.id === form.requestId) : null, yer = q ? kalan(s, q, form.id) : 0;
   return <form id="modalform" onSubmit={e => { e.preventDefault(); onSubmit(); }}>
+    {q && <div className={'inline-warning' + (form.personIds.length > yer ? '' : ' bilgi')} role="status"><UsersRound size={15} /><span>{`${q.code}: ${q.count} kişi istendi, ${gonderilen(s, q, form.id)} kişi gönderildi. En çok ${yer} kişi seç; ${form.personIds.length} seçili.`}</span></div>}
     <div className="form-grid">
-      <label>{'Destek veren ' + lower(L1)}<select required value={form.fromDept} onChange={e => { const f = e.target.value; const keep = shiftsOf(f).some((x: any) => x.id === form.shiftId); place({ fromDept: f, personIds: [], ...(form.hours ? { hours: {} } : {}), toDept: form.toDept === f ? '' : form.toDept, ...(form.hours && !keep ? { shiftId: null } : {}) }); }}><option value="">Bölüm seçin</option>{s.departments.filter((d: any) => writable(u, d.id)).map((d: any) => <option key={d.id} value={d.id}>{d.name} · {d.locationId}</option>)}</select></label>
-      <label>{'Destek alan ' + lower(L1)}<select required value={form.toDept} onChange={e => setForm({ ...form, toDept: e.target.value })}><option value="">Bölüm seçin</option>{s.departments.filter((d: any) => d.id !== form.fromDept).map((d: any) => <option key={d.id} value={d.id}>{d.name} · {d.locationId}</option>)}</select></label>
+      <label>{'Destek veren ' + lower(L1)}<select required value={form.fromDept} onChange={e => { const f = e.target.value; const keep = shiftsOf(f).some((x: any) => x.id === form.shiftId); place({ fromDept: f, personIds: [], ...(form.hours ? { hours: {} } : {}), toDept: form.toDept === f && !q ? '' : form.toDept, ...(form.hours && !keep && !q ? { shiftId: null } : {}) }); }}><option value="">Bölüm seçin</option>{s.departments.filter((d: any) => writable(u, d.id) && (!q || gonderebilir(q, d.id))).map((d: any) => <option key={d.id} value={d.id}>{d.name} · {d.locationId}</option>)}</select></label>
+      <label>{'Destek alan ' + lower(L1)}<select required disabled={!!q} value={form.toDept} onChange={e => setForm({ ...form, toDept: e.target.value })}><option value="">Bölüm seçin</option>{s.departments.filter((d: any) => d.id !== form.fromDept).map((d: any) => <option key={d.id} value={d.id}>{d.name} · {d.locationId}</option>)}</select></label>
       {form.hours ? <>
-        <label>Tarih<input required type="date" value={form.date} onChange={e => place({ date: e.target.value })} /></label>
-        <label>Vardiya<select required value={form.shiftId || ''} onChange={e => place({ shiftId: e.target.value || null })}><option value="">Vardiya seçin</option>{shifts.map((x: any) => <option key={x.id} value={x.id}>{x.name} · {x.start}–{x.end}</option>)}</select></label>
+        <label>Tarih<input required disabled={!!q} type="date" value={form.date} onChange={e => place({ date: e.target.value })} /></label>
+        <label>Vardiya<select required disabled={!!q} value={form.shiftId || ''} onChange={e => place({ shiftId: e.target.value || null })}><option value="">Vardiya seçin</option>{shifts.map((x: any) => <option key={x.id} value={x.id}>{x.name} · {x.start}–{x.end}</option>)}</select></label>
         {!shifts.length && <p className="footnote">Tanımlı vardiya yok. Yönetici, Tanımlar ve kullanıcılar ekranından vardiya ekleyebilir.</p>}
       </> : <div className="shift-fixed"><strong>{dateText(form.date)} · {whenText(form)}</strong><span>Saat aralığıyla girilmiş eski kayıt.</span><button type="button" className="button small" onClick={() => setForm({ ...form, hours: Object.fromEntries(form.personIds.map((id: string) => [id, String(Math.round(personHours(form, id) * 100) / 100)])) })}>Vardiya ve saate çevir</button></div>}
       <label>Kayıt türü<select value={form.realized ? 'actual' : 'plan'} onChange={e => setForm({ ...form, realized: e.target.value === 'actual' })}><option value="actual" disabled={!started(form)}>Gerçekleşen destek</option><option value="plan" disabled={ended(form)}>Planlanan destek</option></select></label>

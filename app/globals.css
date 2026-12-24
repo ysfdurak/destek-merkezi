@@ -221,6 +221,8 @@ table.sortable th.sorted{color:#1e7661}
 .sidebar nav details.nav-more>summary:hover{background:rgba(8,127,114,.06)}
 .sidebar nav details.nav-more[open]>summary{color:var(--ink)}
 .sidebar nav details.nav-more>button{padding-left:22px}
+/* Menü kısa ekrana sığmazsa çubuk kendi içinde kayar: "Talepler" eklenince alttaki dil düğmesi ekranın dışında kalıyordu (24 Aralık 2026) */
+.sidebar{overflow-y:auto;overscroll-behavior:contain}.sidebar>*{flex-shrink:0}
 
 /* Onay kartı: bekleme süresi, işlem bekleyen ve toplam saate etkisi bir arada */
 .approval-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:12px 0 4px;padding:0}
@@ -290,3 +292,12 @@ td small .over-tag{margin-left:6px}.person-over{flex-basis:100%;display:flex;fle
 /* Ortak geri bildirim düğmesinin yeri (geri-bildirim.js, olcum.js): giriş sonrası çizilen üst çubukta düğme simge olarak buraya
    girer, yanındakileri kaydırmaz (ysfdurak.com/sablonlar/geri-bildirim sürüm 5, olcum.js 13; 20 Aralık 2026) */
 [data-geri-bildirim-yer]{display:inline-flex;width:40px;height:40px;flex:none}
+
+/* Kayıt reddinin nedeni: kaydırılan formun dışında, düğmelerin hemen üstünde (DST-03) */
+.form-hatasi{margin:0;border-radius:0;border-width:1px 0 0;white-space:pre-line;max-height:32vh;overflow:auto;flex-shrink:0}
+/* Destek talepleri */
+.talep-liste{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr))}
+.talep{padding:20px;margin:0;display:flex;flex-direction:column;gap:10px}.talep h2{margin:0;font-size:17px}.talep p{margin:0;overflow-wrap:anywhere}.talep .approval-top{flex-wrap:wrap}.talep .approval-actions{margin-top:auto;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.talep .approval-actions>div{display:flex;gap:8px}
+.talep-cubuk{height:10px;border-radius:5px;background:var(--line);overflow:hidden}.talep-cubuk div{height:100%;background:var(--teal)}
+.talep-kimden{border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:0}.talep-kimden legend{padding:0 6px;font-size:12px}.talep-kimden>div{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:8px}.talep-kimden label{display:flex;flex-direction:row;align-items:center;gap:7px;min-height:32px;font-weight:400}.talep-kimden input{width:auto}
+.inline-warning.bilgi{background:#eef6f9;border-color:#cfe3ea;color:#24505f}

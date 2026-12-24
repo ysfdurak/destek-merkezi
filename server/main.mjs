@@ -42,6 +42,15 @@ async function passwordMatches(password, stored) {
   const [salt, hash] = stored.split(':');
   return timingSafeEqual(await scryptAsync(password,salt),Buffer.from(hash,'hex'));
 }
+const KAYIT_TABLOLARI = ['locations','departments','people','users','supports','windows','shifts','orgUnits','settings','requests'];
+/** İstekteki kayıt sürümleri: [[tablo, kimlik], sürüm]. Düzenlenen kaydın sürümü zorunludur (yoksa denetim atlanabilirdi). */
+function kayitSurumleri({ kayitlar, payload:p = {}, action }) {
+  if (!kayitlar || Array.isArray(kayitlar) || typeof kayitlar !== 'object') throw new RequestError(400,'İstek okunamadı.');
+  const table = action==='definition' ? p?.kind : { support:'supports', decision:'supports', cancel:'supports', resolve:'supports', closeWindow:'windows', deleteOrgUnit:'orgUnits', settings:'settings', orgLevels:'settings', request:'requests', closeRequest:'requests' }[action];
+  const id = table==='settings' ? 'config' : action==='definition' ? p?.value?.id : p?.id;
+  if (table && id && !Object.hasOwn(kayitlar,table+':'+id)) throw new RequestError(409,'Bu kaydı sen açtıktan sonra başka biri değiştirdi.');
+  return Object.entries(kayitlar).slice(0,50).map(([key,seen]) => [[key.slice(0,key.indexOf(':')),key.slice(key.indexOf(':')+1)],Number(seen)||0]).filter(([[t]]) => KAYIT_TABLOLARI.includes(t));
+}
 export function validPassword(password) {
   return typeof password === 'string' && password.length >= 12 && password.length <= 200;
 }
@@ -150,7 +159,7 @@ export function createApplication(config, { send = null, ownAddress = null, fetc
     const state = seed(id, email);
     state.users[0].name = String(ilk.ad ?? '').trim().slice(0, 120) || 'Sistem yöneticisi';
     state.isDemo = false;
-    for (const key of ['locations','departments','people','supports','attendance','volumes','windows','notifications','events','orgUnits']) state[key] = [];
+    for (const key of ['locations','departments','people','supports','attendance','volumes','windows','notifications','events','orgUnits','requests']) state[key] = [];
     state.settings.orgLevels = ['Bölüm'];
     state.users = state.users.slice(0, 1);
     mainStore.initialize(id, state, passwordHash(ilk.sifre));
@@ -274,10 +283,16 @@ export function createApplication(config, { send = null, ownAddress = null, fetc
     const testKapali = !canTest && data.state.isDemo && real.id === data.meta.owner;
     return { data, real, actor, canTest, testKapali };
   }
-  function payload(ctx) {
-    const { data, actor, canTest, testKapali } = ctx;
+  function payload(ctx,req) {
+    const { data, real, actor, canTest, testKapali } = ctx;
+    const since=puantajBaslangici(), tum=tumPuantaj(req);
+    const state=scoped(data.state,actor);
+    // İşlem kayıtlarının da yalnız son günleri gider (yılda 24 bin satır, yanıtın üçte biriydi); "Eski kayıtları da getir" hepsini alır.
+    const events=tum ? state.events : state.events.filter(e=>e.time.slice(0,10)>=since);
     return {
-      state: scoped(data.state,actor), actor, revision:data.meta.revision,
+      state: { ...state, events }, actor, revision:data.meta.revision,
+      bilinen: demo || actor!==real ? undefined : [data.meta.revision,real.id,since,tum?1:0].join('|'),
+      eskiIslem: state.events.length-events.length || undefined,
       // Puantajın yalnız son günleri gönderildiyse başlangıcı; satır sayısını yalnız yönetici görür
       puantaj: data.puantaj ? { since:data.puantaj.since, ...(actor.role==='admin' ? { total:data.puantaj.total } : {}) } : undefined,
       canTest, testUsers:canTest ? data.state.users : [], testKapali: testKapali || undefined,
@@ -382,7 +397,7 @@ export function createApplication(config, { send = null, ownAddress = null, fetc
         state.isDemo=demo===true;
         if (state.isDemo) sampleHistory(state);
         if (!state.isDemo) {
-          for (const key of ['locations','departments','people','supports','attendance','volumes','windows','notifications','events','orgUnits']) state[key]=[];
+          for (const key of ['locations','departments','people','supports','attendance','volumes','windows','notifications','events','orgUnits','requests']) state[key]=[];
           state.settings.orgLevels=['Bölüm'];
           state.users=state.users.slice(0,1);
         }
@@ -422,7 +437,16 @@ export function createApplication(config, { send = null, ownAddress = null, fetc
         setCookie(res,'',0);
         return json(res,200,{ok:true});
       }
-      if (req.method==='GET' && path==='/api/state') return json(res,200,payload(context(req,store?.read(tumPuantaj(req)),store)));
+      if (req.method==='GET' && path==='/api/state') {
+        // Açık her sekme dakikada bir sorar: değişen bir şey yoksa megabaytlarca durum yerine tek satır yanıt (DST-02).
+        const bilinen=req.headers['x-bilinen'];
+        if (bilinen && store && !demo) {
+          const token=cookie(req), session=token && store.db.prepare('SELECT user_id FROM sessions WHERE token=? AND expires>?').get(sha256(token),Date.now());
+          const v=session && store.surum(session.user_id);
+          if (v?.active && bilinen===[v.revision,session.user_id,v.since,tumPuantaj(req)?1:0].join('|')) return json(res,200,{ayni:true,revision:v.revision});
+        }
+        return json(res,200,payload(context(req,store?.read(tumPuantaj(req)),store),req));
+      }
       if (req.method==='POST' && path==='/api/password') {
         const ctx=context(req,store?.read(),store);
         const { current, next }=await readJson(req);
@@ -478,7 +502,15 @@ export function createApplication(config, { send = null, ownAddress = null, fetc
         const full=tumPuantaj(req) || eskiTarihVar(body.payload,puantajBaslangici());
         const result=store.update(data=>{
           ctx=context(req,data,store);
-          if (body.revision!==data.meta.revision) throw new RequestError(409,'Kayıtlar değişti. Ekranı yenileyip tekrar deneyin.');
+          // kayitlar: ekranın dayandığı satırların sürümü ({"supports:<id>": 3}). Yalnız onlar karşılaştırılır; başka kayda
+          // yazan kişi engel olmaz. Bütün veri için tek sürüm varken vardiya sonunda 10 kişiden 8'i hata alıyordu (DST-01).
+          // kayitlar göndermeyen istemci (eski sekme, betik) eski kurala bağlıdır.
+          if (!body.kayitlar) { if (body.revision!==data.meta.revision) throw new RequestError(409,'Kayıtlar değişti. Ekranı yenileyip tekrar deneyin.'); }
+          else for (const [key,seen] of kayitSurumleri(body)) {
+            const [table,id]=key;
+            const row=table==='settings' ? data.state.settings : data.state[table]?.find(x=>x.id===id);
+            if (row && (row.rev ?? 0)!==seen) throw new RequestError(409,'Bu kaydı sen açtıktan sonra başka biri değiştirdi.');
+          }
           const p=body.payload ?? {};
           if (body.action==='definition' && p.kind==='users') {
             if (ctx.real.role!=='admin') throw new RequestError(403,'Kullanıcı yönetimi yetkiniz yok.');
@@ -510,7 +542,7 @@ export function createApplication(config, { send = null, ownAddress = null, fetc
         ctx.data=result;
         if (body.action==='rules' && !demo) void tick().catch(console.error);
         if (demo) demo.count('islem');
-        return json(res,200,payload(ctx));
+        return json(res,200,payload(ctx,req));
       }
       throw new RequestError(404,'Sayfa bulunamadı.');
     } catch (error) {

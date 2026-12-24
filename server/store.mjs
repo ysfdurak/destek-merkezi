@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { addDays, today } from '../lib/domain.mjs';
 
-const tables = ['locations','departments','people','users','supports','attendance','volumes','windows','events','notifications','imports','shifts','orgUnits','settings'];
+const tables = ['locations','departments','people','users','supports','attendance','volumes','windows','events','notifications','imports','shifts','orgUnits','requests','settings'];
 const relations = {
   departments: { location_id: 'locationId' },
   people: { dept_id: 'deptId' },
@@ -17,7 +17,12 @@ const relations = {
 export const PUANTAJ_GUN = 92;
 export const puantajBaslangici = (now = new Date()) => addDays(today(now), -PUANTAJ_GUN);
 
-export function openStore(path) {
+/**
+ * onbellek: okunan durum, sürümü değişmedikçe bellekte tutulur. Her okuma ve kayıt bütün satırları yeniden ayrıştırıyordu
+ * (bir yılda 12 bin destek, 30 bin puantaj, 24 bin işlem: istek başına ~0,4 sn, sunucu tek iş parçacıklı olduğu için herkese;
+ * DST-02, 24 Aralık 2026). Demo alanları küçük ve çoktur, onlarda kapalıdır (yüzlerce alan bellekte durmasın).
+ */
+export function openStore(path, { onbellek = true } = {}) {
   const db = new DatabaseSync(path);
   db.exec('PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;');
   const schema = readFileSync(new URL('./schema.sql', import.meta.url), 'utf8')
@@ -31,6 +36,7 @@ export function openStore(path) {
     CREATE INDEX IF NOT EXISTS sessions_expires ON sessions (expires);
     -- Kimlik kişi:tarih biçimindedir; pencere okuması bütün puantajı taramasın
     CREATE INDEX IF NOT EXISTS attendance_day ON attendance (substr(id,-10));
+    CREATE TABLE IF NOT EXISTS requests (id TEXT PRIMARY KEY, data TEXT NOT NULL); -- sayıyla destek talebi (1.10)
     CREATE TABLE IF NOT EXISTS local_config (id TEXT PRIMARY KEY, demo INTEGER NOT NULL);
   `);
   const reader = Object.fromEntries(tables.map(table => [table, db.prepare(`SELECT id, data FROM ${table} ORDER BY rowid`)]));
@@ -40,11 +46,12 @@ export function openStore(path) {
     const assignment = columns.slice(1).map(key => `${key}=excluded.${key}`).join(',');
     return [table, db.prepare(`INSERT INTO ${table} (${columns.join(',')}) VALUES (${columns.map(() => '?').join(',')}) ON CONFLICT(id) DO UPDATE SET ${assignment} WHERE ${table}.data<>excluded.data`)];
   }));
-  function transaction(fn, write = true) {
+  function transaction(fn, write = true, committed = null) {
     db.exec(write ? 'BEGIN IMMEDIATE' : 'BEGIN');
     try {
       const result = fn();
       db.exec('COMMIT');
+      committed?.();
       return result;
     } catch (error) {
       db.exec('ROLLBACK');
@@ -54,6 +61,10 @@ export function openStore(path) {
   const recentAttendance = db.prepare('SELECT id, data FROM attendance WHERE substr(id,-10) >= ? ORDER BY rowid');
   const oneAttendance = db.prepare('SELECT id, data FROM attendance WHERE id = ?');
   const attendanceTotal = db.prepare('SELECT COUNT(*) AS n FROM attendance');
+  const dataVersion = db.prepare('PRAGMA data_version'), metaRow = db.prepare("SELECT * FROM meta WHERE id='main'");
+  let cache = null;
+  /** Başka bağlantının (yedekten dönme, bakım komutu) yazması data_version'ı, kendi kaydımız revision'ı değiştirir. */
+  const cacheKey = meta => meta && [meta.revision, dataVersion.get().data_version, puantajBaslangici()].join('|');
   function windowed(supports) {
     const since = puantajBaslangici(), rows = recentAttendance.all(since), seen = new Set();
     for (const r of supports) {
@@ -72,8 +83,14 @@ export function openStore(path) {
   // full: bütün puantaj (kullanıcı "Tümünü getir" dediğinde ya da eski tarihe kayıt yazılırken). original: yüklenen satırların
   // ham hâli; kaydederken değişmeyen satır yeniden yazılmaz. Kayıt silinmediği için pencere dışındaki satır güvendedir.
   function load(full = false) {
-    const meta = db.prepare("SELECT * FROM meta WHERE id='main'").get();
+    const meta = metaRow.get();
     if (!meta) return null;
+    if (!full && cache && cache.key === cacheKey(meta)) return { ...cache.data, meta };
+    const data = parse(full, meta);
+    if (!full && onbellek) cache = { key: cacheKey(meta), data };
+    return data;
+  }
+  function parse(full, meta) {
     const state = {};
     const original = new Map();
     let puantaj = null;
@@ -88,24 +105,44 @@ export function openStore(path) {
       state[table] = rows.map(row => { original.set(table + ':' + row.id, row.data); return JSON.parse(row.data); });
     }
     state.settings = state.settings[0];
-    state.imports.sort((a,b) => b.time.localeCompare(a.time));
     state.isDemo = db.prepare("SELECT demo FROM local_config WHERE id='main'").get()?.demo === 1;
-    state.notifications.sort((a,b) => b.time.localeCompare(a.time));
-    state.events.sort((a,b) => b.time.localeCompare(a.time));
-    state.supports.sort((a,b) => b.createdAt.localeCompare(a.createdAt) || b.code.localeCompare(a.code));
+    sort(state);
     return { state, meta, puantaj, original };
   }
+  function sort(state) {
+    for (const table of ['imports','notifications','events']) state[table].sort((a,b) => b.time.localeCompare(a.time));
+    state.supports.sort((a,b) => b.createdAt.localeCompare(a.createdAt) || b.code.localeCompare(a.code));
+  }
+  const removeUnit = db.prepare('DELETE FROM orgUnits WHERE id=?');
+  /** Değişen satırları yazar; dönen küme değişen tabloların adıdır. */
   function save(state, original = new Map()) {
+    const changed = new Set();
+    // Silinen tek tür hiyerarşi birimidir. Satırı veritabanında kalıyordu: "silindi" denen birim ekran yenilenince geri geliyordu.
+    const units = new Set((state.orgUnits ?? []).map(unit => 'orgUnits:' + unit.id));
+    for (const key of [...original.keys()]) if (key.startsWith('orgUnits:') && !units.has(key)) { removeUnit.run(key.slice(9)); original.delete(key); }
     for (const table of tables) {
       const rows = table === 'settings' ? [{ ...state.settings, id: 'config' }] : (state[table] ?? []);
       for (const row of rows) {
-        const text = JSON.stringify(row);
-        if (original.get(table + ':' + row.id) === text) continue;
+        const key = table + ':' + row.id, before = original.get(key);
+        let text = JSON.stringify(row);
+        if (before === text) continue;
+        // rev: satırın kendi sürümü. İki kişi ayrı kayıtlara yazarken birbirini engellemez; aynı kaydı eski hâliyle
+        // düzenleyen yakalanır (DST-01). Baştan kurulan nesne (tanım, destek düzenleme) eski sürümünü burada geri alır.
+        const rev = before ? JSON.parse(before).rev : undefined;
+        if (before && rev !== undefined && row.rev === undefined) {
+          row.rev = rev;
+          if (JSON.stringify(row) === before) continue;
+        }
+        if (table === 'settings') state.settings.rev = row.rev = (rev ?? 0) + 1; else row.rev = (rev ?? 0) + 1;
+        text = JSON.stringify(row);
+        original.set(key, text);
         const values = Object.values(relations[table] ?? {}).map(field => row[field]);
         writers[table].run(row.id, ...values, text);
+        changed.add(table);
       }
     }
     db.prepare("UPDATE meta SET revision=revision+1 WHERE id='main'").run();
+    return changed;
   }
   return {
     db,
@@ -122,15 +159,31 @@ export function openStore(path) {
       });
     },
     update(fn, afterSave, full = false) {
+      let kept = null;
       return transaction(() => {
         const data = load(full);
         if (!data) return null;
-        if (fn(data) === false) return data;
-        save(data.state, data.original);
+        // fn durumu yerinde değiştirir: yarıda kalırsa (hata, geri alma, "yazma") bellekteki kopya güvenilmez, atılır.
+        const onceki = cache;
+        cache = null;
+        if (fn(data) === false) { cache = onceki; return data; } // false: hiçbir şey değişmedi
+        const changed = save(data.state, data.original);
         afterSave?.();
         data.meta.revision++;
+        // Puantaj yüklendiyse pencere ve toplam değişti: sonraki okuma yeniden kurar.
+        if (!changed.has('attendance')) kept = data;
         return data;
+      }, true, () => {
+        // Tam puantajla yapılan kayıt bellekte tutulmaz: sonraki okuma yine son günlerle başlar.
+        if (!kept || full || !onbellek) return;
+        sort(kept.state);
+        cache = { key: cacheKey(kept.meta), data: kept };
       });
+    },
+    /** Oturumun kullanıcısı ve veri sürümü: durumu okumadan "değişen bir şey var mı" sorusuna yeter. */
+    surum(userId) {
+      const meta = metaRow.get(), row = meta && db.prepare('SELECT data FROM users WHERE id=?').get(userId);
+      return row && { revision: meta.revision, active: JSON.parse(row.data).active !== false, since: puantajBaslangici() };
     },
     // Çalışırken tutarlı bir kopya alır (SQLite VACUUM INTO).
     backup(path) {
