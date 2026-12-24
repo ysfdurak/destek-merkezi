@@ -4,7 +4,8 @@
 // Aynı tarih ve vardiyadaki kişiler tek destek kaydında birleşir, saatleri ayrı kalır.
 import React, { useState } from 'react';
 import { Copy, Trash2, Upload, Download, X, Pin, Plus } from 'lucide-react';
-import { addDays, instant, today, writable, isActive, shiftTimes, normalHours, numText, parseHours, personHours, duplicateOf } from '../lib/domain.mjs';
+import PersonSearch, { ARAMA_ESIGI } from './person-search';
+import { secimListesi, addDays, instant, today, writable, isActive, shiftTimes, normalHours, numText, parseHours, personHours, duplicateOf } from '../lib/domain.mjs';
 import { SUPPORT_FIELDS, readImport, importErrorText, guessMapping, buildSupportRows, supportTemplate, supportTemplateBook } from '../lib/import.mjs';
 import { fileText } from '../lib/excel.mjs';
 
@@ -16,6 +17,7 @@ export default function BulkEntry({ s, u, busy, error, onSubmit, onClose, downlo
   const myDepts = s.departments.filter((d: any) => writable(u, d.id));
   const [head, setHead] = useState({ fromDept: myDepts[0]?.id ?? '', toDept: s.departments.find((d: any) => d.id !== myDepts[0]?.id)?.id ?? '', realized: true, note: '' });
   const [rows, setRows] = useState<any[]>([]);
+  const [sorgu, setSorgu] = useState('');
   const [pin, setPin] = useState<any>({ personIds: [], from: addDays(today(), -2), to: today(), shiftId: '', skipSunday: false });
   const limit = normalHours(s), [top, setTop] = useState(String(limit));
   const [copyDate, setCopyDate] = useState(today());
@@ -103,7 +105,7 @@ export default function BulkEntry({ s, u, busy, error, onSubmit, onClose, downlo
     <header><div><span className="eyebrow">DESTEK MERKEZİ</span><h2>Toplu destek girişi</h2></div><button className="icon-button" aria-label="Kapat" onClick={onClose}><X size={19} /></button></header>
     <div className="modal-content">
       <div className="form-grid">
-        <label>Destek veren bölüm<select value={head.fromDept} onChange={e => { setHead({ ...head, fromDept: e.target.value }); setRows([]); setPin({ ...pin, personIds: [] }); }}>{myDepts.map((d: any) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
+        <label>Destek veren bölüm<select value={head.fromDept} onChange={e => { setHead({ ...head, fromDept: e.target.value }); setRows([]); setPin({ ...pin, personIds: [] }); setSorgu(''); }}>{myDepts.map((d: any) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
         <label>Destek alan bölüm<select value={head.toDept} onChange={e => setHead({ ...head, toDept: e.target.value })}>{s.departments.filter((d: any) => d.id !== head.fromDept).map((d: any) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
         <label>Kayıt türü<select value={head.realized ? '1' : '0'} onChange={e => setHead({ ...head, realized: e.target.value === '1' })}><option value="1">Gerçekleşen (başlamamış vardiya planlanan girilir)</option><option value="0">Planlanan</option></select></label>
         <label>Açıklama (tüm kayıtlara)<input value={head.note} maxLength={300} onChange={e => setHead({ ...head, note: e.target.value })} /></label>
@@ -111,7 +113,8 @@ export default function BulkEntry({ s, u, busy, error, onSubmit, onClose, downlo
 
       <div className="pin-box">
         <div className="pin-title"><Pin size={15} /><strong>Kişileri sabitle, günleri seç</strong><span>Seçilen her kişi için seçilen her güne satır oluşur.</span></div>
-        <div className="pin-people">{people.map((p: any) => <label key={p.id} className={pin.personIds.includes(p.id) ? 'checked' : ''}><input type="checkbox" checked={pin.personIds.includes(p.id)} onChange={e => setPin({ ...pin, personIds: e.target.checked ? [...pin.personIds, p.id] : pin.personIds.filter((x: string) => x !== p.id) })} />{p.name}<small>{p.code}</small></label>)}{!people.length && <span className="muted">Bu bölümde aktif personel yok.</span>}</div>
+        {people.length > ARAMA_ESIGI && <PersonSearch value={sorgu} onChange={setSorgu} />}
+        <div className="pin-people">{(l => [...l.secili, ...l.diger])(secimListesi(people, pin.personIds, sorgu)).map((p: any) => <label key={p.id} className={pin.personIds.includes(p.id) ? 'checked' : ''}><input type="checkbox" checked={pin.personIds.includes(p.id)} onChange={e => setPin({ ...pin, personIds: e.target.checked ? [...pin.personIds, p.id] : pin.personIds.filter((x: string) => x !== p.id) })} />{p.name}<small>{p.code}</small></label>)}{!people.length && <span className="muted">Bu bölümde aktif personel yok.</span>}</div>
         <div className="pin-row">
           <label>Başlangıç<input type="date" value={pin.from} onChange={e => setPin({ ...pin, from: e.target.value })} /></label>
           <label>Bitiş<input type="date" value={pin.to} onChange={e => setPin({ ...pin, to: e.target.value })} /></label>

@@ -1404,5 +1404,8 @@
  "{0} / {1} {2} gösteriliyor": "Showing {0} / {1} {2}",
  "Tarih seçin (takvimde olmayan bir gün yazılmış olabilir).": "Select a date (the day entered may not exist in the calendar).",
  "Başlangıç veya bitiş takvimde olmayan bir gün ya da saat.": "Start or end is a day or time that does not exist.",
- "Açılış gerekçesi en çok 1000 karakter olabilir.": "The reason can be at most 1000 characters."
+ "Açılış gerekçesi en çok 1000 karakter olabilir.": "The reason can be at most 1000 characters.",
+ "Personel ara": "Search staff",
+ "Ad ya da sicil ara…": "Search by name or staff ID…",
+ "Bu aramaya uyan başka personel yok.": "No other staff match this search."
 }

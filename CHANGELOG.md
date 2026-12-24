@@ -5,6 +5,9 @@ Sürüm numarası üç yerde aynıdır: `package.json`, `server/surum.mjs` ve bu
 
 ## [Yayımlanmamış]
 
+- **Kalabalık bölümde personel arama (DST-08):** 8 kişiden kalabalık bölümde destek formunda "Ad ya da sicil ara" kutusu çıkar; seçilenler aramadan etkilenmez ve listenin başında durur. Toplu girişteki "Kişileri sabitle" kutusunda da aynısı var. Saat alanı ve puantaj etiketi sığmayınca onay kutusunu görünmez olana kadar sıkıştırıyordu; kutu artık sabit 18 piksel. Test: `tests/personel-secici.test.mjs`, `tests/yuk/test_senaryo.py`.
+- **Duman testi:** günlükte ilk yönetici satırı ararken `docker logs | grep -q` arada yanlış kırmızı verebiliyordu; günlük önce değişkene alınıyor (`kurulum/duman-testi.sh`).
+
 ## [1.10.0] - 2026-12-24
 
 - **Sayıyla destek talebi:** İhtiyacı olan bölüm kişi seçmeden "5 kişi lazım" der; bir ya da birkaç bölüm kendi personelinden gönderir, toplam talebi aşamaz. Reddedilen ya da geri çekilen gönderimin yeri yeniden açılır. Gönderilen kayıt olağan destek kaydıdır: onay, puantaj ve raporlar aynen işler (`lib/talep.mjs`, Destek talepleri ekranı).

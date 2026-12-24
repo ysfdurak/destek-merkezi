@@ -402,6 +402,51 @@ class SenaryoTesti(unittest.TestCase):
         dlg.get_by_label("Vardiya").select_option(vardiya)
         return dlg
 
+    def test_kalabalik_bolumde_personel_arama(self):
+        """DST-08: 100+ kişilik bölümde ad ya da sicille aranır, seçilen üste çıkar, onay kutusu ezilmez."""
+        sayfa = self._demo()
+        # Ağ yolu vekilin (vekil_kur) elinde: yanıt tarayıcıda çoğaltılır
+        sayfa.add_init_script("""const asil = window.fetch; window.fetch = async (...a) => {
+          const y = await asil(...a); if (!String(a[0]).includes('/api/state') || !y.ok) return y;
+          const v = await y.clone().json(); const ornek = v.state?.people.find(p => p.name === 'Okan Taş'); if (!ornek) return y;
+          for (let i = 0; i < 100; i++) v.state.people.push({ ...ornek, id: 'k' + i, code: 'K' + (1000 + i), name: 'Kalabalık Deneme ' + i });
+          return new Response(JSON.stringify(v), { status: 200, headers: { 'content-type': 'application/json' } }); }""")
+        sayfa.reload()
+        dlg = self._destek_formu(sayfa, (bugun() - timedelta(days=2)).isoformat(), veren="MAL", alan="STK", vardiya="C")
+        self.assertGreater(dlg.locator(".person-item").count(), 100)
+        ara = dlg.get_by_label("Personel ara")
+        ara.fill("K1077")
+        self.assertEqual(dlg.locator(".person-item").count(), 1)
+        ara.press("Enter")  # arama kutusunda Enter formu göndermez
+        self.assertTrue(dlg.is_visible())
+        kutu = dlg.locator(".person-item input[type=checkbox]").first
+        kutu.focus()
+        sayfa.keyboard.press("Space")
+        ara.fill("okan")
+        self.assertIn("Kalabalık Deneme 77", dlg.locator(".person-item").first.inner_text())
+        self.assertEqual(dlg.locator(".person-item").count(), 2)
+        ara.fill("")
+        self.assertIn("Kalabalık Deneme 77", dlg.locator(".person-item").first.inner_text())
+        for genislik in (1280, 390):
+            sayfa.set_viewport_size({"width": genislik, "height": 900})
+            olcu = kutu.bounding_box()
+            self.assertGreaterEqual(min(olcu["width"], olcu["height"]), 16, f"{genislik} px: {olcu}")
+            self._goruntu(sayfa, f"personel-arama-{genislik}")
+        kutu.click()
+        self.assertEqual(dlg.locator(".person-item.checked").count(), 0)
+        # Toplu girişteki "Kişileri sabitle" aynı aramayı kullanır
+        sayfa.set_viewport_size({"width": 1280, "height": 900})
+        sayfa.reload()
+        sayfa.get_by_role("button", name="Toplu giriş").first.click()
+        dlg = sayfa.locator("[role=dialog]")
+        dlg.get_by_label("Destek veren bölüm").select_option("MAL")
+        dlg.get_by_label("Personel ara").fill("K1055")
+        self.assertEqual(dlg.locator(".pin-people > label").count(), 1)
+        dlg.locator(".pin-people > label").first.click()
+        dlg.get_by_label("Personel ara").fill("")
+        self.assertIn("Kalabalık Deneme 55", dlg.locator(".pin-people > label").first.inner_text())
+        self._goruntu(sayfa, "personel-arama-toplu")
+
     def test_vardiya_ve_kisi_basi_saat(self):
         """Saat aralığı sorulmaz: kişi 7,5 ile gelir, üstteki sayı hepsine uygulanır, 7,5'i aşan kısım mesaidir."""
         sayfa = self._demo()

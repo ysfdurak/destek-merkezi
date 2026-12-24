@@ -39,7 +39,9 @@ icinde() { docker exec "$AD" node -e "$YARDIMCI $1"; }
 temizle
 baslat; bekle
 echo "✓ ağsız ve salt okunur başladı, sağlık denetimi geçti"
-docker logs "$AD" 2>&1 | grep -q "İlk yönetici oluşturuldu" || { docker logs "$AD"; echo "ilk yönetici günlükte yok"; exit 1; }
+# Boruya bağlanmaz: grep -q eşleşince erken çıkar, docker logs yazamayıp hata verir ve pipefail bunu "bulunamadı" sayar.
+GUNLUK=$(docker logs "$AD" 2>&1)
+grep -q "İlk yönetici oluşturuldu" <<<"$GUNLUK" || { echo "$GUNLUK"; echo "ilk yönetici günlükte yok"; exit 1; }
 icinde "
 (async()=>{
   const s=(await iste('/api/startup')).json(); if(s.setup!==false||s.demo) throw Error('kurulum/demo durumu beklenmedik: '+JSON.stringify(s));
