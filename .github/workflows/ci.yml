@@ -37,6 +37,7 @@ jobs:
           DESTEK_CONFIG=tests/ekran/sunucu.json nohup node server/main.mjs > ekran.log 2>&1 &
           for i in $(seq 1 30); do curl -fs -o /dev/null http://127.0.0.1:8090/healthz && break; sleep 1; done
           python3 tests/ekran/ekran_testleri.py --adres http://127.0.0.1:8090/ --ayar tests/ekran/ekran.json
+          python3 tests/ekran/zaman_matrisi.py --adres http://127.0.0.1:8090/ --ayar tests/ekran/ekran.json   # zaman matrisi: 38 an (ay/yıl sonu, gece yarısı, vardiya, boş dönem), aynı sunucu
       - name: Sunucu günlüğü
         if: failure()
         run: tail -n 40 ekran.log || true
