@@ -65,15 +65,18 @@ export function openStore(path, { onbellek = true } = {}) {
     }
   }
   const recentAttendance = db.prepare('SELECT id, data FROM attendance WHERE substr(id,-10) >= ? ORDER BY rowid');
-  const oneAttendance = db.prepare('SELECT id, data FROM attendance WHERE id = ?');
+  const someAttendance = db.prepare('SELECT id, data FROM attendance WHERE id IN (SELECT value FROM json_each(?))');
   const attendanceTotal = db.prepare('SELECT COUNT(*) AS n FROM attendance');
   const dataVersion = db.prepare('PRAGMA data_version'), metaRow = db.prepare("SELECT * FROM meta WHERE id='main'");
   let cache = null;
   const temiz = new WeakSet();
   /** Başka bağlantının (yedekten dönme, bakım komutu) yazması data_version'ı, kendi kaydımız revision'ı değiştirir. */
   const cacheKey = meta => meta && [meta.revision, dataVersion.get().data_version, puantajBaslangici()].join('|');
+  // Pencereden eski destek kayıtlarının kişi-günleri tek sorguda (sorgu bütçesi, 25 Aralık 2026): eskiden kişi-gün başına bir
+  // sorgu atılıyordu (60 kişi, 500 gün, 700 destek: okuma başına 1625 sorgu; demo alanında her istek, kurumda her kayıttan sonra).
+  // Satırlar eskisi gibi ilk görülme sırasıyla eklenir.
   function windowed(supports) {
-    const since = puantajBaslangici(), rows = recentAttendance.all(since), seen = new Set();
+    const since = puantajBaslangici(), rows = recentAttendance.all(since), seen = new Set(), keys = [];
     for (const r of supports) {
       const date = r.start?.slice(0,10);
       if (!date || date > addDays(since,1)) continue;
@@ -81,9 +84,12 @@ export function openStore(path, { onbellek = true } = {}) {
         const key = id + ':' + day;
         if (day >= since || seen.has(key)) continue;
         seen.add(key);
-        const row = oneAttendance.get(key);
-        if (row) rows.push(row);
+        keys.push(key);
       }
+    }
+    if (keys.length) {
+      const found = new Map(someAttendance.all(JSON.stringify(keys)).map(row => [row.id, row]));
+      for (const key of keys) { const row = found.get(key); if (row) rows.push(row); }
     }
     return { rows, since };
   }
