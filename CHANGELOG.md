@@ -5,6 +5,8 @@ Sürüm numarası üç yerde aynıdır: `package.json`, `server/surum.mjs` ve bu
 
 ## [Yayımlanmamış]
 
+- **Bir yıllık veride okuma:** Durum okunurken pencereden (92 gün) eski her destek kaydının kişi-günü için ayrı sorgu atılıyordu (60 kişi, 500 gün, 700 destekte okuma başına 1625 sorgu; demo alanında her istek, kurumda her kayıttan sonraki okuma). Tek sorguda okunur, sonuç aynı. Koruma: `tests/sorgu-butcesi.test.mjs` (sorgu sayısı veriyle büyürse kırmızı).
+
 ## [1.10.0] - 2026-12-24
 
 - **Açılış hızı:** `app.js` ve `app.css` sunucudan sıkıştırılmış gider ve değişmediyse yeniden inmez (ETag, 304); ters vekil olmayan ya da sıkıştırması kapalı kurumda da açılış hızlıdır. Demo ziyaretçisine özel açılış sayfası sıkıştırılmaz (`server/statik.mjs`).
