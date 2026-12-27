@@ -1,3 +1,4 @@
+import { saatDilimi } from '../lib/saat-dilimi.mjs';
 import { SYSTEM, due, record, runRules } from '../lib/domain.mjs';
 
 const ADDRESS = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
@@ -143,7 +144,7 @@ export function mailWorker(store, mail, baseUrl) {
           const support = state.supports.find(row => row.id === notice.requestId);
           const deadline = due(state,support);
           notice.deadline = deadline.toISOString();
-          notice.body = `${support.code} numaralı destek kaydı için son onay veya ret zamanı ${deadline.toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'})}.\n\nOnay kutusu: ${baseUrl}/?sayfa=onay`;
+          notice.body = `${support.code} numaralı destek kaydı için son onay veya ret zamanı ${deadline.toLocaleString('tr-TR',{timeZone:saatDilimi()})}.\n\nOnay kutusu: ${baseUrl}/?sayfa=onay`;
           claimed = { ...notice };
         });
         if (!claimed) continue;

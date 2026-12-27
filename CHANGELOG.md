@@ -5,6 +5,9 @@ Sürüm numarası üç yerde aynıdır: `package.json`, `server/surum.mjs` ve bu
 
 ## [Yayımlanmamış]
 
+- **Kurumun saat dilimi ayarlanabilir** (`DESTEK_SAAT_DILIMI`; Windows'ta `ayarlar.json` → `saatDilimi`): gün sınırı, form saatleri, haftalık kapanış, e-posta ve gece yedeği. Boşsa Türkiye, var olan kurulumda değişiklik yok. Test: `tests/saat-dilimi.test.mjs`.
+
+
 ## [1.10.0] - 2026-12-24
 
 - **Açılış hızı:** `app.js` ve `app.css` sunucudan sıkıştırılmış gider ve değişmediyse yeniden inmez (ETag, 304); ters vekil olmayan ya da sıkıştırması kapalı kurumda da açılış hızlıdır. Demo ziyaretçisine özel açılış sayfası sıkıştırılmaz (`server/statik.mjs`).

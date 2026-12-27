@@ -9,6 +9,7 @@ import { gercekIp, sinirAnahtari } from './gercek-ip.mjs';
 import { statikSunucu } from './statik.mjs';
 import { fileURLToPath } from 'node:url';
 import { addDays, applyAction, record, sampleHistory, scoped, seed, withScope } from '../lib/domain.mjs';
+import { VARSAYILAN, saatDilimi, saatDilimiKur } from '../lib/saat-dilimi.mjs';
 import { gzip } from 'node:zlib';
 import { openStore, puantajBaslangici } from './store.mjs';
 import { graphClient, mailWorker, validAddress } from './mail.mjs';
@@ -116,6 +117,7 @@ function ownAddresses() {
 }
 
 export function createApplication(config, { send = null, ownAddress = null, fetcher = fetch } = {}) {
+  if (!saatDilimiKur(config.saatDilimi)) throw new Error(`Saat dilimi tanınmadı: ${config.saatDilimi}. Kıta/Şehir biçiminde yazın, ör. Europe/London (DESTEK_SAAT_DILIMI ya da ayarlar.json → saatDilimi).`);
   const host = config.host ?? '127.0.0.1';
   const port = config.port ?? 8732;
   // HTTPS: PEM anahtar + sertifika ya da Windows'ta dışa aktarılan tek .pfx dosyası (KURULUM.md).
@@ -348,6 +350,8 @@ export function createApplication(config, { send = null, ownAddress = null, fetc
           res.end('Uygulama dosyaları derlenmemiş. Sunucu klasöründe "npm run build" çalıştırıp yeniden başlatın.');
           return;
         }
+        // Tarayıcı kurumun saat dilimini sayfadan okur (lib/saat-dilimi.mjs).
+        if (saatDilimi() !== VARSAYILAN && file === 'index.html') body = body.toString('utf8').replace('<html ', `<html data-saat-dilimi="${saatDilimi().replace(/[^A-Za-z0-9_+/-]/g, '')}" `);
         // Herkese açık demoda (DEMO_MODE) giriş sayfasına arama ve paylaşım etiketleri eklenir. Kurum kurulumunda eklenmez.
         if (demo && file === 'index.html') body = body.toString('utf8').replace('<title>Destek Merkezi</title>', seoHead(baseUrl));
         if (olcum && file === 'index.html') body = body.toString('utf8').replace('<script type="module" src="/app.js"></script>', '<script src="/olcum.js" defer></script>\n<script type="module" src="/app.js"></script>');
@@ -579,6 +583,7 @@ export function configFromEnv(env) {
     ilkYonetici: env.DESTEK_ILK_YONETICI ? { eposta: env.DESTEK_ILK_YONETICI, sifre: env.DESTEK_ILK_SIFRE, ad: env.DESTEK_ILK_AD } : undefined,
     haberlesme: { bildirimUrl: env.DESTEK_BILDIRIM_URL ?? '', surumUrl: env.DESTEK_SURUM_URL ?? '' },
     dil: env.DESTEK_LANG === 'en' ? 'en' : 'tr',
+    saatDilimi: env.DESTEK_SAAT_DILIMI ?? '',
     geriBildirim: { adres: env.DESTEK_GERI_BILDIRIM_ADRES ?? '', kapali: env.DESTEK_GERI_BILDIRIM === 'kapali' },
     demo: { acik: flag('DEMO_MODE'), klasor: resolve(data,'demo'), saat: Number(env.DEMO_TTL_HOURS ?? 72), enFazla: Number(env.DEMO_MAX ?? 200), saatlikIpSiniri: Number(env.DEMO_PER_IP_HOUR ?? 10), bostaSaat: Number(env.DEMO_IDLE_HOURS ?? 1), olcum: env.DEMO_OLCUM !== 'false' },
     // Microsoft 365 (Graph) e-postası: DESTEK_MAIL_MODE=test|live ve aşağıdaki değişkenler (kurulum/KURULUM.md).

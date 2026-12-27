@@ -1,6 +1,7 @@
 import { mkdirSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { TIME_ZONE, today } from '../lib/domain.mjs';
+import { today } from '../lib/domain.mjs';
+import { kurulumSaati } from '../lib/saat-dilimi.mjs';
 
 const NAME = /^destek-\d{4}-\d{2}-\d{2}\.sqlite$/;
 
@@ -18,7 +19,7 @@ export function backupWorker(store, { dir, keep = 14, hour = 2, enabled = true }
   function run(now = new Date()) {
     if (!enabled) return false;
     if (!store.db.prepare("SELECT 1 FROM meta WHERE id='main'").get()) return false; // kurulum yapılmadan yedek alma
-    const localHour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: TIME_ZONE, hour: '2-digit', hourCycle: 'h23' }).format(now));
+    const localHour = kurulumSaati(now);
     const name = `destek-${today(now)}.sqlite`;
     if (localHour < hour || files().includes(name)) return false;
     const temporary = join(dir, name + '.' + process.pid + '.tmp');

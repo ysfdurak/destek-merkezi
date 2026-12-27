@@ -87,8 +87,9 @@ Uygulama çalışırken internete ihtiyaç duymaz; CI'daki duman testi imajı **
 | Değişken | Varsayılan | Açıklama |
 |---|---|---|
 | `DESTEK_BASE_URL` | (zorunlu) | Kullanıcıların açtığı HTTPS adres |
+| `DESTEK_SAAT_DILIMI` | boş (Türkiye) | Kurumun saat dilimi, ör. `Europe/London`. Gün sınırı, form saatleri, e-posta ve gece yedeği buna göredir. Windows kurulumunda `ayarlar.json` → `"saatDilimi"` / Time zone of the organisation |
 | `DESTEK_ILK_YONETICI`, `DESTEK_ILK_SIFRE`, `DESTEK_ILK_AD` | boş | İlk yönetici; çalışma alanı boşsa bir kez kurulur. Parola en az 12 karakter, geçersizse uygulama açılmaz |
-| `BACKUP_HOUR`, `BACKUP_KEEP` | 2, 30 | Gece yedeğinin saati (Türkiye saati) ve saklanan kopya sayısı |
+| `BACKUP_HOUR`, `BACKUP_KEEP` | 2, 30 | Gece yedeğinin saati (kurumun saati) ve saklanan kopya sayısı |
 | `DESTEK_MAIL_MODE` | `off` | `off`: gönderilmez, taslak hazırlanır · `test`: yalnız test alıcısına · `live`: canlı |
 | `DESTEK_GRAPH_TENANT_ID`, `DESTEK_GRAPH_CLIENT_ID`, `DESTEK_GRAPH_SECRET`, `DESTEK_MAIL_SENDER` | boş | Microsoft 365 uygulama kaydı (Mail.Send, uygulama izni). Ayrıntı: [../KURULUM.md › Microsoft 365](../KURULUM.md#microsoft-365-e-posta-bağlantısı) |
 | `DESTEK_MAIL_TEST_RECIPIENT` | boş | Test modunda tek alıcı |
