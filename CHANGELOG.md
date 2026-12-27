@@ -3,6 +3,10 @@
 Sürüm numarası üç yerde aynıdır: `package.json`, `server/surum.mjs` ve bu dosya (`tests/kurulum.test.mjs` denetler).
 1.8.0 öncesi ayrıntılı geçmiş: [docs/PROJE.md](docs/PROJE.md).
 
+## Yayınlanmadı
+
+- **Kurumun saat dilimi ayarlanabilir** (`DESTEK_SAAT_DILIMI`; Windows'ta `ayarlar.json` → `saatDilimi`): gün sınırı, form saatleri, haftalık kapanış, e-posta ve gece yedeği. Boşsa Türkiye, var olan kurulumda değişiklik yok. Test: `tests/saat-dilimi.test.mjs`.
+
 ## [Yayımlanmamış]
 
 ## [1.10.0] - 2026-12-24
