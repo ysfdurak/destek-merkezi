@@ -51,7 +51,8 @@ function Badge({status,children}:any){return <span className={'badge '+status}><
 function Empty({text='Bu görünümde kayıt bulunmuyor.',hint}:any){return <div className="empty"><CheckCircle2 size={28}/><strong>{text}</strong>{hint&&<span>{hint}</span>}</div>}
 // Excel dosyası olarak indirir; sayı, tarih, süre ve yüzde gerçek hücre türüyle yazılır (lib/excel.mjs, M23).
 // rows bir dizi ise tek sayfa; { 'Sayfa adı': dizi } nesnesi ise her biri ayrı sayfa olur.
-async function download(name:string,rows:any){const XLSX:any=await import('xlsx');XLSX.writeFile(workbookOf(XLSX,rows),name);}
+// Excel kitaplığı ilk indirmede yüklenir; ağ kesikse ya da yeni sürüm çıkınca açık kalan sayfada parça bulunmazsa düğme sessiz kalmaz (29 Aralık 2026).
+async function download(name:string,rows:any){try{const XLSX:any=await import('xlsx');XLSX.writeFile(workbookOf(XLSX,rows),name);}catch(e){console.error(e);window.dispatchEvent(new Event('indirme-olmadi'));}}
 const round2=(x:number)=>Math.round(x*100)/100;
 // Form alanı geçersizken tarayıcının (dilini bilmediğimiz) balonu yerine uygulama içi ileti: hangi alan, ne eksik.
 // Ret gerekçesi boşken pencere hiçbir şey söylemeden açık kalıyordu (M58); eksi mola ve parametreler de öyle (M45, M82).
@@ -104,6 +105,7 @@ export default function App(){
  useEffect(()=>{if(!data)return;const name=menu.find(x=>x[0]===page)?.[1];document.title=page==='overview'||!name?baseTitle.current:name+' · Destek Merkezi'},[page,!data]);
  useEffect(()=>{if(modal)return;const el=opener.current;opener.current=null;if(el?.isConnected)el.focus();else if(el)document.getElementById('icerik')?.focus()},[modal]);
  useEffect(()=>{if(formError&&modal)hataSeridi.current?.focus()},[formError]);
+ useEffect(()=>{const f=()=>setToast('Excel dosyası indirilemedi. Bağlantını denetle, sayfayı yenileyip yeniden dene.');window.addEventListener('indirme-olmadi',f);return()=>window.removeEventListener('indirme-olmadi',f)},[]);
  useEffect(()=>{if(!toast)return;const t=setTimeout(()=>setToast(''),4500);return()=>clearTimeout(t)},[toast]);
  // Adres ↔ ekran (M17): ekran değişimi geçmişe yazılır (go → pushState), süzgeç ve açık kayıt aynı girdide güncellenir.
  useEffect(()=>{if(!data)return;const p:any={};if(['supports','approvals'].includes(page))p.ara=search;if(page==='reports')Object.assign(p,{rapor:rep.rapor,bas:rep.bas,bit:rep.bit});if(modal?.type==='detail')p.kayit=modal.value?.code;const h=routeHash(page,p);if(location.hash!==h&&!(h==='#/'&&!location.hash))history.replaceState(history.state,'',h)},[data,page,search,rep,modal]);
