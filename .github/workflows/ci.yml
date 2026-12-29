@@ -30,7 +30,7 @@ jobs:
       # Ortak ekran testi (ysfdurak.com/sablonlar/ekran-testleri): aynı sayı her ekranda aynı mı, TR/EN, geçersiz giriş,
       # taslak, boş form, Excel, tohumlu rastgele iş akışı, telefon ve masaüstünde düzen. Demo kipinde, yerel adreste.
       - name: Playwright
-        run: python3 -m pip install -q playwright && python3 -m playwright install --with-deps chromium >/dev/null
+        run: python3 -m pip install -q playwright && python3 -m playwright install chromium >/dev/null
       - name: Ekran testleri
         run: |
           # Canlıdaki demo kipi (geri bildirim düğmesi dahil); HTTPS vekili yerine 127.0.0.1 üzerinden düz HTTP.
