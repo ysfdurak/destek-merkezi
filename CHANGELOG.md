@@ -5,6 +5,9 @@ Sürüm numarası üç yerde aynıdır: `package.json`, `server/surum.mjs` ve bu
 
 ## [Yayımlanmamış]
 
+## [1.11.0] - 2026-12-29
+
+- **Bozuk CSV satırı sessiz geçmiyor:** puantaj ve toplu destek dosyasında sütunu kayan ya da tırnağın yuttuğu satır hata listesinde satır numarasıyla yazar; kapanmayan tırnakta dosya okunmaz. Boş son sütunu yazılmamış satır eskisi gibi alınır, not düşülür. Test: `tests/cok-gozlu.test.mjs`.
 - **Kurumun saat dilimi ayarlanabilir** (`DESTEK_SAAT_DILIMI`; Windows'ta `ayarlar.json` → `saatDilimi`): gün sınırı, form saatleri, haftalık kapanış, e-posta ve gece yedeği. Boşsa Türkiye, var olan kurulumda değişiklik yok. Test: `tests/saat-dilimi.test.mjs`.
 
 

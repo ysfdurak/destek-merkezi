@@ -38,7 +38,7 @@ Gereken: Docker Engine 24+ ve Compose, kullanıcıların açacağı bir alan ad�
 
 ```bash
 # 1) Kurulum kitini indirin ve açın (GitHub Releases → destek-merkezi-<sürüm>-kurulum-kiti.zip)
-unzip destek-merkezi-1.10.0-kurulum-kiti.zip && cd destek-merkezi-1.10.0-kurulum-kiti
+unzip destek-merkezi-1.11.0-kurulum-kiti.zip && cd destek-merkezi-1.11.0-kurulum-kiti
 
 # 2) Ayar dosyası
 cp .env.ornek .env
@@ -65,7 +65,7 @@ docker compose logs destek # "İlk yönetici oluşturuldu" satırı
 
 ```bash
 sha256sum -c SHA256SUMS.txt --ignore-missing        # dosyalar bozulmadan geldi mi
-docker load -i destek-merkezi-1.10.0-docker-imaji.tar.gz
+docker load -i destek-merkezi-1.11.0-docker-imaji.tar.gz
 # sonra bölüm 2'deki adımlar (docker compose up -d)
 ```
 
