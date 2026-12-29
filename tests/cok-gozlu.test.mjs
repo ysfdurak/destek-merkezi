@@ -434,3 +434,13 @@ test('M17 ekran adresi: her ekranın adı var, ayrıştırma ve yazma birbirini 
   const { readFileSync } = await import('node:fs');
   assert.match(readFileSync(new URL('../app/i18n.js', import.meta.url), 'utf8'), /location\.reload\(\)/);
 });
+
+test('CSV: kayan ve yutulan satır atlananlar listesine yazılır, kapanmayan tırnak dosyayı durdurur (29 Aralık 2026)', async () => {
+  const { textTable, importErrorText } = await import('../lib/import.mjs');
+  const b = m => new TextEncoder().encode(m);
+  const t = textTable(b('Tarih;Sicil;Vardiya\n2026-12-01;101;A\n2026-12-01;1;02;A\n2026-12-01;103;A\n'));
+  assert.ok(t.problems.some(p => /satır 3/.test(p)), t.problems.join(' | '));
+  assert.throws(() => textTable(b('Tarih;Sicil;Vardiya\n2026-12-01;"101;A\n2026-12-01;102;A\n')), e => /Satır 2: .*tırnak/.test(importErrorText(e)));
+  const k = textTable(b('Tarih;Sicil;Vardiya;Saat\n2026-12-01;101;A;8\n2026-12-01;102;A\n2026-12-01;103;A;8\n'));
+  assert.deepEqual(k.problems, [], 'boş son sütunu yazılmamış satır aktarmayı durdurmaz'); assert.equal(k.notes.length, 1);
+});
