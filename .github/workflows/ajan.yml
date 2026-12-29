@@ -32,7 +32,7 @@ jobs:
         run: git clone -q --depth 1 https://github.com/ysfdurak/ysfdurak.com.git ../ysfdurak.com
       - name: Playwright ve axe
         run: |
-          python3 -m pip install -q playwright && python3 -m playwright install --with-deps chromium >/dev/null
+          python3 -m pip install -q playwright && python3 -m playwright install chromium >/dev/null
           npm i --no-save --prefix /tmp/axe axe-core@4 >/dev/null && echo "AXE_JS=/tmp/axe/node_modules/axe-core/axe.min.js" >> "$GITHUB_ENV"
       # Senaryo gece yük testi düzeninde (kap https://destek.yuk.test/, ajan http://127.0.0.1) her rolde bütün adımları
       # tamamlıyor mu; oturumu olmayan ziyaretçinin açılışında konsol hatası / 4xx var mı (Aralık 2026)
