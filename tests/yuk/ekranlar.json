@@ -1,0 +1,23 @@
+{
+  "_not": "Rol × ekran okuma testi (tests/yuk/rol_ekran.py, şablon ysfdurak.com/sablonlar/kurum-paketi/yuk): her rol menüsündeki her ekranı açar; açılıştaki okuma istekleri 401/403/404/5xx almamalı, ekran başka adrese dönmemeli. Ekran adresleri lib/route.mjs SLUGS'tan; oraya yeni ekran eklenince buraya ve görecek rollere ('roller') eklenir, yoksa test kırmızı. Tanımlar, dönemler ve parametreler yalnız sistem yöneticisinin menüsündedir (app/ui.tsx).",
+  "api": "/api/",
+  "yonlendirici": {"dosya": "lib/route.mjs", "desen": "([a-z]+): '[a-z]*'"},
+  "ekranlar": {
+    "overview": "#/",
+    "dashboard": "#/dashboard",
+    "supports": "#/kayitlar",
+    "requests": "#/talepler",
+    "approvals": "#/onay",
+    "mismatches": "#/uyumsuz",
+    "attendance": "#/puantaj",
+    "reports": "#/raporlar",
+    "periods": "#/donemler",
+    "definitions": "#/tanimlar",
+    "settings": "#/ayarlar",
+    "history": "#/gecmis"
+  },
+  "roller": {
+    "bolum": ["overview", "dashboard", "supports", "requests", "approvals", "mismatches", "attendance", "reports", "history"],
+    "izleyici": ["overview", "dashboard", "supports", "requests", "approvals", "mismatches", "attendance", "reports", "history"]
+  }
+}

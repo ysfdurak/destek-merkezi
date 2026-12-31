@@ -14,6 +14,7 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
         with:
@@ -30,18 +31,26 @@ jobs:
       # Ortak ekran testi (ysfdurak.com/sablonlar/ekran-testleri): aynı sayı her ekranda aynı mı, TR/EN, geçersiz giriş,
       # taslak, boş form, Excel, tohumlu rastgele iş akışı, telefon ve masaüstünde düzen. Demo kipinde, yerel adreste.
       - name: Playwright
-        run: python3 -m pip install -q playwright && python3 -m playwright install --with-deps chromium >/dev/null
+        run: python3 -m pip install -q playwright && python3 -m playwright install chromium >/dev/null
       - name: Ekran testleri
         run: |
           # Canlıdaki demo kipi (geri bildirim düğmesi dahil); HTTPS vekili yerine 127.0.0.1 üzerinden düz HTTP.
           DESTEK_CONFIG=tests/ekran/sunucu.json nohup node server/main.mjs > ekran.log 2>&1 &
           for i in $(seq 1 30); do curl -fs -o /dev/null http://127.0.0.1:8090/healthz && break; sleep 1; done
           python3 tests/ekran/ekran_testleri.py --adres http://127.0.0.1:8090/ --ayar tests/ekran/ekran.json
+          python3 tests/ekran/zaman_matrisi.py --adres http://127.0.0.1:8090/ --ayar tests/ekran/ekran.json   # zaman matrisi: 38 an (ay/yıl sonu, gece yarısı, vardiya, boş dönem), aynı sunucu
+      # Rol × ekran (25 Aralık 2026): her rol (demo rol seçicisiyle) menüsündeki her ekranı açar; okuma istekleri
+      # 401/403/404/5xx almamalı (Nabız'da PIN'siz şefin Özet'i 403 alıyordu; senaryo yalnız kendi ekranlarına bakar).
+      # lib/route.mjs'e yeni ekran girip tests/yuk/ekranlar.json'a girmezse kırmızı. Kurum kipi (girişli) bu adımda yok:
+      # ysfdurak.com araclar/portfoy/kapsam.py eksik listesi.
+      - name: Rol × ekran okuma yetkisi (demo)
+        run: python3 tests/yuk/rol_ekran.py --adres http://127.0.0.1:8090/ --senaryo tests/yuk/senaryo.py --ekranlar tests/yuk/ekranlar.json
       - name: Sunucu günlüğü
         if: failure()
         run: tail -n 40 ekran.log || true
   docker:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
         with:

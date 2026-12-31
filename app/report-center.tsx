@@ -1,4 +1,5 @@
 // Rapor merkezi: hazır raporları seçilen filtreyle üretir; ekranda önizler, Excel'e aktarır veya yazdırır (PDF olarak kaydedilebilir).
+import { saatDilimi } from '../lib/saat-dilimi.mjs';
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Download, Printer, FileSpreadsheet, Files } from 'lucide-react';
@@ -62,7 +63,7 @@ export default function ReportCenter({ s, u, idx, download, route = {}, onRoute 
   const stamp = from + '_' + to;
   useEffect(() => { onRoute?.({ rapor: kind, bas: from, bit: to }); }, [kind, from, to]);
 
-  const meta = () => ({ by: u.name, at: new Date().toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) });
+  const meta = () => ({ by: u.name, at: new Date().toLocaleString('tr-TR', { timeZone: saatDilimi(), day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) });
   function print(reports: any[]) {
     setPrinting(reports);
     // Yazdırma görünümü çizildikten sonra tarayıcının yazdır penceresi açılır; "PDF olarak kaydet" seçilebilir.
@@ -91,6 +92,6 @@ export default function ReportCenter({ s, u, idx, download, route = {}, onRoute 
         </div></div>
       <div className="panel-pad">{report ? <ReportView report={report} /> : <div className="empty"><strong>Geçerli bir tarih aralığı ve bölüm seçin.</strong></div>}</div>
     </section>
-    {printing && createPortal(<div className="print-root"><div className="print-head"><strong>Destek Merkezi</strong><span>Oluşturma: {new Date().toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })} · {u.name}</span></div>{printing.map((r: any) => <ReportView key={r.kind} report={r} print />)}</div>, document.body)}
+    {printing && createPortal(<div className="print-root"><div className="print-head"><strong>Destek Merkezi</strong><span>Oluşturma: {new Date().toLocaleString('tr-TR', { timeZone: saatDilimi(), day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })} · {u.name}</span></div>{printing.map((r: any) => <ReportView key={r.kind} report={r} print />)}</div>, document.body)}
   </>;
 }

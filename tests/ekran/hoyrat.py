@@ -30,7 +30,7 @@ import time
 from pathlib import Path
 from urllib.parse import urlparse
 
-from ekran_testleri import METIN, SIZINTI, TASMA, Error, Kosu, sync_playwright
+from ekran_testleri import METIN, SIZINTI, TASMA, YAZI, Error, Kosu, dosya_secici, sync_playwright
 
 BOLUMLER = ("yazi", "dosya", "seri", "sekme", "maymun")
 HTML = '"><img src=x onerror="window.__calisti=1"><b>kalin</b>'
@@ -139,12 +139,14 @@ class Hoyrat(Kosu):
         """Her hareketten sonra: ekran canlı mı, dolu mu, yazılan HTML çalıştı mı?"""
         t = time.time()
         try:
-            v = s.evaluate("() => ({calisti: !!window.__calisti, metin: document.body.innerText, yana: document.documentElement.scrollWidth - innerWidth})")
+            v = s.evaluate("() => document.body && ({calisti: !!window.__calisti, metin: document.body.innerText, yana: document.documentElement.scrollWidth - innerWidth})")
         except Error as e:
             if "destroyed" in str(e) or "navigat" in str(e):
                 s.wait_for_load_state()
                 return
             return self.not_et(bolum, "ekran yanıt vermiyor", ad, f"{str(e).splitlines()[0][:80]} ({s.hareket})")
+        if v is None:   # dil düğmesi sayfayı yeniliyor, yeni belgenin gövdesi henüz yok: ekran bozuk değil (Emanet, Bütçe; 29 Aralık 2026)
+            return s.wait_for_load_state()
         if time.time() - t > 3:
             self.not_et(bolum, "donma", ad, f"{time.time() - t:.0f} sn yanıt yok ({s.hareket})")
         if v["calisti"]:
@@ -221,8 +223,9 @@ class Hoyrat(Kosu):
                 if i >= s.locator(ALAN).count():   # aramaya yazınca liste kısaldı: silinen her alan 30 sn bekletiyordu (Kesit Python, 110 alan)
                     break
                 try:
-                    tur = a.evaluate("e => e.type || 'text'", timeout=1500)
-                    if tur in ("checkbox", "radio", "file", "range", "color", "button", "submit"):
+                    # Kapalı alana kullanıcı da yazamaz; fill() her birinde 4 sn bekliyordu (Termin: 13 alan × 7 metin × ekran, 22 dakika)
+                    tur = a.evaluate("e => e.disabled || e.readOnly || e.getAttribute('aria-disabled') === 'true' ? 'kapali' : e.type || 'text'", timeout=1500)
+                    if tur in ("kapali", "checkbox", "radio", "file", "range", "color", "button", "submit"):
                         continue
                     if tur in ("date", "datetime-local", "month", "time"):
                         if tur == "date":
@@ -270,9 +273,10 @@ class Hoyrat(Kosu):
         s.hareket = ad_d
         try:
             if "sec" in k:
-                with s.expect_file_chooser(timeout=4000) as f:
-                    s.locator(k["sec"]).first.click()
-                a, coklu = f.value.element, f.value.is_multiple()
+                f = dosya_secici(s, lambda: s.locator(k["sec"]).first.click())
+                if f is None:
+                    raise Error("düğmeye basıldı, dosya seçici açılmadı")
+                a, coklu = f.element, f.is_multiple()
             else:
                 a = s.locator("input[type=file]").nth(k["sira"]).element_handle()
                 coklu = a.evaluate("e => e.multiple")
@@ -340,6 +344,7 @@ class Hoyrat(Kosu):
             s, ad = self.ekran(k, "seri")
             s.hareket = f"\"{yazi[:40]}\" 10 kez"
             s.evaluate(MAKUL, self.haric)
+            self.durulsun(s)
             try:
                 yeni, _ = self.bas(s, self.dugme(s, yazi), 10)
                 s.wait_for_timeout(500)
@@ -348,6 +353,16 @@ class Hoyrat(Kosu):
                 pass
             self.saglam(s, ad, "seri")
             s.context.close()
+
+    @staticmethod
+    def durulsun(s):
+        """Kendiliğinden kaydeden ekranda alanları doldurmanın kayıtları biter; düğmenin çift kaydı sanılıyordu (İvme Tanımlar, 29 Aralık 2026)."""
+        for _ in range(8):
+            n = len(s.istek)
+            s.wait_for_timeout(900)
+            if len(s.istek) == n:
+                break
+        s.istek.clear()
 
     @staticmethod
     def govde(r):
@@ -411,7 +426,7 @@ class Hoyrat(Kosu):
                     if not n:
                         continue
                     d = h.nth(r.randrange(n))
-                    s.hareket = f"tohum {tohum}, adım {adim}: tıkla \"{' '.join(d.inner_text(timeout=800).split())[:25]}\""
+                    s.hareket = f"tohum {tohum}, adım {adim}: tıkla \"{' '.join(d.evaluate(YAZI, timeout=800).split())[:25]}\""
                     if self.haric and d.evaluate("(e, h) => !!e.closest(h)", self.haric):
                         continue
                     d.click(timeout=800, no_wait_after=True)

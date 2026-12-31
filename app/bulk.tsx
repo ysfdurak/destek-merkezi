@@ -67,7 +67,7 @@ export default function BulkEntry({ s, u, busy, error, onSubmit, onClose, downlo
     setLocalError(''); setSkipped([]);
     try {
       // CSV ortak içe aktarma paketiyle (hücreler metin, kodlama denenir); SheetJS yalnız gerçek Excel dosyasında iner.
-      const { headers, records, rowOffset, problems } = await readImport(await f.arrayBuffer(), { kind: SUPPORT_FIELDS, maxRows: 300, loadXLSX: () => import('xlsx') });
+      const { headers, records, rowOffset, problems, notes } = await readImport(await f.arrayBuffer(), { kind: SUPPORT_FIELDS, maxRows: 300, loadXLSX: () => import('xlsx') });
       if (!records.length || records.length > 300) throw new Error('Dosya 1–300 satır içermeli.');
       const mapping: any = guessMapping(headers, SUPPORT_FIELDS);
       const missing = SUPPORT_FIELDS.filter(x => x.required && !mapping[x.key]).map(x => x.label);
@@ -77,7 +77,7 @@ export default function BulkEntry({ s, u, busy, error, onSubmit, onClose, downlo
       // Hatalı satır geçerli satırları engellemez: geçerliler tabloya gelir, atlananlar listelenir (M63). Kayıt yine
       // "Onaya gönder"de topluca denetlenir.
       if (!parsed.length) throw new Error(errors.slice(0, 15).join('\n') || 'Dosyada alınacak satır yok.');
-      setSkipped(errors);
+      setSkipped([...notes, ...errors]);
       setRows([...rows.filter(r => r.personId), ...parsed.map((p: any) => newRow(p.date, { ...p, hours: String(p.hours ?? limit) }))]);
     } catch (e: any) { setLocalError(importErrorText(e, 'Dosya 1–300 satır içermeli.')); }
   }

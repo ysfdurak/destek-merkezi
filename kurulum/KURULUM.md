@@ -38,7 +38,7 @@ Gereken: Docker Engine 24+ ve Compose, kullanıcıların açacağı bir alan ad�
 
 ```bash
 # 1) Kurulum kitini indirin ve açın (GitHub Releases → destek-merkezi-<sürüm>-kurulum-kiti.zip)
-unzip destek-merkezi-1.10.0-kurulum-kiti.zip && cd destek-merkezi-1.10.0-kurulum-kiti
+unzip destek-merkezi-1.11.0-kurulum-kiti.zip && cd destek-merkezi-1.11.0-kurulum-kiti
 
 # 2) Ayar dosyası
 cp .env.ornek .env
@@ -65,7 +65,7 @@ docker compose logs destek # "İlk yönetici oluşturuldu" satırı
 
 ```bash
 sha256sum -c SHA256SUMS.txt --ignore-missing        # dosyalar bozulmadan geldi mi
-docker load -i destek-merkezi-1.10.0-docker-imaji.tar.gz
+docker load -i destek-merkezi-1.11.0-docker-imaji.tar.gz
 # sonra bölüm 2'deki adımlar (docker compose up -d)
 ```
 
@@ -87,8 +87,9 @@ Uygulama çalışırken internete ihtiyaç duymaz; CI'daki duman testi imajı **
 | Değişken | Varsayılan | Açıklama |
 |---|---|---|
 | `DESTEK_BASE_URL` | (zorunlu) | Kullanıcıların açtığı HTTPS adres |
+| `DESTEK_SAAT_DILIMI` | boş (Türkiye) | Kurumun saat dilimi, ör. `Europe/London`. Gün sınırı, form saatleri, e-posta ve gece yedeği buna göredir. Windows kurulumunda `ayarlar.json` → `"saatDilimi"` / Time zone of the organisation |
 | `DESTEK_ILK_YONETICI`, `DESTEK_ILK_SIFRE`, `DESTEK_ILK_AD` | boş | İlk yönetici; çalışma alanı boşsa bir kez kurulur. Parola en az 12 karakter, geçersizse uygulama açılmaz |
-| `BACKUP_HOUR`, `BACKUP_KEEP` | 2, 30 | Gece yedeğinin saati (Türkiye saati) ve saklanan kopya sayısı |
+| `BACKUP_HOUR`, `BACKUP_KEEP` | 2, 30 | Gece yedeğinin saati (kurumun saati) ve saklanan kopya sayısı |
 | `DESTEK_MAIL_MODE` | `off` | `off`: gönderilmez, taslak hazırlanır · `test`: yalnız test alıcısına · `live`: canlı |
 | `DESTEK_GRAPH_TENANT_ID`, `DESTEK_GRAPH_CLIENT_ID`, `DESTEK_GRAPH_SECRET`, `DESTEK_MAIL_SENDER` | boş | Microsoft 365 uygulama kaydı (Mail.Send, uygulama izni). Ayrıntı: [../KURULUM.md › Microsoft 365](../KURULUM.md#microsoft-365-e-posta-bağlantısı) |
 | `DESTEK_MAIL_TEST_RECIPIENT` | boş | Test modunda tek alıcı |

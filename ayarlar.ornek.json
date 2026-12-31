@@ -1,5 +1,6 @@
 {
   "profil": "kucuk",
+  "saatDilimi": "",
   "host": "127.0.0.1",
   "port": 8732,
   "baseUrl": "http://127.0.0.1:8732",
