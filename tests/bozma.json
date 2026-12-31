@@ -59,6 +59,7 @@
   {"id": "talep-kapali", "dosya": "lib/talep.mjs", "eski": "ensure(!q.closed || eski,", "yeni": "ensure(true,", "kural": "Kapatılan talebe gönderim yapılamaz"},
   {"id": "talep-bolum", "dosya": "lib/talep.mjs", "eski": "ensure(gonderebilir(q, p.fromDept),", "yeni": "ensure(true,", "kural": "Destek istenmeyen bölüm gönderemez"},
   {"id": "talep-azalt", "dosya": "lib/talep.mjs", "eski": "ensure(count >= gelen,", "yeni": "ensure(true,", "kural": "Talep sayısı gönderilenin altına inemez"},
-  {"id": "talep-gecmis", "dosya": "lib/talep.mjs", "eski": "ensure(date >= today(now) || (old && old.date === date)", "yeni": "ensure(true", "kural": "Geçmiş güne talep açılamaz"}
+  {"id": "talep-gecmis", "dosya": "lib/talep.mjs", "eski": "ensure(date >= today(now) || (old && old.date === date)", "yeni": "ensure(true", "kural": "Geçmiş güne talep açılamaz"},
+  {"id": "talep-sabit", "dosya": "lib/talep.mjs", "eski": "if (gelen) ensure(p.toDept === old.toDept && date === old.date && p.shiftId === old.shiftId,", "yeni": "if (gelen) ensure(true,", "kural": "Gönderim yapılmış talebin bölümü, günü ve vardiyası değişmez", "test": "node --test tests/kural-sinirlari.test.mjs"}
  ]
 }

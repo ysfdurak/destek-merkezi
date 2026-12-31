@@ -559,8 +559,8 @@ Gerçek bir Windows 11 bilgisayarda, yönetici olmadan çalıştırıldı:
 
 ## Bozma testi (31 Aralık 2026)
 
-Testlerin yeşil olması, kuralın korunduğunu göstermez. Bozma testi `tests/bozma.json`'daki 52 iş kuralını kodda tek tek bilerek bozar; testler
-kırmızı olmazsa o kural korumasızdır. İlk koşuda 13 kural korumasız çıktı, testleri `tests/kural-sinirlari.test.mjs` dosyasında. Uygulama kodunda hata çıkmadı.
+Testlerin yeşil olması, kuralın korunduğunu göstermez. Bozma testi `tests/bozma.json`'daki 53 iş kuralını kodda tek tek bilerek bozar; testler
+kırmızı olmazsa o kural korumasızdır. İlk koşularda 14 kural korumasız çıktı, testleri `tests/kural-sinirlari.test.mjs` dosyasında. Uygulama kodunda hata çıkmadı.
 
 - Her hafta koşar (`.github/workflows/bozma.yml`); kural listesi değişince PR'da da koşar. Kod değişip listedeki satır uymaz olursa PR'da uyarır.
 - Yeni bir iş kuralı eklenince listeye satırı da eklenir. Araç ve yazım: [araclar/bozma](https://github.com/ysfdurak/ysfdurak.com/blob/main/araclar/bozma/README.md).

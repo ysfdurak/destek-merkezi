@@ -118,3 +118,16 @@ test('yönetici kendi yetkisini düşüremez, hesabını pasife alamaz', () => {
   assert.throws(() => degis({ role: 'manager' }), /Kendi yönetici yetkinizi/);
   assert.throws(() => degis({ active: false }), /Kendi yönetici yetkinizi/);
 });
+
+test('gönderim yapılmış talebin günü ve bölümü değişmez, sayısı artabilir', () => {
+  const { s, top, sev } = alan();
+  const talep = { toDept: 'SEV', date: '2026-12-17', shiftId: 'A', count: 1 };
+  applyAction(s, sev, 'request', talep, now);
+  const id = s.requests[0].id;
+  applyAction(s, top, 'support', destek({ date: '2026-12-17', realized: false, requestId: id }), now);
+  const degis = ek => applyAction(s, sev, 'request', { ...talep, id, ...ek }, now);
+  assert.throws(() => degis({ date: '2026-12-18' }), /değiştirilemez/);
+  assert.throws(() => degis({ shiftId: 'B' }), /değiştirilemez/);
+  degis({ count: 2 });
+  assert.equal(s.requests[0].count, 2);
+});
