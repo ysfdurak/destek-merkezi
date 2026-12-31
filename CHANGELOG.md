@@ -5,6 +5,8 @@ Sürüm numarası üç yerde aynıdır: `package.json`, `server/surum.mjs` ve bu
 
 ## [Yayımlanmamış]
 
+- **Bir yıllık veride okuma:** Durum okunurken pencereden (92 gün) eski her destek kaydının kişi-günü için ayrı sorgu atılıyordu (60 kişi, 500 gün, 700 destekte okuma başına 1625 sorgu; demo alanında her istek, kurumda her kayıttan sonraki okuma). Tek sorguda okunur, sonuç aynı. Koruma: `tests/sorgu-butcesi.test.mjs` (sorgu sayısı veriyle büyürse kırmızı).
+
 ## [1.11.0] - 2026-12-29
 
 - **Bozuk CSV satırı sessiz geçmiyor:** puantaj ve toplu destek dosyasında sütunu kayan ya da tırnağın yuttuğu satır hata listesinde satır numarasıyla yazar; kapanmayan tırnakta dosya okunmaz. Boş son sütunu yazılmamış satır eskisi gibi alınır, not düşülür. Test: `tests/cok-gozlu.test.mjs`.
