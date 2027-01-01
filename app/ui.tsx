@@ -92,10 +92,10 @@ export default function App(){
  function puantajTumu(){if(tumPuantaj.current)return;tumPuantaj.current=true;load()}
  const eskiTarih=(day:string)=>{if(day&&data?.puantaj&&day<=data.puantaj.since)puantajTumu()};
  useEffect(()=>{if(modal?.type==='support')eskiTarih(form.date||form.start?.slice(0,10))},[modal?.type,form.date]);
- // Öteki sekmede hesap değiştiyse bu sekme eski kişiyi göstermeyi sürdürür, yazdıkları silinmez; uyarı yenilenene kadar kalır.
+ // Öteki sekmede hesap değiştiyse bu sekme eski kişiyi göstermeyi sürdürür, yazdıkları silinmez; uyarı ilk hesaba dönülene, yeniden girilene ya da sayfa yenilenene kadar kalır.
  const [hesapDegisti,setHesapDegisti]=useState(false);
  useEffect(()=>{const f=()=>setHesapDegisti(true);addEventListener('hesap-degisti',f);return()=>removeEventListener('hesap-degisti',f)},[]);
- async function load(user=testUser){setError('');try{const {r,oturumdaki,gec,degisti}=await hesapliIstek('/api/state',{headers:{...(user?{'x-demo-user':user}:data?.bilinen?{'x-bilinen':data.bilinen}:{}),...puantajHeader()}});const v:any=await r.json();if(gec||degisti)return;if(!r.ok){if(r.status===401){hesapKur('');setData(null)}throw new Error(v.error)}if(v.ayni)return;hesapKur(oturumdaki);setData((previous:any)=>previous?.revision===v.revision&&previous.actor.id===v.actor.id&&!previous.puantaj===!v.puantaj?previous:v);}catch(e:any){setError(e.message)}}
+ async function load(user=testUser){setError('');try{const {r,oturumdaki,gec,degisti}=await hesapliIstek('/api/state',{headers:{...(user?{'x-demo-user':user}:data?.bilinen?{'x-bilinen':data.bilinen}:{}),...puantajHeader()}});const v:any=await r.json();if(gec||degisti)return;if(!r.ok){if(r.status===401){hesapKur('');setHesapDegisti(false);setData(null)}throw new Error(v.error)}setHesapDegisti(false);if(v.ayni)return;hesapKur(oturumdaki);setData((previous:any)=>previous?.revision===v.revision&&previous.actor.id===v.actor.id&&!previous.puantaj===!v.puantaj?previous:v);}catch(e:any){setError(e.message)}}
  // Açılışta önce /api/startup: oturum yoksa korumalı /api/state hiç istenmez (ziyaretçinin konsolunda 401 olmasın).
  // Demoda sunucu bu yanıtı ilk sayfaya koyar (#acilis): hazır giriş kartı ikinci bir istek beklemeden canlanır.
  const [startup,setStartup]=useState<any>(ACILIS);

@@ -2,7 +2,7 @@
 // türdeş tarama: Emanet 38, Zimmet 147). Bu testler eski kodda kırmızıydı.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { tmpdir } from 'node:os';
@@ -99,4 +99,14 @@ test('istemci: uymayan hesapta uyarır, geciken yanıtı ne karşılaştırır n
   hesapKur('B'); birak();
   const s = await yolda;
   assert.deepEqual([s.gec, s.degisti, uyari], [true, false, 1]);
+});
+
+// Denetimde tarayıcıda görüldü: öteki sekmede çıkılıp bu sekmede yeniden girilince ya da ilk hesaba dönülünce
+// doğru hesapta "buradan işlem yapılamaz" yazısı kalıyordu.
+test('ekran: uyarı oturum kapanınca ve hesap yeniden uyunca kalkar, uymayan yanıtta kalır', () => {
+  const ui = readFileSync(new URL('../app/ui.tsx', import.meta.url), 'utf8');
+  const load = ui.match(/async function load\(.*\n/)[0];
+  assert.match(load, /status===401\)\{[^}]*setHesapDegisti\(false\)/);
+  const sira = ['if(gec||degisti)return;', 'if(!r.ok)', '}setHesapDegisti(false);', 'if(v.ayni)return;'].map(x => load.indexOf(x));
+  assert.ok(sira.every((x, i) => x >= 0 && (!i || x > sira[i - 1])), String(sira));
 });
