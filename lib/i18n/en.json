@@ -1294,6 +1294,7 @@
  "Hiyerarşi yetkisi geçersiz.": "Invalid hierarchy permission.",
  "Yetkili üst birimler": "Authorised upper units",
  "Üst birim seçilirse altındaki bütün bölümler (sonradan eklenenler dahil) yetkiye girer.": "Choosing an upper unit covers every department under it, including ones added later.",
+ "{0} · yetki değişmedi": "{0} · permissions unchanged",
  "yetki değişmedi": "permissions unchanged",
  "Ayrılış tarihi (son çalışma günü)": "Leaving date (last working day)",
  "Bu tarihe kadar destek girilebilir; sonraki günler girilemez. Sonraki bekleyen kayıtlar onayda uyarıyla gelir, sistem onayı almaz.": "Support can be entered up to this date; later days can’t. Later pending records show a warning at approval and are not approved by the system.",

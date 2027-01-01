@@ -85,7 +85,11 @@ test('M8/M72 işlem geçmişindeki saklanan metinler sözlükte; ekranda iç kod
   assert.match(ui, /const x=eventLine\(e\)/, 'geçmiş satırı eventLine ile yazılır');
   for (const e of s.events) {
     assert.doesNotMatch(translateText(en, e.action), TR, e.action);
-    assert.doesNotMatch(translateText(en, e.detail), TR, e.detail);
+    // Yazılan gerekçe kullanıcının verisidir, olduğu gibi kalır (1 Ocak 2027); geri kalanı çevrilir
+    const gerekce = s.supports.flatMap(r => [r.cancelReason, r.reason, r.issueNote]).find(g => g && e.detail.endsWith(' · ' + g)) ?? '';
+    const d = translateText(en, e.detail);
+    assert.ok(d.endsWith(gerekce), d);
+    assert.doesNotMatch(d.slice(0, d.length - gerekce.length), TR, e.detail);
   }
   for (const d of ['DST-0001 · önceki durum: Approved · değişen: record type, description', 'Timesheet · 9 satır'.replace('Timesheet', 'Puantaj'), '0 otomatik onay, 1 bildirim taslağı', '7 gün otomatik onay · 7 gün geriye dönük giriş'])
     assert.doesNotMatch(translateText(en, d), TR, d);

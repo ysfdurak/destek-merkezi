@@ -49,6 +49,31 @@ test('parantezli parça ve eki çevrilir, kullanıcının verisi olduğu gibi ka
   for (const s of ['Kullanıcının notu: yarın gel', 'Satırı olmayan yazı (x)', '55: 66']) assert.equal(cevir(s), s);
 });
 
+// Vardiya adı "Onaylandı" iken ileti "(Approved), support on Draft shift" oluyordu (1 Ocak 2027).
+test('kalıba gelen ad sözlükte olsa da hiçbir kalıpta çevrilmez; yalnız satır iletisi ve parametre adı çevrilir', () => {
+  assert.equal(cevir('Puantajda başka vardiyada (Onaylandı), destek Taslak vardiyasında'), 'On a different shift in the timesheet (Onaylandı), support on Taslak shift');
+  assert.equal(cevir('Satır 2: Onaylandı için aynı saatlerde başka bir destek kaydı var (Taslak).'), 'Row 2: Onaylandı already has another support record at the same time (Taslak).');
+  assert.equal(cevir('DST-1 · Onaylandı'), 'DST-1 · Onaylandı', 'ret gerekçesi');
+  assert.equal(cevir('Onaylandı · yetki değişmedi'), 'Onaylandı · permissions unchanged');
+  const AD = ['Onaylandı', 'Taslak', 'Toplama', 'Bilinmeyen sicil: 5'];
+  for (const ad of AD) assert.notEqual(cevir(ad), ad, ad + ' sözlükte olmalı, yoksa deneme bir şey göstermez');
+  const bizim = { 'Satır {0}: {1}': 1, '{0} {1}–{2} arasında olmalı.': 0 };
+  let denenen = 0;
+  for (const k of Object.keys(EN)) {
+    const yer = [...new Set([...k.matchAll(/\{(\d+)\}/g)].map(m => +m[1]))];
+    for (const no of yer) for (const ad of AD) {
+      if (bizim[k] === no) continue;
+      if (ad.includes(':') && k.startsWith(`{${no}}`)) continue;   // metnin başında 'Bilinmeyen sicil: ' iletinin kendisinden ayrılamaz
+      const d = yer.map(i => 'Q' + i); d[no] = ad;
+      if (EN[fill(k, d)] !== undefined) continue;   // doldurulmuş hâli başlı başına sözlükte
+      assert.equal(cevir(fill(k, d)), fill(EN[k], d), k);
+      denenen++;
+    }
+  }
+  assert.ok(denenen > 400, String(denenen));
+  assert.equal(cevir('Hatırlatma zamanı (saat) 1–90 arasında olmalı.'), EN['Hatırlatma zamanı (saat)'] + ' must be between 1 and 90.');
+});
+
 test('puantaj dosyasının bütün satır hataları sunucudan tam İngilizce döner', () => {
   const s = seed('o', 'o@f.test', new Date('2026-12-01T10:00:00Z')), u = s.users.find(x => x.id === 'o'), code = s.people[0].code;
   const sat = x => ({ code, date: '2026-11-02', status: 'present', hours: 8, ...x });
