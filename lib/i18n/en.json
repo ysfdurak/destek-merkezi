@@ -352,6 +352,7 @@
  "Geçerli bir tarih aralığı ve bölüm seçin.": "Choose a valid date range and department.",
  "Geçerli bir tarih aralığı ve en az bir bölüm seçin.": "Choose a valid date range and at least one department.",
  "Geçerli e-posta girin.": "Enter a valid email.",
+ "Sicil en çok {0} karakter olabilir.": "The staff ID can be at most {0} characters.",
  "Geçersiz istek kaynağı.": "Invalid request origin.",
  "Geçersiz karar.": "Invalid decision.",
  "Geçici demo alanı · veriler sentetik": "Temporary demo workspace · synthetic data",
