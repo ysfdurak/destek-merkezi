@@ -364,6 +364,7 @@
  "Geçerli bir tarih aralığı ve bölüm seçin.": "Choose a valid date range and department.",
  "Geçerli bir tarih aralığı ve en az bir bölüm seçin.": "Choose a valid date range and at least one department.",
  "Geçerli e-posta girin.": "Enter a valid email.",
+ "Sicil en çok {0} karakter olabilir.": "The staff ID can be at most {0} characters.",
  "Geçersiz istek kaynağı.": "Invalid request origin.",
  "Geçersiz karar.": "Invalid decision.",
  "Geçici demo alanı · veriler sentetik": "Temporary demo workspace · synthetic data",
@@ -1452,5 +1453,9 @@
  "Ayrılan personelle aynı adlı etkin hesap var.": "An active account has the same name as someone who left.",
  "Aynı kişiyse Kullanıcı ve yetkiler sekmesinden pasife al; aynı adlı başka biri olabilir.": "If it is the same person, deactivate it on the Users and permissions tab; it may be someone else with the same name.",
  "… ve ": "… and ",
- " kişi daha.": " more people."
+ " kişi daha.": " more people.",
+ "{0} ara…": "Search {0}…",
+ " · {0} satırda süre farkı": " · time difference in {0} rows",
+ "E-posta gönderimi kabul edildi": "Email accepted for sending",
+ "E-posta gönderim durumu": "Email sending status"
 }

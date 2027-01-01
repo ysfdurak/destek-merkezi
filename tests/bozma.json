@@ -80,6 +80,13 @@
   {"id": "adas-ikinci-hesap", "dosya": "lib/ayni-ad.mjs", "eski": "kind === 'users' && value.active === false", "yeni": "false", "kural": "Kapatılan hesabın adaşı söylenir", "test": "node --test tests/ayni-ad.test.mjs"},
   {"id": "adas-kapali", "dosya": "lib/ayni-ad.mjs", "eski": "x.active !== false && x.id !== haric", "yeni": "x.id !== haric", "kural": "Kapalı adaş hesap söylenmez", "test": "node --test tests/ayni-ad.test.mjs"},
   {"id": "ceviri-kalip-degeri", "dosya": "lib/i18n/translate.mjs", "eski": "ornek || iceri.includes(no)", "yeni": "true", "kural": "Kalıba gelen kullanıcı değeri çevrilmez", "test": "node --test tests/ceviri-iki-nokta.test.mjs"},
-  {"id": "ceviri-iceri", "dosya": "lib/i18n/translate.mjs", "eski": "'{0} {1}–{2} arasında olmalı.': [0],", "yeni": "", "kural": "Parametre adı çevrilir", "test": "node --test tests/ceviri-iki-nokta.test.mjs"}
+  {"id": "ceviri-iceri", "dosya": "lib/i18n/translate.mjs", "eski": "'{0} {1}–{2} arasında olmalı.': [0],", "yeni": "", "kural": "Parametre adı çevrilir", "test": "node --test tests/ceviri-iki-nokta.test.mjs"},
+  {"id": "uzun-satir", "dosya": "lib/i18n/translate.mjs", "eski": "EN_UZUN_SATIR = 2000", "yeni": "EN_UZUN_SATIR = 1e9", "kural": "Çok uzun metin çeviri kalıbına sokulmaz", "test": "node --test tests/uzun-ileti.test.mjs"},
+  {"id": "uzun-deger", "dosya": "lib/domain.mjs", "eski": "m.length > 60 || s.length > 200 ?", "yeni": "false ?", "kural": "İletiye konan dosya değeri kısaltılır", "test": "node --test tests/uzun-ileti.test.mjs"},
+  {"id": "uzun-eposta", "dosya": "lib/domain.mjs", "eski": "value.email.length <= 254 && ", "yeni": "", "kural": "Uzun e-posta denetime girmeden reddedilir", "test": "node --test tests/uzun-ileti.test.mjs"},
+  {"id": "uzun-kalip-siniri", "dosya": "lib/i18n/translate.mjs", "eski": "if (yer < ilk.length) return null;", "yeni": "if (yer < 0) return null;", "kural": "Sabit parçalar üst üste binmez", "test": "node --test tests/uzun-ileti.test.mjs"},
+  {"id": "gecmis-tanim-adi", "dosya": "lib/i18n/gecmis.mjs", "eski": "return s.slice(0, yer) + s.slice(yer, son)", "yeni": "return c(s.slice(0, yer)) + s.slice(yer, son)", "kural": "Geçmişte tanım adı çevrilmez", "test": "node --test tests/gecmis-dili.test.mjs"},
+  {"id": "gecmis-bilinmeyen", "dosya": "lib/i18n/gecmis.mjs", "eski": "if (!d) return s;", "yeni": "if (!d) return c(s);", "kural": "Ayrıntısı yalnız addan ya da gerekçeden oluşan kayıt çevrilmez", "test": "node --test tests/gecmis-dili.test.mjs"},
+  {"id": "gecmis-kapsam", "dosya": "lib/i18n/gecmis.mjs", "eski": "kapsam < 0 ? s.length : kapsam + ' · kapsam: '.length", "yeni": "s.length", "kural": "Kapsamdaki bölüm adları çevrilmez", "test": "node --test tests/gecmis-dili.test.mjs"}
  ]
 }

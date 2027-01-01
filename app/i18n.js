@@ -20,6 +20,7 @@ function pick() {
 // Derlemede (ceviri/derle.mjs, giriş kartının hazır HTML'i) belge yoktur; dil __DERLEME_DIL ile verilir.
 export const LANG = typeof document === 'undefined' ? (globalThis.__DERLEME_DIL === 'en' ? 'en' : 'tr') : pick();
 const D = LANG === 'en' ? en : null;
+export const SOZLUK = D;
 if (typeof document !== 'undefined') document.documentElement.lang = LANG;
 // lib/org.mjs çoğul ve küçük harf kurallarını dile göre seçer
 globalThis.__DIL = LANG;
