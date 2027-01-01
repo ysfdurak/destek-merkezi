@@ -70,6 +70,10 @@
   {"id": "sicil-ayrisik", "dosya": "lib/domain.mjs", "eski": ".normalize('NFC').trim() : '';", "yeni": ".trim() : '';", "kural": "Ayrışık harfli sicil ayrı kişi değildir", "test": "node --test tests/gorunmez-karakter.test.mjs"},
   {"id": "sicil-bos-benzer", "dosya": "lib/domain.mjs", "eski": "(k && benzer.get(k)) || []", "yeni": "benzer.get(k) || []", "kural": "Boş sicil kimseye yazılmaz", "test": "node --test tests/gorunmez-karakter.test.mjs"},
   {"id": "sicil-baska-bolum", "dosya": "lib/domain.mjs", "eski": "adaylar.length === 1 && !adaylar[0].sicilIkizi", "yeni": "adaylar.length === 1", "kural": "İkizi başka bölümde olan sicil tahminle yazılmaz", "test": "node --test tests/gorunmez-karakter.test.mjs"},
-  {"id": "sicil-benzer-sessiz", "dosya": "lib/import.mjs", "eski": "    if (benzer) notes.set(", "yeni": "    if (false) notes.set(", "kural": "Yazımı farklı sicil sessizce eşleşmez", "test": "node --test tests/gorunmez-karakter.test.mjs"}
+  {"id": "sicil-benzer-sessiz", "dosya": "lib/import.mjs", "eski": "    if (benzer) notes.set(", "yeni": "    if (false) notes.set(", "kural": "Yazımı farklı sicil sessizce eşleşmez", "test": "node --test tests/gorunmez-karakter.test.mjs"},
+  {"id": "ceviri-bolunus", "dosya": "lib/i18n/translate.mjs", "eski": "...(order.length > 1 ? bolunusler(lits, s) : [])", "yeni": "", "kural": "Satır hatasının içindeki ileti iki noktadan yanlış bölünmez", "test": "node --test tests/ceviri-iki-nokta.test.mjs"},
+  {"id": "ceviri-parca", "dosya": "lib/i18n/translate.mjs", "eski": "  if (!b) return s;", "yeni": "  return s;", "kural": "Koddaki 'ileti: ' + değer birleşimi de çevrilir", "test": "node --test tests/ceviri-iki-nokta.test.mjs"},
+  {"id": "ceviri-sira", "dosya": "lib/i18n/translate.mjs", "eski": "!a.lits[0] - !b.lits[0] || ", "yeni": "", "kural": "Kişi adıyla başlayan ileti satır önekini yutmaz", "test": "node --test tests/ceviri-iki-nokta.test.mjs"},
+  {"id": "ceviri-veri", "dosya": "lib/i18n/translate.mjs", "eski": "(veri === 'boş' ? dict[veri] ?? veri : veri)", "yeni": "translateText(dict, veri, 1)", "kural": "Dosyadan gelen değer çevrilmez", "test": "node --test tests/ceviri-iki-nokta.test.mjs"}
  ]
 }
