@@ -66,6 +66,17 @@ test('M7/M36 İngilizce raporlarda düzey adları çevrilir, sayfa adları kesil
   });
 });
 
+test('İngilizce kayıt listesinde sistem onayını veren "System"', async () => {
+  const s = demoState();
+  assert.ok(s.supports.some(r => r.source === 'auto' && r.decidedBy === 'Sistem'));
+  await withEnglish('reports.mjs', ({ buildAll }) => {
+    const sec = buildAll(s, { from: '2026-10-01', to: '2026-12-31', groupLevel: 1 }).flatMap(r => r.sections).find(x => x.columns.includes('Decision') && x.columns.includes('Recorded') || x.sheet === 'Record list');
+    const i = sec.columns.indexOf('Decision'), ad = sec.rows.map(r => r[i]);
+    assert.ok(i >= 0 && ad.includes('System'), String(new Set(ad)));
+    assert.ok(!ad.includes('Sistem'));
+  });
+});
+
 test('M35 İngilizcede 1 sonrası tekil, saat birimi "h"', () => {
   assert.equal(translateText(en, 'Ortalama 1,9 gün, ortanca 1 gün. Planlanan kayıtlar hariç.'), 'Average 1,9 days, median 1 day. Planned records excluded.');
   // Onay kutusu kartı: "3:45 sa · 1 kişi"

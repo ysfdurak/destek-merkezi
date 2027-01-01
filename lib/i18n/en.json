@@ -1458,5 +1458,21 @@
  " · {0} satırda süre farkı": " · time difference in {0} rows",
  "E-posta gönderimi kabul edildi": "Email accepted for sending",
  "E-posta gönderim durumu": "Email sending status",
- "Parola değiştirildi": "Password changed"
+ "Parola değiştirildi": "Password changed",
+ "Microsoft kimlik servisine ulaşılamadı.": "The Microsoft identity service could not be reached.",
+ "Microsoft kimlik servisi HTTP {0} döndürdü.": "The Microsoft identity service returned HTTP {0}.",
+ "Microsoft erişim anahtarı yanıtı geçersiz.": "The Microsoft access token response is invalid.",
+ "E-posta gönderimi kapalı.": "Email sending is off.",
+ "Test modunda yalnızca ayarlı test alıcısı kullanılabilir.": "In test mode only the configured test recipient can be used.",
+ "Alıcı adresi izin verilen kurum alan adında değil.": "The recipient address is not in an allowed organisation domain.",
+ "Gönderim yanıtı alınamadı. Gönderilmiş Öğeler kontrol edilmeli.": "No response to the send request. Check Sent Items.",
+ "Microsoft istek sınırına ulaşıldı.": "The Microsoft request limit was reached.",
+ "Graph HTTP {0}. Gönderilmiş Öğeler kontrol edilmeli.": "Graph HTTP {0}. Check Sent Items.",
+ "Graph gönderimi kabul etmedi (HTTP {0}). Gönderen ve uygulama izinlerini kontrol edin.": "Graph did not accept the message (HTTP {0}). Check the sender and the application permissions.",
+ "Gönderim sırasında bağlantı kesildi. Gönderilmiş Öğeler kontrol edilmeli.": "The connection was lost while sending. Check Sent Items.",
+ "Kayıt artık beklemiyor, süre doldu veya yetkili alıcı bulunamadı.": "The record is no longer pending, the deadline has passed or no authorised recipient was found.",
+ "Gönderim sonucu doğrulanamadı.": "The sending result could not be confirmed.",
+ "Bağlantı testi başarısız.": "The connection test failed.",
+ "{0} numaralı destek kaydı için son onay veya ret zamanı {1}.": "Decision deadline for support record no. {0}: {1}.",
+ "Onay kutusu: {0}": "Approval inbox: {0}"
 }

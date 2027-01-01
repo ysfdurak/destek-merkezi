@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { applyAction, addDays, seed, today } from '../lib/domain.mjs';
 import { gecmisAyrintisi } from '../lib/i18n/gecmis.mjs';
+import { translateText } from '../lib/i18n/translate.mjs';
 
 const EN = JSON.parse(readFileSync(new URL('../lib/i18n/en.json', import.meta.url), 'utf8'));
 const now = new Date('2026-12-15T10:00:00Z'), gun = n => addDays(today(now), -n);
@@ -63,6 +64,19 @@ test('puantaj, parametre, talep, destek, ret ve dönem kayıtları: gerekçe yaz
   assert.doesNotMatch(goster('rules', {}).en, TR);
   assert.doesNotMatch(goster('settings', { ...s.settings }).en, TR);
   void u;
+});
+
+test('e-posta gönderim hataları geçmişte ve bildirim penceresinde İngilizce', () => {
+  const kod = readFileSync(new URL('../server/mail.mjs', import.meta.url), 'utf8');
+  const hata = [...kod.matchAll(/(?:failure\(|notice\.error = (?:error\.kind \? error\.message : )?)(['`])(.+?)\1/g)].map(m => m[2].replace(/\$\{[^}]+\}/g, '503'));
+  assert.ok(hata.length >= 12, String(hata.length));
+  for (const h of hata) {
+    const pencere = translateText(EN, h), en = gecmisAyrintisi(EN, 'E-posta gönderim durumu', 'Destek onayı için son gün · DST-0001 · ' + h);
+    assert.notEqual(pencere, h); assert.doesNotMatch(pencere, TR);
+    assert.equal(en, 'Last day for support approval · DST-0001 · ' + pencere);
+  }
+  assert.doesNotMatch(translateText(EN, 'DST-0001 numaralı destek kaydı için son onay veya ret zamanı 15.12.2026 10:00:00.\n\nOnay kutusu: https://destek.test/?sayfa=onay'), /numaralı|Onay kutusu/);
+  assert.match(readFileSync(new URL('../app/ui.tsx', import.meta.url), 'utf8'), /\{tMessage\(form\.error\)\|\|/);
 });
 
 test('kayıt üreten her eylemin ayrıntısı İngilizce gösterimde ele alınmış', () => {
