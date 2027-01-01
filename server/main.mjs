@@ -523,6 +523,7 @@ export function createApplication(config, { send = null, ownAddress = null, fetc
           const p=body.payload ?? {};
           if (body.action==='definition' && p.kind==='users') {
             if (ctx.real.role!=='admin') throw new RequestError(403,'Kullanıcı yönetimi yetkiniz yok.');
+            if (!p.value || typeof p.value!=='object') throw new RequestError(400,'Kullanıcı bilgisi eksik.');
             const { localPassword, id:existing, name, email, role, deptIds, orgUnitIds, active }=p.value;
             const id=existing || randomUUID();
             if (id===data.meta.owner && (role!=='admin' || active===false)) throw new RequestError(400,'Kurulum yöneticisi aktif yönetici olarak kalmalı.');

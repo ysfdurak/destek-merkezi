@@ -2,7 +2,9 @@ import React from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import App from './ui';
 import { sayiAlaniKoru } from '../lib/ortak-arayuz.mjs';
+import { agKoru } from '../lib/ag.mjs';
 import './globals.css';
+window.fetch = agKoru(window.fetch.bind(window));
 // Odaktaki sayı alanının üstünde fare tekerleği sayfayı kaydırırken değeri değiştirmesin (ekran testi › düzen › tekerlek).
 sayiAlaniKoru();
 const root = document.getElementById('root')!;

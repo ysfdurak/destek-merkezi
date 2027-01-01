@@ -124,9 +124,9 @@ const t=await readImport(await f.arrayBuffer(),{kind:'attendance',maxRows:10000,
  async function logout(){
   try{
    const response=await fetch('/api/logout',{method:'POST'});
-   if(!response.ok)throw Error('Çıkış yapılamadı.');
+   if(!response.ok)throw Error();
    setTestUser('');setStartup(null);setData(null);setError('AUTH');setModal(null);
-  }catch(error:any){setToast(error.message);}
+  }catch{setToast('Çıkış yapılamadı; oturumun hâlâ açık. Bağlantını denetle, yeniden dene.');}
  }
  async function testMail(){
   setBusy(true);

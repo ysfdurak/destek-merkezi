@@ -8,6 +8,8 @@
   ]
  },
  "kurallar": [
+  {"id": "donem-takvim", "dosya": "lib/domain.mjs", "eski": "ensure(validDate(p.dateFrom) && validDate(p.dateTo) && ", "yeni": "ensure(", "kural": "Takvimde olmayan günle dönem açılmaz", "test": "node --test tests/kalan-ocak.test.mjs"},
+  {"id": "vardiya-saat", "dosya": "lib/domain.mjs", "eski": "ensure(validTime(value.start) && validTime(value.end) && ", "yeni": "ensure(", "kural": "Vardiyada olmayan saat kaydedilmez", "test": "node --test tests/kalan-ocak.test.mjs"},
   {"id": "yetki-izleyici", "dosya": "lib/domain.mjs", "eski": "u.role === 'admin' || (u.role === 'manager' && u.deptIds.includes(dept))", "yeni": "u.role === 'admin' || u.deptIds.includes(dept)", "kural": "Rapor izleyicisi kayıt giremez, karar veremez", "test": "node --test tests/kural-sinirlari.test.mjs"},
   {"id": "kendi-onayi", "dosya": "lib/domain.mjs", "eski": "ensure(!isAuthor(u, r), 'Kaydı oluşturan veya son düzenleyen kişi karar veremez. Farklı yetkili seçin.');", "yeni": "", "kural": "Kaydı giren kişi kendi kaydını onaylayamaz"},
   {"id": "son-duzenleyen", "dosya": "lib/domain.mjs", "eski": "r.createdBy === u.id || (r.submittedBy ?? r.createdBy) === u.id", "yeni": "r.createdBy === u.id", "kural": "Son düzenleyen de kararı veremez"},
