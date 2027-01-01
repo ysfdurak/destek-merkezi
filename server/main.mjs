@@ -267,6 +267,18 @@ export function createApplication(config, { send = null, ownAddress = null, fetc
     const session = token && store.db.prepare('SELECT user_id FROM sessions WHERE token=? AND expires>?').get(sha256(token),Date.now());
     return session ? data.state.users.find(user => user.id === session.user_id && user.active) : undefined;
   }
+  // Sekme hangi hesapla açıldıysa yazma isteği onu X-Hesap ile taşır (lib/hesap.mjs). Öteki sekmede başka hesaba geçildiyse
+  // işlem yapılmaz: kayıt yeni kişinin adına geçiyordu. Başlığı göndermeyen istemci (açık kalmış eski sekme, betik) eskisi gibi çalışır.
+  // Giriş, çıkış, kurulum ve demo açma oturumu değiştiren uçlardır; karşılaştırılmaz.
+  const HESAPSIZ = new Set(['/api/startup','/api/setup','/api/login','/api/logout','/api/demo']);
+  function hesapDenetle(req,res,path,store) {
+    const token = store && path.startsWith('/api/') && !HESAPSIZ.has(path) && cookie(req);
+    const id = token && store.db.prepare('SELECT user_id FROM sessions WHERE token=? AND expires>?').get(sha256(token),Date.now())?.user_id;
+    if (!id) return;
+    res.setHeader('X-Hesap',encodeURIComponent(id));
+    const sekme = req.headers['x-hesap'];
+    if (req.method === 'POST' && sekme && sekme !== encodeURIComponent(id)) throw Object.assign(new RequestError(409,'Bu tarayıcıda başka bir hesaba geçildi; işlem yapılmadı. Sayfayı yenile.'),{ kod:'hesap_degisti' });
+  }
   function context(req,data,store) {
     // Hiyerarşi biriminden verilen yetki burada bölümlere açılır; kurallar (access, writable, canDecide) aynı kalır.
     const found = sessionUser(req,data,store);
@@ -367,6 +379,7 @@ export function createApplication(config, { send = null, ownAddress = null, fetc
       }
       if (req.method === 'POST' && req.headers.origin !== baseUrl.origin) throw new RequestError(403,'Geçersiz istek kaynağı.');
       if (path.startsWith('/api/') && path !== '/api/startup' && plainRemote(req)) throw new RequestError(403,HTTPS_REQUIRED);
+      hesapDenetle(req,res,path,store);
       if (req.method === 'GET' && path === '/api/startup') {
         // oturum: arayüz açılışta korumalı /api/state'i yalnız geçerli oturum varken ister. Oturumu olmayan ziyaretçi
         // için bu beklenen durumdur, hata değil: 200 ile söylenir (konsolda 401 görünmez). /api/state yetkisiz isteğe
@@ -556,7 +569,7 @@ export function createApplication(config, { send = null, ownAddress = null, fetc
       throw new RequestError(404,'Sayfa bulunamadı.');
     } catch (error) {
       if (!error.status) console.error('İstek hatası:',error.message);
-      if (!res.headersSent) json(res,error.status ?? 500,{error:error.status ? error.message : 'İşlem tamamlanamadı. Sunucu günlüğüne bakın.'});
+      if (!res.headersSent) json(res,error.status ?? 500,{error:error.status ? error.message : 'İşlem tamamlanamadı. Sunucu günlüğüne bakın.',...(error.kod ? { kod:error.kod } : {})});
     }
   }
   const server=secure ? httpsServer({

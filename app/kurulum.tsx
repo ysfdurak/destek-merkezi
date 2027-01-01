@@ -1,11 +1,12 @@
 // Ayarlar → "Kurulum ve sürüm": kurum kurulumunda yöneticiye görünür (server/kurulum.mjs).
 // Bildirim yalnız yönetici "Gönder" derse gider; sürüm kontrolü varsayılan kapalıdır.
 import React,{useState,useEffect} from 'react';
+import {hesapliIstek} from '../lib/hesap.mjs';
 import {Send,RefreshCw,ShieldCheck,ArrowUpRight} from 'lucide-react';
 
 export default function KurulumPanel({surum}:{surum:string}){
   const [d,setD]=useState<any>(null),[busy,setBusy]=useState(false),[err,setErr]=useState(''),[f,setF]=useState({kurum:'',iletisim:'',not:''});
-  async function istek(govde?:any){setBusy(true);setErr('');try{const r=await fetch('/api/kurulum',govde?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(govde)}:{});const v:any=await r.json();if(!r.ok)throw new Error(v.error);setD(v)}catch(e:any){setErr(e.message)}finally{setBusy(false)}}
+  async function istek(govde?:any){setBusy(true);setErr('');try{const {r}=await hesapliIstek('/api/kurulum',govde?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(govde)}:{});const v:any=await r.json();if(!r.ok)throw new Error(v.error);setD(v)}catch(e:any){setErr(e.message)}finally{setBusy(false)}}
   useEffect(()=>{istek()},[]);
   if(!d)return err?<section className="panel"><p className="footnote">{err}</p></section>:null;
   const sk=d.surumKontrol,b=d.bildirim,s=sk.sonuc;
