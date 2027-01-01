@@ -57,7 +57,7 @@ test('kalıba gelen ad sözlükte olsa da hiçbir kalıpta çevrilmez; yalnız s
   assert.equal(cevir('Onaylandı · yetki değişmedi'), 'Onaylandı · permissions unchanged');
   const AD = ['Onaylandı', 'Taslak', 'Toplama', 'Bilinmeyen sicil: 5'];
   for (const ad of AD) assert.notEqual(cevir(ad), ad, ad + ' sözlükte olmalı, yoksa deneme bir şey göstermez');
-  const bizim = { 'Satır {0}: {1}': 1, '{0} {1}–{2} arasında olmalı.': 0 };
+  const bizim = { 'Satır {0}: {1}': 1, '{0} {1}–{2} arasında olmalı.': 0, 'yeni: {0} · kapsam: {1}': 0, '{0} · kapsam: {1}': 0, '{0} (pasif)': 0 };
   let denenen = 0;
   for (const k of Object.keys(EN)) {
     const yer = [...new Set([...k.matchAll(/\{(\d+)\}/g)].map(m => +m[1]))];
@@ -72,6 +72,8 @@ test('kalıba gelen ad sözlükte olsa da hiçbir kalıpta çevrilmez; yalnız s
     }
   }
   assert.ok(denenen > 400, String(denenen));
+  // Yetki geçmişi: rol bizim sözümüz, bölüm adı kullanıcının
+  assert.equal(cevir('yeni: Bölüm yetkilisi (pasif) · kapsam: Onaylandı'), 'new: ' + EN['Bölüm yetkilisi'] + ' (inactive) · scope: Onaylandı');
   assert.equal(cevir('Hatırlatma zamanı (saat) 1–90 arasında olmalı.'), EN['Hatırlatma zamanı (saat)'] + ' must be between 1 and 90.');
 });
 
