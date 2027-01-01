@@ -41,13 +41,30 @@ jobs:
           python3 tests/ekran/zaman_matrisi.py --adres http://127.0.0.1:8090/ --ayar tests/ekran/ekran.json   # zaman matrisi: 38 an (ay/yıl sonu, gece yarısı, vardiya, boş dönem), aynı sunucu
       # Rol × ekran (25 Aralık 2026): her rol (demo rol seçicisiyle) menüsündeki her ekranı açar; okuma istekleri
       # 401/403/404/5xx almamalı (Nabız'da PIN'siz şefin Özet'i 403 alıyordu; senaryo yalnız kendi ekranlarına bakar).
-      # lib/route.mjs'e yeni ekran girip tests/yuk/ekranlar.json'a girmezse kırmızı. Kurum kipi (girişli) bu adımda yok:
-      # ysfdurak.com araclar/portfoy/kapsam.py eksik listesi.
-      - name: Rol × ekran okuma yetkisi (demo)
-        run: python3 tests/yuk/rol_ekran.py --adres http://127.0.0.1:8090/ --senaryo tests/yuk/senaryo.py --ekranlar tests/yuk/ekranlar.json
+      # lib/route.mjs'e yeni ekran girip tests/yuk/ekranlar.json'a girmezse kırmızı.
+      # Senaryo duman testi (ortak şablon sablonlar/kurum-paketi/yuk/senaryo_duman.py): gece yük testi ve ajan bu senaryoyla
+      # girer; uygulama değişip senaryo eski kalırsa adım düşer ve PR kırmızı olur (gece 30 sn takılmak yerine).
+      - name: Senaryo duman testi ve rol × ekran okuma yetkisi (demo)
+        run: |
+          python3 tests/yuk/senaryo_duman.py --adres http://127.0.0.1:8090/ --senaryo tests/yuk/senaryo.py --tekrar 3
+          python3 tests/yuk/rol_ekran.py --adres http://127.0.0.1:8090/ --senaryo tests/yuk/senaryo.py --ekranlar tests/yuk/ekranlar.json
+      # Kurum kipi PR'da (1 Ocak 2027, ysfdurak.com#887 karar 8): kurum kipi yalnız imajın ağsız açılışı ve API girişiyle
+      # (kurulum/duman-testi.sh) deneniyordu; arayüzden e-posta + parolayla giriş ve rol ekranları (demo rol seçicisi değil,
+      # her rolün kendi hesabı) ilk kez kurumda görülürdü. Demo kapalı ayarla ayrı sunucu; örnek organizasyon ve hesaplar tools/yuk-kurum-tohum.mjs.
+      # Kurum değişkeni demo koşusundan SONRA verilir: senaryo YUK_KURUM_PAROLA görünce giriş ekranından girer.
+      - name: Senaryo duman testi ve rol × ekran okuma yetkisi (kurum kipi)
+        env:
+          YUK_KURUM_PAROLA: duman-testi-parola-2026
+          DESTEK_CONFIG: tests/yuk/kurum.json
+        run: |
+          YUK_KURUM_TOHUM=1 node tools/yuk-kurum-tohum.mjs
+          nohup node server/main.mjs > kurum.log 2>&1 &
+          for i in $(seq 1 30); do curl -fs -o /dev/null http://127.0.0.1:8091/healthz && break; sleep 1; done
+          python3 tests/yuk/senaryo_duman.py --adres http://127.0.0.1:8091/ --senaryo tests/yuk/senaryo.py --tekrar 3
+          python3 tests/yuk/rol_ekran.py --adres http://127.0.0.1:8091/ --senaryo tests/yuk/senaryo.py --ekranlar tests/yuk/ekranlar.json
       - name: Sunucu günlüğü
         if: failure()
-        run: tail -n 40 ekran.log || true
+        run: tail -n 40 ekran.log kurum.log || true
   docker:
     runs-on: ubuntu-latest
     timeout-minutes: 20
