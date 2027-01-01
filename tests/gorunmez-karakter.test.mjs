@@ -32,3 +32,29 @@ test('ret, iptal, inceleme ve dönem gerekçesi görünmez karakterle geçmez', 
   yap('decision', { id: bekleyen.id, status: 'rejected', reason: metin }, yetkili);
   assert.equal(s.supports.find(r => r.id === bekleyen.id).reason, metin);
 });
+
+test('adı ya da sicili eskiden görünmez kaydedilmiş kayıt düzenlenir ve pasife alınır', () => {
+  const { s, admin, yap } = kur();
+  const eski = '\u200b\u200b', kisi = s.people[0], lok = s.locations[0], yonetici = s.users.find(u => u.id !== admin.id);
+  Object.assign(kisi, { name: eski, code: eski }); lok.name = eski; yonetici.name = eski;
+  const kaydet = (kind, value) => yap('definition', { kind, value });
+  kaydet('people', { ...kisi, active: false });
+  const bul = (kind, id) => s[kind].find(x => x.id === id);
+  assert.deepEqual([bul('people', kisi.id).active, bul('people', kisi.id).code], [false, eski]);
+  kaydet('locations', { ...lok, active: false });
+  kaydet('users', { ...yonetici, active: false });
+  assert.deepEqual([bul('locations', lok.id).active, bul('users', yonetici.id).active], [false, false]);
+  // Dokunulan alan görünür olmalı; başkasının görünmez sicili de alınamaz
+  assert.throws(() => kaydet('people', { ...kisi, name: eski + '\u200b' }), /Ad zorunlu/);
+  assert.throws(() => kaydet('people', { ...kisi, code: eski + '\u200b' }), /Sicil boş/);
+  assert.throws(() => kaydet('people', { ...s.people[1], code: eski }), /Sicil boş/);
+  assert.throws(() => kaydet('people', { name: eski, code: 'YENI-1', deptId: kisi.deptId }), /Ad zorunlu/);
+  kaydet('people', { ...kisi, name: 'Ali Veli', code: 'YENI-1' });
+  assert.equal(bul('people', kisi.id).name, 'Ali Veli');
+  const duzey = '\u200b\u200b\u200b';
+  s.orgUnits = [];
+  s.settings.orgLevels = ['Bölüm', duzey];
+  yap('orgLevels', { levels: ['Takım', duzey] });
+  assert.throws(() => yap('orgLevels', { levels: ['Takım', duzey + '\u200b'] }), /Düzey adları/);
+  for (const value of [undefined, null, 5]) assert.throws(() => kaydet('people', value), /Ad zorunlu/);
+});
