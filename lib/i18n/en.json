@@ -1423,5 +1423,8 @@
  "Geri al": "Undo",
  "Kararı geri al": "Undo decision",
  "Süz": "Filter",
- "Süz ({0})": "Filter ({0})"
+ "Süz ({0})": "Filter ({0})",
+ "Bu tarayıcıda başka bir hesaba geçildi; işlem yapılmadı. Sayfayı yenile.": "This browser switched to another account; nothing was saved. Reload the page.",
+ "Bu tarayıcıda başka bir hesaba geçildi. Bu sekme {0} adına açılmıştı; buradan işlem yapılamaz. Yazdığın bir şey varsa kopyala, sonra sayfayı yenile.": "This browser switched to another account. This tab was opened as {0}; you can’t make changes from it. Copy anything you typed, then reload the page.",
+ "Sayfayı yenile": "Reload the page"
 }
