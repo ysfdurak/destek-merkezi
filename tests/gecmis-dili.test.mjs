@@ -26,6 +26,8 @@ test('tanım kayıtları: ad ve kapsam yazıldığı gibi, geri kalanı İngiliz
   const u1 = t('users', { id: 'n1', name: 'Kapat', email: 'n1@f.test', role: 'manager', deptIds: ['TSL', 'TOP'], active: true });
   const top = s.departments.find(x => x.id === 'TOP').name;
   assert.equal(u1.en, `Kapat · new: Department manager · scope: Taslak, ${top}`);
+  t('departments', { name: 'Kapat · Onaylandı', code: 'AYR', locationId: lok, active: true });
+  assert.equal(t('users', { id: 'n2', name: 'Sevgi Kara · Toplama', email: 'n2@f.test', role: 'manager', deptIds: ['AYR'], active: true }).en, 'Sevgi Kara · Toplama · new: Department manager · scope: Kapat · Onaylandı');
   const g = x => ({ ...s.users.find(v => v.id === 'n1'), ...x });
   assert.equal(t('users', g({})).en, 'Kapat · permissions unchanged');
   assert.equal(t('users', g({ deptIds: ['TSL'] })).en, `Kapat · scope: Taslak, ${top} → Taslak`);
