@@ -99,7 +99,11 @@ test('silinen hiyerarşi birimi yenilemeden sonra geri gelmez', async t => {
   const r = await admin.yaz('definition', { kind: 'orgUnits', value: { name: 'Çıkış Müdürlüğü', code: 'CIK', level: 2 } });
   assert.equal(r.s, 200, r.v.error);
   const birim = r.v.state.orgUnits[0];
+  assert.equal((await admin.yaz('definition', { kind: 'users', value: { name: 'Müdür', email: 'mudur@f.test', role: 'manager', deptIds: [], orgUnitIds: [birim.id], localPassword: PAROLA } })).s, 200);
   assert.equal((await admin.yaz('deleteOrgUnit', { id: birim.id }, { ['orgUnits:' + birim.id]: birim.rev })).s, 200);
+  const mudur = (await admin.oku({ 'x-puantaj': 'tumu' })).state.users.find(x => x.email === 'mudur@f.test');
+  assert.deepEqual(mudur.orgUnitIds, [], 'kullanıcının yetkisinden de çıktı');
+  assert.equal((await admin.yaz('definition', { kind: 'users', value: { ...mudur, active: false } }, { ['users:' + mudur.id]: mudur.rev })).s, 200, 'pasife alınabiliyor');
   assert.deepEqual((await admin.oku()).state.orgUnits, []);
   assert.deepEqual((await admin.oku({ 'x-puantaj': 'tumu' })).state.orgUnits, [], 'veritabanından da silindi');
 });
