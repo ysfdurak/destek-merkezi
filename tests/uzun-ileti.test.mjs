@@ -80,6 +80,32 @@ test('puantaj dosyasındaki uzun değer iletide kısalır, satırı bölmez', ()
   assert.equal(kisa('00123'), '00123');
   assert.equal(kisa('a'.repeat(60)), 'a'.repeat(60));
   assert.equal(kisa('a'.repeat(61)), 'a'.repeat(60) + '…');
+  assert.equal(kisa(' '.repeat(5000) + '00123' + ' '.repeat(5000)), '00123');
+  assert.equal(kisa(' \n'.repeat(300) + 'b'.repeat(70)), 'b'.repeat(60) + '…');
+});
+
+test('kesme emojiyi ve işaretli harfi bölmez', () => {
+  for (const e of ['😀', '👨‍👩‍👧', '👍🏽', '🇹🇷', 'o\u0308']) for (let n = 50; n <= 60; n++) {
+    const k = kisa('a'.repeat(n) + e.repeat(20));
+    assert.ok(k.isWellFormed(), JSON.stringify(k));
+    assert.match(k, new RegExp(`^a{${n}}(?:${e})*…$`, 'u'), JSON.stringify(k));
+    assert.ok(k.length <= 61);
+  }
+  const zincir = kisa('😀' + '\u200d😀'.repeat(300));
+  assert.ok(zincir.isWellFormed() && zincir.length > 10 && zincir.length <= 61, 'tek karakter 60 harfi aşıyor');
+  assert.ok(sure(() => kisa('\u0308'.repeat(1e6))) < 300);
+});
+
+test('sınırdan uzun eski e-posta değişmiyorsa hesap düzenlenir ve pasife alınır; değişen uzun e-posta reddedilir', () => {
+  const { s, u } = kur(), y = s.users.find(x => x.role === 'manager');
+  y.email = 'a'.repeat(260) + '@f.test';
+  const tanim = value => ileti(() => applyAction(s, u, 'definition', { kind: 'users', value }));
+  const su = () => s.users.find(x => x.id === y.id);
+  assert.equal(tanim({ ...su(), name: 'Yeni Ad' }), '');
+  assert.equal(su().name, 'Yeni Ad');
+  assert.equal(tanim({ ...su(), active: false }), '');
+  assert.equal(su().active, false);
+  assert.match(tanim({ ...su(), email: 'b' + su().email }), /Geçerli e-posta/);
 });
 
 test('uzun e-posta ve sicil reddedilir; eskiden kayıtlı uzun sicilli kişi düzenlenir', () => {
