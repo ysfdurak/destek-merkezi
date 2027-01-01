@@ -21,7 +21,7 @@ export default function BulkEntry({ s, u, busy, error, onSubmit, onClose, downlo
   const [pin, setPin] = useState<any>({ personIds: [], from: addDays(today(), -2), to: today(), shiftId: '', skipSunday: false });
   const limit = normalHours(s), [top, setTop] = useState(String(limit));
   const [copyDate, setCopyDate] = useState(today());
-  const [localError, setLocalError] = useState(''), [skipped, setSkipped] = useState<string[]>([]);
+  const [localError, setLocalError] = useState(''), [skipped, setSkipped] = useState<string[]>([]), [matched, setMatched] = useState<string[]>([]);
   const loc = s.departments.find((d: any) => d.id === head.fromDept)?.locationId;
   const shifts = (s.shifts ?? []).filter((x: any) => x.active !== false && (!x.locationId || x.locationId === loc));
   const shiftOf = (id: string) => shifts.find((x: any) => x.id === id);
@@ -64,7 +64,7 @@ export default function BulkEntry({ s, u, busy, error, onSubmit, onClose, downlo
     setLocalError('');
   }
   async function fromExcel(f: File) {
-    setLocalError(''); setSkipped([]);
+    setLocalError(''); setSkipped([]); setMatched([]);
     try {
       // CSV ortak içe aktarma paketiyle (hücreler metin, kodlama denenir); SheetJS yalnız gerçek Excel dosyasında iner.
       const { headers, records, rowOffset, problems, notes } = await readImport(await f.arrayBuffer(), { kind: SUPPORT_FIELDS, maxRows: 300, loadXLSX: () => import('xlsx') });
@@ -72,12 +72,13 @@ export default function BulkEntry({ s, u, busy, error, onSubmit, onClose, downlo
       const mapping: any = guessMapping(headers, SUPPORT_FIELDS);
       const missing = SUPPORT_FIELDS.filter(x => x.required && !mapping[x.key]).map(x => x.label);
       if (missing.length) throw new Error('Sütun bulunamadı: ' + missing.join(', ') + '. Şablondaki başlıkları kullanın.');
-      const built = buildSupportRows(records, mapping, people, shifts, rowOffset);
+      const built = buildSupportRows(records, mapping, people, shifts, rowOffset, undefined, s.people);
       const parsed = built.rows, errors = [...problems, ...built.errors];
       // Hatalı satır geçerli satırları engellemez: geçerliler tabloya gelir, atlananlar listelenir (M63). Kayıt yine
       // "Onaya gönder"de topluca denetlenir.
       if (!parsed.length) throw new Error(errors.slice(0, 15).join('\n') || 'Dosyada alınacak satır yok.');
       setSkipped([...notes, ...errors]);
+      setMatched(built.notes);
       setRows([...rows.filter(r => r.personId), ...parsed.map((p: any) => newRow(p.date, { ...p, hours: String(p.hours ?? limit) }))]);
     } catch (e: any) { setLocalError(importErrorText(e, 'Dosya 1–300 satır içermeli.')); }
   }
@@ -141,6 +142,7 @@ export default function BulkEntry({ s, u, busy, error, onSubmit, onClose, downlo
           <td className="row-actions"><button className="icon-button" aria-label="Satırı çoğalt" title="Satırı çoğalt" onClick={() => { const i = rows.findIndex(x => x.key === r.key); const c = [...rows]; c.splice(i + 1, 0, { ...r, key: ++rowKey, personId: '' }); setRows(c); }}><Copy size={15} /></button><button className="icon-button" aria-label="Satırı sil" onClick={() => setRows(rows.filter(x => x.key !== r.key))}><Trash2 size={15} /></button></td>
         </tr>; })}
       </tbody></table></div> : <div className="empty"><strong>Henüz satır yok.</strong><span>Kişileri sabitleyip günleri seçin, son günü kopyalayın veya Excel'den doldurun.</span></div>}
+      {matched.length > 0 && <div className="alert" role="status" style={{ whiteSpace: 'pre-line' }}>{matched.slice(0, 15).join('\n')}{matched.length > 15 ? '\n…' : ''}</div>}
       {skipped.length > 0 && <div className="alert" role="status" style={{ whiteSpace: 'pre-line' }}>{`${skipped.length} satır alınmadı; düzeltip dosyayı yeniden yükleyebilir ya da satırı elle ekleyebilirsin.`}{'\n' + skipped.slice(0, 15).join('\n')}</div>}
     </div>
     {(localError || error) && <div className="alert danger form-hatasi" role="alert">{localError || error}</div>}
