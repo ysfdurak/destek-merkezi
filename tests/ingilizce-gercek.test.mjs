@@ -7,6 +7,7 @@ import { cell, display } from '../lib/excel.mjs';
 import { dateText } from '../lib/domain.mjs';
 import { candidates } from '../ceviri/ortak.mjs';
 import { toJs } from '../ceviri/donustur.mjs';
+import { translateText } from '../lib/i18n/translate.mjs';
 
 const EN = JSON.parse(readFileSync(new URL('../lib/i18n/en.json', import.meta.url), 'utf8'));
 const inEnglish = fn => { globalThis.__DIL = 'en'; try { return fn(); } finally { globalThis.__DIL = undefined; } };
@@ -51,4 +52,25 @@ test('süre birimi "sa" geçen her arayüz metni sözlükte (kısa olduğu için
     for (const it of candidates(toJs(readFileSync(url, 'utf8'), f))) if (/(^|[\s}])sa(?![\p{L}\d_-])/u.test(it.key) && EN[it.key] === undefined) miss.push(f + ': ' + it.key);
   }
   assert.deepEqual(miss, []);
+});
+
+test('Türkçe harf taşımayan Türkçe metnin de İngilizcesi var ("· Reddedilen", " · Karar: ")', () => {
+  // Sözlüğün Türkçe yanında geçip İngilizce yanında hiç geçmeyen sözcük Türkçedir (İvme'nin denetimi böyle metinleri atlayıp
+  // "eksik yok" diyordu; burada da dört metin İngilizce ekranda Türkçe kalmıştı, 1 Ocak 2027). Küçük harfli tek sözcük kod sayılır.
+  const sozcuk = s => s.toLocaleLowerCase('tr').match(/[a-zçğıöşü]{3,}/g) || [];
+  const ing = new Set(Object.values(EN).flatMap(v => String(v).toLowerCase().match(/[a-z]{3,}/g) || []));
+  const turkce = new Set(Object.keys(EN).flatMap(sozcuk).filter(k => !ing.has(k)));
+  // Kod: biçim adları, içe aktarılan eski durum kodu. ortak-* ve ice-aktarma iki dilini kendi taşır.
+  const kod = new Set(['panel talep', 'panel son-karar', 'kart-tablo uyumsuz', 'MAL']);
+  const miss = [];
+  for (const d of ['app', 'lib']) for (const f of readdirSync(new URL('../' + d, import.meta.url)).filter(x => /\.(tsx|mjs)$/.test(x) && !/^(ortak-|ice-aktarma\.)/.test(x))) {
+    for (const it of candidates(toJs(readFileSync(new URL(`../${d}/${f}`, import.meta.url), 'utf8'), f))) {
+      const k = it.key.trim();
+      if (EN[it.key] !== undefined || kod.has(k) || k.startsWith('/') || !(/\s|^[^\p{L}]/u.test(k) || /^[A-ZÇĞİÖŞÜ]/.test(k))) continue;
+      if (sozcuk(k).some(x => turkce.has(x))) miss.push(f + ': ' + it.key);
+    }
+  }
+  assert.deepEqual(miss, []);
+  const yetki = translateText(EN, 'yeni: Bölüm yetkilisi · kapsam: Cold Room');
+  assert.equal(yetki, 'new: ' + EN['Bölüm yetkilisi'] + ' · scope: Cold Room', 'sunucudan gelen işlem kaydı');
 });
