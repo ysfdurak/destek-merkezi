@@ -66,6 +66,7 @@
   {"id": "hesap-degisti", "dosya": "server/main.mjs", "eski": "sekme && sekme !== encodeURIComponent(id))", "yeni": "false)", "kural": "Öteki sekmede hesap değiştiyse eski sekmenin isteği yapılmaz", "test": "node --test tests/hesap-degisimi.test.mjs"},
   {"id": "hesap-gec-yanit", "dosya": "lib/hesap.mjs", "eski": "const gec = gonderen !== hesap;", "yeni": "const gec = false;", "kural": "Yoldayken hesabı değişen yanıt kullanılmaz", "test": "node --test tests/hesap-degisimi.test.mjs"},
   {"id": "gorunmez-karakter", "dosya": "lib/domain.mjs", "eski": "v.replace(/\\p{DI}/gu, '')", "yeni": "v.replace(/$^/gu, '')", "kural": "Görünmez karakter zorunlu alanı doldurmaz", "test": "node --test tests/gorunmez-karakter.test.mjs"},
-  {"id": "gorunmez-eski-kayit", "dosya": "lib/domain.mjs", "eski": "(gorunenMetin(code) || (code && code === old?.code))", "yeni": "gorunenMetin(code)", "kural": "Sicili eskiden görünmez yazılmış kişi pasife alınabilir", "test": "node --test tests/gorunmez-karakter.test.mjs"}
+  {"id": "gorunmez-eski-kayit", "dosya": "lib/domain.mjs", "eski": "(gorunenMetin(code) || (code && code === old?.code))", "yeni": "gorunenMetin(code)", "kural": "Sicili eskiden görünmez yazılmış kişi pasife alınabilir", "test": "node --test tests/gorunmez-karakter.test.mjs"},
+  {"id": "sicil-ayrisik", "dosya": "lib/domain.mjs", "eski": ".normalize('NFC').trim() : '';", "yeni": ".trim() : '';", "kural": "Ayrışık harfli sicil ayrı kişi değildir", "test": "node --test tests/gorunmez-karakter.test.mjs"}
  ]
 }

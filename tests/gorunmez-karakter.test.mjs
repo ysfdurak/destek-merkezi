@@ -2,7 +2,8 @@
 // (Ocak turu, türdeş tarama; 1 Ocak 2027). Bu testler eski kodda kırmızıydı.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyAction, seed } from '../lib/domain.mjs';
+import { applyAction, seed, sicilDizini } from '../lib/domain.mjs';
+import { buildSupportRows } from '../lib/import.mjs';
 
 const an = new Date('2026-12-01T10:00:00Z');
 const GORUNMEZ = ['\u200b'.repeat(12), ' \u2060\ufeff\u200d \u00ad\u202e '.repeat(3)];
@@ -57,4 +58,36 @@ test('adı ya da sicili eskiden görünmez kaydedilmiş kayıt düzenlenir ve pa
   yap('orgLevels', { levels: ['Takım', duzey] });
   assert.throws(() => yap('orgLevels', { levels: ['Takım', duzey + '\u200b'] }), /Düzey adları/);
   for (const value of [undefined, null, 5]) assert.throws(() => kaydet('people', value), /Ad zorunlu/);
+});
+
+test('ayrışık harfli ya da görünmez karakterli sicil aynı kişidir; eski ikiz kilitlenmez', () => {
+  const { s, yap } = kur();
+  const nfd = x => x.normalize('NFD'), kaydet = value => yap('definition', { kind: 'people', value }), deptId = s.departments[0].id;
+  kaydet({ name: 'Gül Öz', code: 'DÖ-15', deptId });
+  const kisi = s.people.find(p => p.code === 'DÖ-15');
+  for (const code of [nfd('DÖ-15'), 'DÖ-\u200b15']) assert.throws(() => kaydet({ name: 'Başka Kişi', code, deptId }), /başka personele ait/);
+  const satir = (code, date) => ({ code, date, status: 'present', hours: 8 });
+  yap('import', { kind: 'attendance', rows: [satir(nfd('DÖ-15'), '2026-11-02'), satir('DÖ-15\u200b', '2026-11-03'), satir('DÖ-15', '2026-11-04')] });
+  assert.equal(s.attendance.filter(a => a.personId === kisi.id && a.date >= '2026-11-02' && a.date <= '2026-11-04').length, 3);
+  assert.throws(() => yap('import', { kind: 'attendance', rows: [satir('DÖ-15', '2026-11-05'), satir(nfd('DÖ-15'), '2026-11-05')] }), /tekrar ediyor/);
+
+  // Eski sürümde açılmış aynı görünen ikiz: kendi yazımıyla bulunur, belirsizse tahmin edilmez, pasife alınabilir
+  s.people.push({ ...kisi, id: 'eski-ikiz', code: nfd('DÖ-15') });
+  const bul = sicilDizini(s.people);
+  assert.deepEqual([bul('DÖ-15')?.id, bul(nfd('DÖ-15'))?.id, bul('DÖ-\u200b15')], [kisi.id, 'eski-ikiz', undefined]);
+  kaydet({ ...s.people.at(-1), active: false });
+  assert.equal(s.people.at(-1).active, false);
+  assert.equal(sicilDizini(s.people)('DÖ-\u200b15').id, kisi.id);
+  // En az uzunluk ayrışık harfle dolmaz
+  const r = s.supports.find(x => x.status === 'pending'), yetkili = s.users.find(u => u.role === 'manager' && u.deptIds.includes(r.toDept));
+  assert.throws(() => yap('decision', { id: r.id, status: 'rejected', reason: nfd('öçşüğöç') }, yetkili), /en az 10/);
+});
+
+test('toplu destek dosyasında ayrışık harfli sicil bulunur', () => {
+  const kisi = [{ id: 'k', code: 'DÖ-15', active: true }], vardiya = [{ id: 'A', name: 'Sabah' }];
+  const kayit = code => [{ T: '2026-11-02', S: code, V: 'A', H: '3' }], esleme = { date: 'T', code: 'S', shift: 'V', hours: 'H' };
+  for (const code of ['DÖ-15'.normalize('NFD'), 'DÖ-15\u200b']) {
+    const r = buildSupportRows(kayit(code), esleme, kisi, vardiya);
+    assert.deepEqual([r.errors, r.rows[0]?.personId], [[], 'k']);
+  }
 });
