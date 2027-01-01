@@ -1,0 +1,7 @@
+{
+ "_aciklama": "Kurum kipi PR testi (ci.yml, ysfdurak.com#887 karar 8): demo kapalı, tek çalışma alanı, e-posta + parolayla giriş. Veri ve hesaplar tools/yuk-kurum-tohum.mjs ile; senaryo YUK_KURUM_PAROLA görünce kurum girişine geçer. Kurumdaki gibi geri bildirim düğmesi kurumun adresine gider. 127.0.0.1 üzerinden düz HTTP (giriş uygulamanın kurulu olduğu makinede açık).",
+ "profil": "orta", "host": "127.0.0.1", "port": 8091, "baseUrl": "http://127.0.0.1:8091/",
+ "database": "tmp/kurum/ana.sqlite", "yedek": {"acik": false}, "mail": {"mode": "off"},
+ "haberlesme": {"bildirimUrl": "", "surumUrl": ""}, "geriBildirim": {"adres": "destek@firma.test", "kapali": false},
+ "demo": {"acik": false}
+}
