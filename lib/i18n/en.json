@@ -1430,5 +1430,13 @@
  "Sicil {0} kayıttakiyle aynı görünüyor ama yazımı farklı; {1} sayıldı.": "Staff ID {0} looks the same as the one on record but is spelled differently; taken as {1}.",
  " · yazımı farklı sicille eşleşenler: ": " · matched by a differently spelled staff ID: ",
  "Sicil {0} belirsiz. Yazımı farklı ama aynı görünen kayıtlar var ({1}). Satır alınmadı; yönetici Tanımlar'dan birinin sicilini düzeltmeli.": "Staff ID {0} is ambiguous. There are records that look the same but are spelled differently ({1}). The row was not taken; an administrator must correct one of the staff IDs under Definitions.",
- "Sicil {0} belirsiz. {1} ile aynı görünen sicil başka bölümde de var, yazımları farklı. Satır alınmadı; yönetici Tanımlar'dan birinin sicilini düzeltmeli.": "Staff ID {0} is ambiguous. Another department also has a staff ID that looks the same as {1}’s but is spelled differently. The row was not taken; an administrator must correct one of the staff IDs under Definitions."
+ "Sicil {0} belirsiz. {1} ile aynı görünen sicil başka bölümde de var, yazımları farklı. Satır alınmadı; yönetici Tanımlar'dan birinin sicilini düzeltmeli.": "Staff ID {0} is ambiguous. Another department also has a staff ID that looks the same as {1}’s but is spelled differently. The row was not taken; an administrator must correct one of the staff IDs under Definitions.",
+ "Aynı adlı etkin kullanıcı hesabı var: {0}. Aynı kişiyse hesabı Kullanıcı ve yetkiler sekmesinden pasife al.": "There is an active user account with the same name: {0}. If it is the same person, deactivate the account on the Users and permissions tab.",
+ "Aynı adlı etkin kullanıcı hesabı var: {0}. Aynı kişiyse hesap son çalışma gününe ({1}) kadar açık kalabilir; ertesi gün bu ekranda hatırlatılır.": "There is an active user account with the same name: {0}. If it is the same person, the account can stay open until the last working day ({1}); this screen reminds you the day after.",
+ "Aynı adlı başka etkin hesap var: {0}. Aynı kişiyse onu da pasife al.": "There is another active account with the same name: {0}. If it is the same person, deactivate it too.",
+ "{0} (sicil {1}) ayrıldı; aynı adlı etkin hesap: {2}": "{0} (staff ID {1}) has left; active account with the same name: {2}",
+ "Ayrılan personelle aynı adlı etkin hesap var.": "An active account has the same name as someone who left.",
+ "Aynı kişiyse Kullanıcı ve yetkiler sekmesinden pasife al; aynı adlı başka biri olabilir.": "If it is the same person, deactivate it on the Users and permissions tab; it may be someone else with the same name.",
+ "… ve ": "… and ",
+ " kişi daha.": " more people."
 }
