@@ -323,3 +323,6 @@ td small .over-tag{margin-left:6px}.person-over{flex-basis:100%;display:flex;fle
 .kart-tablo.uyumsuz tbody tr{grid-template-areas:"kod durum" "akis tur" "orta orta" "islem islem"}.kart-tablo .row-actions{flex-wrap:wrap;justify-content:flex-start}.kart-tablo .row-actions .button{min-height:48px;padding:8px 16px;font-size:14px}
 .son-karar li{flex-wrap:wrap}.son-karar li .button{min-height:48px}
 }
+/* Öteki sekmede hesap değişti uyarısı: sayfa yenilenene kadar üstte kalır */
+#hesap-uyari{position:sticky;top:0;z-index:30;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:12px 36px;background:#fff4e2;border-bottom:1px solid var(--orange);color:var(--ink);font-size:14px}#hesap-uyari span{flex:1 1 260px}
+@media(max-width:760px){#hesap-uyari{padding:12px 16px}}
