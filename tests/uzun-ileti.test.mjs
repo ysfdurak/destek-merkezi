@@ -32,6 +32,24 @@ test('sınırın hemen altındaki metin de hızlı; olağan ileti çevrilir', ()
   assert.equal(translateText(EN, '1 satırda hata var, hiçbir kayıt değiştirilmedi.\n' + uzun), '1 row have errors; no record was changed.\n' + uzun);
 });
 
+test('kalıba göre hazırlanmış metin: sabit sözleri yinelenir, sonu uymaz', () => {
+  for (const k of KALIP) {
+    const lit = k.split(/\{\d+\}/), orta = lit.slice(1, -1).join(' a ') || lit.at(-1) || lit[0];
+    for (const n of [1990, 1e5]) for (const son of ['!', lit.at(-1)]) {
+      const govde = lit[0] + orta.repeat(Math.ceil(n / orta.length));
+      const m = govde.slice(0, n - son.length) + son;
+      const ms = sure(() => translateText(EN, m));
+      assert.ok(ms < 300, `${k} (${n}) ${Math.round(ms)} ms`);
+    }
+  }
+});
+
+test('sabit parçalar üst üste binmez', () => {
+  assert.equal(translateText({ 'ab{0}b{1}': '<{0}|{1}>' }, 'abc'), 'abc');
+  assert.equal(translateText({ 'ab{0}b{1}': '<{0}|{1}>' }, 'abxbc'), '<x|c>');
+  assert.equal(translateText({ 'aba{0}ba': '<{0}>' }, 'aba'), 'aba');
+});
+
 test('kalıp bölünüşü açgözlü düzenli ifadeyle birebir aynı', () => {
   let tohum = 7; const r = n => (tohum = (tohum * 1103515245 + 12345) % 2147483648) % n;
   const ek = ['', 'a', ' · ', ': ', ' ', '5', ' / ', '–', ')', ' (', 'x y'];
