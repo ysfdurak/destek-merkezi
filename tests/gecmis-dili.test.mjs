@@ -70,11 +70,13 @@ test('kayıt üreten her eylemin ayrıntısı İngilizce gösterimde ele alınm�
   let n = 0;
   for (const f of ['lib/domain.mjs', 'lib/talep.mjs', 'server/main.mjs', 'server/mail.mjs']) {
     const kod = readFileSync(new URL('../' + f, import.meta.url), 'utf8');
-    for (const m of kod.matchAll(/\brecord\((?:[^,()]|\[\d+\])+,[^,]+,([^;]*?),\s/g)) for (const a of m[1].matchAll(/'([^']{6,})'/g)) {
+    for (const m of kod.matchAll(/\brecord\([^,\n]+, ?[^,\n]+, ?((?:[^'\n]*(?:'[a-z]+' )?\? )?'[^'\n]+'(?: : '[^'\n]+')?)/g)) for (const a of m[1].matchAll(/'([^']{6,})'/g)) {
       if (a[1] === 'withdraw' || a[1] === 'approved') continue;
       n++; assert.ok(ham.has(a[1]) || gecmis.includes(`'${a[1]}'`), a[1]);
       assert.ok(EN[a[1]], a[1] + ' sözlükte yok');
     }
   }
-  assert.ok(n >= 24, String(n));
+  assert.ok(n >= 26, String(n));
+  // Derleme sabit metni çevirir: e.user==='Sistem' karşılaştırması İngilizcede tutmuyordu, sistem kaydı Türkçe kalıyordu
+  assert.doesNotMatch(readFileSync(new URL('../app/ui.tsx', import.meta.url), 'utf8'), /e\.user===/);
 });

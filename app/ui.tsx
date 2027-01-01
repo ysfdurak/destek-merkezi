@@ -43,7 +43,7 @@ const roles:any={admin:'Sistem yöneticisi',manager:'Bölüm yetkilisi',auditor:
 // Sözlükte olan alan adları ("veren bölüm", "kayıt türü"…) çalışma anında sözlükten çevrilir.
 const fieldEn:any={'destek saati':'support hours',personel:'staff',mola:'break',vardiya:'shift'};
 const fieldName=(x:string)=>LANG==='en'?fieldEn[x]??tMessage(x):x;
-function eventLine(e:any){return {action:tMessage(e.action),detail:gecmisAyrintisi(SOZLUK,e.action,e.detail,fieldName),user:e.user==='Sistem'&&!e.userId?tMessage(e.user):e.user}}
+function eventLine(e:any){return {action:tMessage(e.action),detail:gecmisAyrintisi(SOZLUK,e.action,e.detail,fieldName),user:e.userId===null?'Sistem':e.user}}
 const menu=[['overview','Genel bakış',LayoutDashboard],['dashboard','Gösterge paneli',Gauge],['supports','Destek kayıtları',ArrowLeftRight],['requests','Destek talepleri',Megaphone],['approvals','Onay kutusu',CheckCheck],['mismatches','Uyumsuz destekler',TriangleAlert],['attendance','Veri ve kontroller',FileSpreadsheet],['reports','Raporlar',ChartNoAxesCombined],['definitions','Tanımlar ve kullanıcılar',UsersRound],['periods','Dönem yönetimi',CalendarClock],['settings','Parametreler',Settings2],['history','İşlem geçmişi',History]] as const;
 // Çalışma süresi sınırları: yalnız uyarı, kaydı engellemez (lib/domain.mjs → laborWarnings).
 function LaborNote({s,r,index=null}:any){const list=warnings(s,r,index);return list.length?<div className="inline-warning" role="status"><TriangleAlert size={15}/><span>{list.map((i:any)=>i.name+': '+i.message).join(' · ')}</span></div>:null}
