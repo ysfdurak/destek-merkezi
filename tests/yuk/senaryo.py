@@ -4,6 +4,10 @@ Destek'in gece yük testi k6 ile API üzerinden yapılıyordu (tools/yuk-testi/s
 ajan bu projeye hiç girmiyordu (Aralık 2026 portföy taraması). Roller demo içindeki "Yetki akışını dene" seçicisiyle
 değiştirilir: sistem yöneticisi, bölüm yetkilisi, rapor izleyicisi. Ağırlıklar alan uzmanı gözüyle: bölüm yetkilileri
 gün boyu destek kaydı açar ve onaylar; yönetici uyumsuzluklara bakar; izleyici arada bir rapora bakar.
+
+Kurum kipi (demo kapalı, tek çalışma alanı, e-posta + parola): YUK_KURUM_PAROLA verilirse her rol kendi hesabıyla
+giriş ekranından girer (rol seçici kurumda yoktur). Hesaplar ve örnek organizasyon: tools/yuk-kurum-tohum.mjs; PR'da
+ci.yml demo koşusundan sonra kurum kipiyle ikinci kez koşar (ysfdurak.com#887 karar 8). Değişken yoksa demo davranışı aynı.
 """
 import http.client
 import os
@@ -13,6 +17,9 @@ from urllib.parse import urlsplit
 ROLLER = {"bolum": 4, "yonetici": 1, "izleyici": 1}
 ROL_SECIM = {"bolum": ["u-top", "u-sev", "u-mal", "u-stk"], "izleyici": ["u-read"]}
 ADRES = {}
+KURUM_PAROLA = os.environ.get("YUK_KURUM_PAROLA")
+KURUM_EPOSTA = {"yonetici": ["yuk-yonetici@firma.test"], "izleyici": ["yuk-izleyici@firma.test"],
+                "bolum": ["yuk-toplama@firma.test", "yuk-sevkiyat@firma.test", "yuk-malkabul@firma.test", "yuk-stok@firma.test"]}
 
 
 # Gece yük testinde (ysfdurak.com ortak/calistir.sh) kap DESTEK_BASE_URL=https://destek.yuk.test/ ile açılır ve ters
@@ -75,7 +82,7 @@ AYRILAN = {}
 def hazirla(adres):
     """Ajan için bir demo alanı ayırır; çerezi basla() her yeni tarayıcı oturumuna koyar."""
     u = urlsplit(adres)
-    if not vekil_gerekli(adres):  # canlı site ve HTTPS vekil: ziyaretçi gibi kendi alanını açar
+    if KURUM_PAROLA or not vekil_gerekli(adres):  # kurum kipinde demo alanı yok; canlı site ve HTTPS vekil: ziyaretçi gibi kendi alanını açar
         return
     b = http.client.HTTPConnection(u.hostname, u.port or 80, timeout=30)
     try:
@@ -94,6 +101,13 @@ def basla(sayfa, adres, rol):
     ADRES[id(sayfa)] = adres
     if vekil_gerekli(adres):
         vekil_kur(sayfa.context, adres)
+    if KURUM_PAROLA:  # kurum: giriş ekranı, rolün kendi hesabı
+        sayfa.goto(adres)
+        sayfa.fill("input[name=email]", random.choice(KURUM_EPOSTA[rol]))
+        sayfa.fill("input[name=password]", KURUM_PAROLA)
+        sayfa.get_by_role("button", name="Giriş yap").click()
+        sayfa.wait_for_selector("text=Genel bakış")
+        return
     if adres in AYRILAN:
         u = urlsplit(adres)
         sayfa.context.add_cookies([{"name": "destek_demo", "value": AYRILAN[adres], "domain": u.hostname, "path": "/", "httpOnly": True}])

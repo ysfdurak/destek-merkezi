@@ -323,12 +323,21 @@ class SenaryoTesti(unittest.TestCase):
         # Onay kutusunda "07 Ara", puantajda ISO tarih "2026-12-15".
         import re
         sayfa = self._demo()
-        ileri = (bugun() + timedelta(days=364)).isoformat()  # en çok 1 yıl ileri girilir
+        # En çok 365 gün ileri girilir (lib/domain.mjs FUTURE_DAYS). 1 Ocak'ta +364 gün aynı yılın 31 Aralık'ıdır: test
+        # "2027" arayıp yılsız "31 Ara" buldu, PR kırmızı oldu (1 Ocak 2027). O gün +365 gün ertesi yıla geçer; artık yılın
+        # 1 Ocak'ında bile ertesi yıla ulaşılamazsa aynı yılın kaydı yılsız gösterilmeli.
+        ileri_gun = bugun() + timedelta(days=364)
+        if ileri_gun.year == bugun().year:
+            ileri_gun = bugun() + timedelta(days=365)
+        ileri = ileri_gun.isoformat()
         self.assertTrue(self._destek_gir(sayfa, start=ileri + "T09:00", end=ileri + "T12:00")["ok"])
         sayfa.reload()
         senaryo.menu(sayfa, "Destek kayıtları")
         satir = sayfa.locator("main tbody tr").first.inner_text()
-        self.assertIn(ileri[:4], satir)
+        if ileri_gun.year != bugun().year:
+            self.assertIn(ileri[:4], satir)
+        else:
+            self.assertNotIn(ileri[:4], satir)
         self.assertIn("3 sa", satir)
         senaryo.menu(sayfa, "Onay kutusu")
         self.assertIsNone(re.search(r"\b0\d (Oca|Şub|Mar|Nis|May|Haz|Tem|Ağu|Eyl|Eki|Kas|Ara)\b", sayfa.locator("main").inner_text()))
