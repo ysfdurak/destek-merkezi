@@ -14,7 +14,7 @@
   {"id": "kendi-onayi", "dosya": "lib/domain.mjs", "eski": "ensure(!isAuthor(u, r), 'Kaydı oluşturan veya son düzenleyen kişi karar veremez. Farklı yetkili seçin.');", "yeni": "", "kural": "Kaydı giren kişi kendi kaydını onaylayamaz"},
   {"id": "son-duzenleyen", "dosya": "lib/domain.mjs", "eski": "r.createdBy === u.id || (r.submittedBy ?? r.createdBy) === u.id", "yeni": "r.createdBy === u.id", "kural": "Son düzenleyen de kararı veremez"},
   {"id": "karar-karsi-bolum", "dosya": "lib/domain.mjs", "eski": "ensure(writable(u, r.toDept), 'Karşı bölüm onay yetkiniz yok.');", "yeni": "", "kural": "Kararı yalnız destek alan bölüm verir"},
-  {"id": "ret-gerekce", "dosya": "lib/domain.mjs", "eski": "String(p.reason).trim().length >= REASON_MIN", "yeni": "true", "kural": "Ret gerekçesi en az 10 karakterdir"},
+  {"id": "ret-gerekce", "dosya": "lib/domain.mjs", "eski": "gorunenMetin(p.reason).length >= REASON_MIN", "yeni": "true", "kural": "Ret gerekçesi en az 10 karakterdir"},
   {"id": "geri-alma-suresi", "dosya": "lib/domain.mjs", "eski": "GERI_ALMA_DAKIKA = 10;", "yeni": "GERI_ALMA_DAKIKA = 60;", "kural": "Karar 10 dakika içinde geri alınır"},
   {"id": "geri-alma-kisi", "dosya": "lib/domain.mjs", "eski": "ensure(benimKararim(u, r), 'Kararı yalnız veren kişi geri alabilir.');", "yeni": "", "kural": "Kararı yalnız veren kişi geri alır"},
   {"id": "geri-alma-dolu", "dosya": "lib/domain.mjs", "eski": "if (onceki === 'rejected') {", "yeni": "if (false) {", "kural": "Ret geri alınınca kişinin başka kaydıyla çakışması denetlenir"},
@@ -44,7 +44,7 @@
   {"id": "iptal-donem", "dosya": "lib/domain.mjs", "eski": "    ensure(periodOpen(s, u, r, now), u.role", "yeni": "    ensure(true, u.role", "kural": "Dönemi kapanan kayıt geri çekilemez"},
   {"id": "onay-korunur", "dosya": "lib/domain.mjs", "eski": "!old.realized && !!p.realized\n", "yeni": "!!p.realized\n", "kural": "Onay yalnız planlanandan gerçekleşene geçerken korunur"},
   {"id": "onay-saat-degisti", "dosya": "lib/domain.mjs", "eski": "&& JSON.stringify({ ...supportShape(old), realized: 0, note: 0 }) === JSON.stringify({ ...supportShape(p), realized: 0, note: 0 });", "yeni": ";", "kural": "Saati ya da kişisi değişen kaydın onayı düşer"},
-  {"id": "geri-cekme-gerekce", "dosya": "lib/domain.mjs", "eski": "ensure(r.status === 'pending' || p.reason?.trim(), 'Onaylanmış", "yeni": "ensure(true, 'Onaylanmış", "kural": "Onaylanmış kaydı geri çekmek gerekçe ister"},
+  {"id": "geri-cekme-gerekce", "dosya": "lib/domain.mjs", "eski": "ensure(r.status === 'pending' || gorunenMetin(p.reason), 'Onaylanmış", "yeni": "ensure(true, 'Onaylanmış", "kural": "Onaylanmış kaydı geri çekmek gerekçe ister"},
   {"id": "inceleme-kendi", "dosya": "lib/domain.mjs", "eski": "ensure(!isAuthor(u, r), 'Kaydı oluşturan veya son düzenleyen kişi uyuşmazlığı", "yeni": "ensure(true, 'Kaydı oluşturan veya son düzenleyen kişi uyuşmazlığı", "kural": "Kaydı giren kendi uyuşmazlığını kapatamaz"},
   {"id": "puantaj-yeniden", "dosya": "lib/domain.mjs", "eski": "        r.issueResolved = false;\n", "yeni": "", "kural": "Yeni puantaj gelince incelenmiş kayıt yeniden denetlenir"},
   {"id": "toplu-hepsi", "dosya": "lib/domain.mjs", "eski": "if (errors.length) throw new Error(errors.length + ' kayıtta", "yeni": "if (false) throw new Error(errors.length + ' kayıtta", "kural": "Toplu girişte tek hata varsa hiçbir kayıt açılmaz"},
@@ -64,6 +64,7 @@
   {"id": "talep-gecmis", "dosya": "lib/talep.mjs", "eski": "ensure(date >= today(now) || (old && old.date === date)", "yeni": "ensure(true", "kural": "Geçmiş güne talep açılamaz"},
   {"id": "talep-sabit", "dosya": "lib/talep.mjs", "eski": "if (gelen) ensure(p.toDept === old.toDept && date === old.date && p.shiftId === old.shiftId,", "yeni": "if (gelen) ensure(true,", "kural": "Gönderim yapılmış talebin bölümü, günü ve vardiyası değişmez", "test": "node --test tests/kural-sinirlari.test.mjs"},
   {"id": "hesap-degisti", "dosya": "server/main.mjs", "eski": "sekme && sekme !== encodeURIComponent(id))", "yeni": "false)", "kural": "Öteki sekmede hesap değiştiyse eski sekmenin isteği yapılmaz", "test": "node --test tests/hesap-degisimi.test.mjs"},
-  {"id": "hesap-gec-yanit", "dosya": "lib/hesap.mjs", "eski": "const gec = gonderen !== hesap;", "yeni": "const gec = false;", "kural": "Yoldayken hesabı değişen yanıt kullanılmaz", "test": "node --test tests/hesap-degisimi.test.mjs"}
+  {"id": "hesap-gec-yanit", "dosya": "lib/hesap.mjs", "eski": "const gec = gonderen !== hesap;", "yeni": "const gec = false;", "kural": "Yoldayken hesabı değişen yanıt kullanılmaz", "test": "node --test tests/hesap-degisimi.test.mjs"},
+  {"id": "gorunmez-karakter", "dosya": "lib/domain.mjs", "eski": "v.replace(/\\p{DI}/gu, '')", "yeni": "v.replace(/$^/gu, '')", "kural": "Görünmez karakter zorunlu alanı doldurmaz", "test": "node --test tests/gorunmez-karakter.test.mjs"}
  ]
 }
