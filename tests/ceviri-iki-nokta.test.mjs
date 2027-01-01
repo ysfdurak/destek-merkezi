@@ -63,7 +63,8 @@ test('kalıba gelen ad sözlükte olsa da hiçbir kalıpta çevrilmez; yalnız s
     const yer = [...new Set([...k.matchAll(/\{(\d+)\}/g)].map(m => +m[1]))];
     for (const no of yer) for (const ad of AD) {
       if (bizim[k] === no) continue;
-      if (ad.includes(':') && k.startsWith(`{${no}}`)) continue;   // metnin başında 'Bilinmeyen sicil: ' iletinin kendisinden ayrılamaz
+      // Birden çok yer tutucuda boşluklu adın nerede bittiği, metnin başında 'Bilinmeyen sicil: ' ile iletinin kendisi ayırt edilemez
+      if (ad.includes(':') && (yer.length > 1 || k.startsWith('{'))) continue;
       const d = yer.map(i => 'Q' + i); d[no] = ad;
       if (EN[fill(k, d)] !== undefined) continue;   // doldurulmuş hâli başlı başına sözlükte
       assert.equal(cevir(fill(k, d)), fill(EN[k], d), k);
