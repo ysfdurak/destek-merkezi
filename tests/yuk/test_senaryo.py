@@ -307,8 +307,19 @@ class SenaryoTesti(unittest.TestCase):
         sayfa.wait_for_selector(".timeline strong")
         metin = sayfa.locator(".timeline strong, .timeline p").all_inner_texts()
         self.assertTrue(any("Support approved" in x for x in metin), metin)
-        turkce = [x for x in metin if re.search(r"[çğıöşüÇĞİÖŞÜ]", x)]
-        self.assertEqual(turkce, [], "İngilizce geçmişte Türkçe satır")
+        # Gerekçe kullanıcının yazdığıdır, çevrilmez (karar, 1 Ocak 2027). Yalnız kaydın kendi gerekçesiyle birebir aynı son
+        # bölüm ayrılır; eylem adı, kayıt numarası, durum ve öteki ayrıntılarda Türkçe kalmamalı.
+        gerekce = sayfa.evaluate("""async () => { const g = await (await fetch('/api/state')).json(), o = {};
+            for (const r of (g.state ?? g).supports) o[r.code] = [r.reason, r.cancelReason, r.issueNote].filter(Boolean); return o; }""")
+
+        def bizim(x):
+            kod = x.split(" · ")[0]
+            son = next((g for g in gerekce.get(kod, []) if x.endswith(" · " + g)), None)
+            return x[:-len(" · " + son)] if son else x
+        gerekceli = [x for x in metin if bizim(x) != x]
+        self.assertTrue(gerekceli, "örnek veride gerekçeli satır yok: gerekçe kuralı denenmedi")
+        turkce = [x for x in metin if re.search(r"[çğıöşüÇĞİÖŞÜ]", bizim(x))]
+        self.assertEqual(turkce, [], "İngilizce geçmişte gerekçe dışında Türkçe")
 
 
     def _destek_gir(self, sayfa, **alanlar):
