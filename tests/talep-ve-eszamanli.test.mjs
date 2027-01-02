@@ -9,10 +9,13 @@ import { createApplication } from '../server/main.mjs';
 import { openStore } from '../server/store.mjs';
 import { addDays, applyAction, record, scoped, seed, today } from '../lib/domain.mjs';
 import { gonderilen, kalan, talepDurumu } from '../lib/talep.mjs';
+import { createServer } from 'node:http';
+import { once } from 'node:events';
+async function bosPort() { const sonda = createServer().listen(0, '127.0.0.1'); await once(sonda, 'listening'); const { port } = sonda.address(); await new Promise(r => sonda.close(r)); return port; }   // rastgele seçilen port dolu çıkabiliyordu
 
 const PAROLA = 'cok-gizli-parola-1';
 async function kurum(t) {
-  const klasor = mkdtempSync(join(tmpdir(), 'destek-g-')), port = 20000 + Math.floor(Math.random() * 30000);
+  const klasor = mkdtempSync(join(tmpdir(), 'destek-g-')), port = await bosPort();
   const app = createApplication({ profil: 'kucuk', host: '127.0.0.1', port, baseUrl: `http://127.0.0.1:${port}`, database: join(klasor, 'd.sqlite'), yedek: { acik: false }, mail: { mode: 'off' } });
   await new Promise(r => app.server.listen(port, '127.0.0.1', r));
   t.after(() => app.server.close());

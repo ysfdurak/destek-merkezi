@@ -8,7 +8,7 @@ import { networkInterfaces } from 'node:os';
 import { gercekIp, sinirAnahtari } from './gercek-ip.mjs';
 import { statikSunucu } from './statik.mjs';
 import { fileURLToPath } from 'node:url';
-import { addDays, applyAction, record, sampleHistory, scoped, seed, withScope } from '../lib/domain.mjs';
+import { addDays, applyAction, gorunenMetin, record, sampleHistory, scoped, seed, withScope } from '../lib/domain.mjs';
 import { VARSAYILAN, saatDilimi, saatDilimiKur } from '../lib/saat-dilimi.mjs';
 import { gzip } from 'node:zlib';
 import { openStore, puantajBaslangici } from './store.mjs';
@@ -412,7 +412,7 @@ export function createApplication(config, { send = null, ownAddress = null, fetc
         if (proxy || !['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress)) throw new RequestError(403,'İlk kurulum sunucunun başında yapılır.');
         if (store.read()) throw new RequestError(409,'Çalışma alanı zaten kuruldu.');
         const { name, email, password, demo } = await readJson(req);
-        if (typeof name!=='string' || !name.trim() || name.length>120 || !validAddress(email) || !validPassword(password)) throw new RequestError(400,'Ad, e-posta ve en az 12 karakterli parola gerekli.');
+        if (typeof name!=='string' || !gorunenMetin(name) || name.length>120 || !validAddress(email) || !validPassword(password)) throw new RequestError(400,'Ad, e-posta ve en az 12 karakterli parola gerekli.');
         const id=randomUUID();
         const state=seed(id,email.trim().toLowerCase());
         state.users[0].name=name.trim();
@@ -536,6 +536,7 @@ export function createApplication(config, { send = null, ownAddress = null, fetc
           const p=body.payload ?? {};
           if (body.action==='definition' && p.kind==='users') {
             if (ctx.real.role!=='admin') throw new RequestError(403,'Kullanıcı yönetimi yetkiniz yok.');
+            if (!p.value || typeof p.value!=='object') throw new RequestError(400,'Kullanıcı bilgisi eksik.');
             const { localPassword, id:existing, name, email, role, deptIds, orgUnitIds, active }=p.value;
             const id=existing || randomUUID();
             if (id===data.meta.owner && (role!=='admin' || active===false)) throw new RequestError(400,'Kurulum yöneticisi aktif yönetici olarak kalmalı.');
@@ -551,7 +552,7 @@ export function createApplication(config, { send = null, ownAddress = null, fetc
             return;
           }
           try { applyAction(data.state,ctx.actor,body.action,p); }
-          catch (error) { throw new RequestError(400,error.message); }
+          catch (error) { throw error.kod==='puantaj_degisti' ? Object.assign(new RequestError(409,error.message),{ kod:error.kod }) : new RequestError(400,error.message); }
         }, () => {
           if (ctx.revoke) store.db.prepare('DELETE FROM sessions WHERE user_id=?').run(ctx.revoke);
           if (ctx.account) {

@@ -93,6 +93,8 @@ class KayitSurumu(unittest.TestCase):
         uyari = a.locator(".form-hatasi").inner_text()
         self.assertIn(CAKISMA, uyari)
         self.assertIn("Yazdıkların duruyor", uyari)
+        for v in otekinin.values():   # yine de kaydederse neyi sileceği görünür
+            self.assertRegex(uyari, r"Arada değişen:\n(.*\n)*.+: .+ → " + str(v))
         self.assertEqual(ad.input_value(), "Benim adım")
         son = next(x for x in self.durum(b)[kind] if x["id"] == kayit["id"])
         for k, v in otekinin.items():
@@ -175,6 +177,125 @@ class KayitSurumu(unittest.TestCase):
         self.assertEqual(self.kaydet(a), 409)
         self.assertIn("Pencere yenilendi", a.locator(".form-hatasi").inner_text())
         self.assertIn("Ötekinin notu", a.locator(".detail-note").inner_text())
+
+    def oteki_not(self, b, kayit, n):
+        b.evaluate(ISTE, ["support", {**{k: kayit[k] for k in ("id", "fromDept", "toDept", "personIds", "shiftId", "hours", "realized", "breakMinutes")}, "date": kayit["start"][:10], "note": n}])
+
+    def test_ret_ve_geri_cekmede_otekinin_notu_gorunur(self):
+        for sayfa, dugme, pencere in (("#/onay", "Reddet", "Ret gerekçesi"), ("#/kayitlar", "Geri çek", "Geri çekme gerekçesi")):
+            with self.subTest(dugme=dugme):
+                a, b = self.iki()
+                self.git(a, "#/kayitlar")
+                kayit = next(x for x in self.durum(b)["supports"] if x["status"] == "pending" and x.get("shiftId"))
+                a.locator("tbody tr").filter(has_text=kayit["code"]).first.click()
+                a.locator(".modal-footer").get_by_role("button", name=dugme, exact=True).click()
+                self.oteki_not(b, kayit, "Ötekinin notu")
+                a.locator("#modalform textarea").fill("Yeterince uzun gerekçe")
+                self.assertEqual(self.kaydet(a), 409)
+                uyari = a.locator(".form-hatasi").inner_text()
+                self.assertIn(f"Açıklama: {kayit['note']} → Ötekinin notu", uyari)
+                self.assertRegex(uyari, r"Kaydın güncel hâli: Onay bekliyor · .+\nAçıklama: Ötekinin notu")
+                self.assertEqual(a.locator("#modalform textarea").input_value(), "Yeterince uzun gerekçe")
+
+    def test_yaniti_kaybolan_kendi_kaydi_baskasinin_sayilmaz(self):
+        a, b = self.iki()
+        self.git(a, "#/tanimlar", "Lokasyonlar")
+        kayit = self.durum(b)["locations"][0]
+        kes, govde = [True], []
+
+        def yol(y):
+            if y.request.method == "POST" and kes:
+                kes.clear()
+                govde.append(y.request.post_data)
+                y.abort()
+            else:
+                y.fallback()
+        a.route("**/api/state", yol)
+        a.locator("tbody tr").filter(has_text=kayit["name"]).get_by_role("button", name="Düzenle").click()
+        a.locator("#modalform input").first.fill("Benim adım")
+        a.locator(".modal-footer .button.primary").click()
+        a.wait_for_selector(".form-hatasi")
+        # Aynı istek sunucuda işlenir; kişi yalnız bağlantı hatasını gördü
+        b.evaluate("g => fetch('/api/state', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: g}).then(r => { if (!r.ok) throw new Error(r.status); })", govde[0])
+        self.assertEqual(self.durum(b)["locations"][0]["name"], "Benim adım")
+        self.assertEqual(self.kaydet(a), 409)
+        a.wait_for_selector(".modal", state="detached", timeout=3000)
+        self.assertIn("Tanım kaydedildi", a.locator(".toast").inner_text())
+        self.assertIn("Benim adım", a.locator("tbody").inner_text())
+
+    def test_eski_puantaj_dosyasi_ezilecekleri_sayar(self):
+        for dil in ("tr", "en"):
+            with self.subTest(dil=dil):
+                a, b = self.iki()
+                s = self.durum(b)
+                kisiler, gun = s["people"][:7], (temel.bugun() - temel.timedelta(days=200)).isoformat()   # yüklü pencerenin dışında
+                satir = lambda k, durum: {"code": k["code"], "date": gun, "status": durum, "label": "Geldi" if durum == "present" else "Rapor"}
+                b.evaluate(ISTE, ["import", {"kind": "attendance", "rows": [satir(k, "absent") for k in kisiler], "fileName": "b.xlsx"}])
+                if dil == "en":
+                    a.goto(self.adres + "?lang=en"); a.wait_for_timeout(600)
+                self.git(a, "#/puantaj")
+                csv = "Sicil;Tarih;Durum\n" + "".join(f"{k['code']};{gun};{'Geldi' if i else 'Rapor'}\n" for i, k in enumerate(kisiler))
+                a.locator("input[type=file]").first.set_input_files({"name": "a.csv", "mimeType": "text/csv", "buffer": csv.encode()})
+                a.wait_for_selector(".ezilecek", timeout=8000)
+                yazi = a.locator(".ezilecek").inner_text()
+                n = len(kisiler) - 1
+                self.assertIn(f"{n} kaydın üzerine farklı değer yazılacak." if dil == "tr" else f"overwritten with different values: {n}", yazi)
+                self.assertIn(("İşte değil (Rapor) → İşe geldi (Geldi)" if dil == "tr" else "Not at work (Rapor) → Present at work (Geldi)"), yazi)
+                with a.expect_response(lambda r: r.request.method == "POST") as y:
+                    a.locator(".panel .button.primary").filter(has_text="satırı kaydet" if dil == "tr" else "row").first.click()
+                self.assertEqual(y.value.status, 200)
+                self.assertIn(f"{n} kaydın üzerine farklı değer yazıldı", self.durum(b)["events"][0]["detail"])
+
+    def test_otekinin_ayni_duzeltmesi_parolayi_kaydedilmis_gostermez(self):
+        a, b = self.iki()
+        self.git(a, "#/tanimlar", "Kullanıcı ve yetkiler")
+        kayit = self.durum(b)["users"][1]
+        a.locator("tbody tr").filter(has_text=kayit["name"]).get_by_role("button", name="Düzenle").first.click()
+        b.evaluate(ISTE, ["definition", {"kind": "users", "value": {**kayit, "name": "Düzeltilmiş ad"}}])
+        a.locator("#modalform input").first.fill("Düzeltilmiş ad")
+        a.locator("#modalform input[type=password]").fill("x" * 14)
+        self.assertEqual(self.kaydet(a), 409)
+        self.assertIn(CAKISMA, a.locator(".form-hatasi").inner_text())
+        self.assertEqual(self.kaydet(a), 200)
+
+    def test_kontrol_adimindayken_duzeltilen_puantaj_yeniden_sorulur(self):
+        for dil in ("tr", "en"):
+            with self.subTest(dil=dil):
+                a, b = self.iki()
+                if dil == "en":
+                    a.goto(self.adres + "?lang=en"); a.wait_for_timeout(600)
+                k, gun = self.durum(b)["people"][0], (temel.bugun() - temel.timedelta(days=4)).isoformat()
+                self.git(a, "#/puantaj")
+                a.locator("input[type=file]").first.set_input_files({"name": "a.csv", "mimeType": "text/csv", "buffer": f"Sicil;Tarih;Durum\n{k['code']};{gun};Geldi\n".encode()})
+                dugme = a.locator(".panel .button.primary").filter(has_text="satırı kaydet" if dil == "tr" else "row").first
+                dugme.wait_for()
+                a.wait_for_timeout(500)
+                b.evaluate(ISTE, ["import", {"kind": "attendance", "rows": [{"code": k["code"], "date": gun, "status": "absent", "label": "Rapor"}], "fileName": "b"}])
+                for beklenen in (409, 200):
+                    with a.expect_response(lambda r: r.request.method == "POST" and r.url.endswith("/api/state")) as y:
+                        dugme.click()
+                    self.assertEqual(y.value.status, beklenen)
+                    if beklenen == 409:
+                        a.locator(".ezilecek").filter(has_text="Rapor").wait_for(timeout=5000)   # yenilenen sonuç ötekinin değerini gösterir
+                        self.assertIn("hiçbir kayıt yazılmadı" if dil == "tr" else "no records were saved", a.locator("main").inner_text())
+                        x = next(x for x in self.durum(b)["attendance"] if x["personId"] == k["id"] and x["date"] == gun)
+                        self.assertEqual(x["label"], "Rapor")
+
+    def test_ingilizcede_uyari_turkce_kalmaz(self):
+        a, b = self.iki()
+        a.goto(self.adres + "?lang=en"); a.wait_for_timeout(600)
+        self.git(a, "#/kayitlar")
+        kayit = next(x for x in self.durum(b)["supports"] if x["status"] == "pending" and x.get("shiftId"))
+        a.locator("tbody tr").filter(has_text=kayit["code"]).first.click()
+        a.locator(".modal-footer .button.reject").last.click()
+        self.oteki_not(b, {**kayit, "hours": {k: 2.5 for k in kayit["personIds"]}}, "note X")
+        a.locator("#modalform textarea").fill("long enough reason")
+        self.assertEqual(self.kaydet(a), 409)
+        uyari = a.locator(".form-hatasi").inner_text()
+        for k in ("Changed in the meantime:", "Support hours: ", "Current record: Awaiting", "→ note X"):
+            self.assertIn(k, uyari)
+        for k in ("Açıklama", "Destek saati", "değişti", "Onay bekliyor"):
+            self.assertNotIn(k, uyari)
 
     def test_talep(self):
         a, b = self.iki()

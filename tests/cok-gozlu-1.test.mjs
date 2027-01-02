@@ -66,6 +66,17 @@ test('M7/M36 İngilizce raporlarda düzey adları çevrilir, sayfa adları kesil
   });
 });
 
+test('İngilizce kayıt listesinde sistem onayını veren "System"', async () => {
+  const s = demoState();
+  assert.ok(s.supports.some(r => r.source === 'auto' && r.decidedBy === 'Sistem'));
+  await withEnglish('reports.mjs', ({ buildAll }) => {
+    const sec = buildAll(s, { from: '2026-10-01', to: '2026-12-31', groupLevel: 1 }).flatMap(r => r.sections).find(x => x.columns.includes('Decision') && x.columns.includes('Recorded') || x.sheet === 'Record list');
+    const i = sec.columns.indexOf('Decision'), ad = sec.rows.map(r => r[i]);
+    assert.ok(i >= 0 && ad.includes('System'), String(new Set(ad)));
+    assert.ok(!ad.includes('Sistem'));
+  });
+});
+
 test('M35 İngilizcede 1 sonrası tekil, saat birimi "h"', () => {
   assert.equal(translateText(en, 'Ortalama 1,9 gün, ortanca 1 gün. Planlanan kayıtlar hariç.'), 'Average 1,9 days, median 1 day. Planned records excluded.');
   // Onay kutusu kartı: "3:45 sa · 1 kişi"
@@ -85,7 +96,11 @@ test('M8/M72 işlem geçmişindeki saklanan metinler sözlükte; ekranda iç kod
   assert.match(ui, /const x=eventLine\(e\)/, 'geçmiş satırı eventLine ile yazılır');
   for (const e of s.events) {
     assert.doesNotMatch(translateText(en, e.action), TR, e.action);
-    assert.doesNotMatch(translateText(en, e.detail), TR, e.detail);
+    // Yazılan gerekçe kullanıcının verisidir, olduğu gibi kalır (1 Ocak 2027); geri kalanı çevrilir
+    const gerekce = s.supports.flatMap(r => [r.cancelReason, r.reason, r.issueNote]).find(g => g && e.detail.endsWith(' · ' + g)) ?? '';
+    const d = translateText(en, e.detail);
+    assert.ok(d.endsWith(gerekce), d);
+    assert.doesNotMatch(d.slice(0, d.length - gerekce.length), TR, e.detail);
   }
   for (const d of ['DST-0001 · önceki durum: Approved · değişen: record type, description', 'Timesheet · 9 satır'.replace('Timesheet', 'Puantaj'), '0 otomatik onay, 1 bildirim taslağı', '7 gün otomatik onay · 7 gün geriye dönük giriş'])
     assert.doesNotMatch(translateText(en, d), TR, d);

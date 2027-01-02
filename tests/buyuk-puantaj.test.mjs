@@ -11,6 +11,8 @@ import { analytics, dashboard } from '../lib/dashboard.mjs';
 import { buildAll } from '../lib/reports.mjs';
 import { openStore, PUANTAJ_GUN, puantajBaslangici } from '../server/store.mjs';
 import { createApplication, eskiTarihVar, passwordHash } from '../server/main.mjs';
+import { createServer } from 'node:http';
+async function bosPort() { const sonda = createServer().listen(0, '127.0.0.1'); await once2(sonda, 'listening'); const { port } = sonda.address(); await new Promise(r => sonda.close(r)); return port; }   // rastgele seçilen port dolu çıkabiliyordu
 
 const KISI = 60, GUN = 500, bugun = D.today(), once = n => D.addDays(bugun, -n);
 function durum() {
@@ -93,7 +95,7 @@ test('10.000 satırlık puantaj dosyası büyük puantajda saniyeler içinde akt
 });
 
 test('büyük yanıt sıkıştırılır, küçük yanıt ve sıkıştırma istemeyen istemci düz alır', async t => {
-  const dir = mkdtempSync(join(tmpdir(), 'destek-gzip-')), port = 18000 + process.pid % 2000;
+  const dir = mkdtempSync(join(tmpdir(), 'destek-gzip-')), port = await bosPort();
   const app = createApplication({ port, database: join(dir, 'a.sqlite'), yedek: { acik: false } }, { send: { mode: 'off', send: async () => {} } });
   app.store.initialize('u1', D.sampleHistory(D.seed('u1', 'admin@example.com'), new Date(), 28), passwordHash('Ilk-Parola-123456'));
   app.server.listen(port, '127.0.0.1');

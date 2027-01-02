@@ -296,6 +296,7 @@ td small .over-tag{margin-left:6px}.person-over{flex-basis:100%;display:flex;fle
 [data-geri-bildirim-yer]{display:inline-flex;width:40px;height:40px;flex:none}
 
 /* Kayıt reddinin nedeni: kaydırılan formun dışında, düğmelerin hemen üstünde (DST-03) */
+.alert.danger,.toast{white-space:pre-line}
 .form-hatasi{margin:0;border-radius:0;border-width:1px 0 0;white-space:pre-line;max-height:32vh;overflow:auto;flex-shrink:0}
 /* Destek talepleri */
 .talep-liste{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr))}
