@@ -1474,5 +1474,8 @@
  "Gönderim sonucu doğrulanamadı.": "The sending result could not be confirmed.",
  "Bağlantı testi başarısız.": "The connection test failed.",
  "{0} numaralı destek kaydı için son onay veya ret zamanı {1}.": "Decision deadline for support record no. {0}: {1}.",
- "Onay kutusu: {0}": "Approval inbox: {0}"
+ "Onay kutusu: {0}": "Approval inbox: {0}",
+ "Çıkış yapılamadı.": "Could not sign out.",
+ "Pencere yenilendi; kaydın güncel hâline bak.": "The window was refreshed; check the current version of the record.",
+ "Yazdıkların duruyor. Güncel hâlini görmek için başka ekrana geçip dön; yine de kaydedersen seninki geçerli olur.": "What you typed is still here. To see the current values, go to another screen and back; if you save anyway, yours will apply."
 }

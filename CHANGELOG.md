@@ -5,6 +5,8 @@ Sürüm numarası üç yerde aynıdır: `package.json`, `server/surum.mjs` ve bu
 
 ## [Yayımlanmamış]
 
+- **Ötekinin değişikliği sessizce silinmez:** ekran yenilenirken açılan düzenleme penceresi eski içeriği tutuyor, kayıt yeni sürüm numarasıyla gittiği için o sırada başkasının yaptığı değişiklik uyarısız siliniyordu. Pencere artık açılırken gördüğü sürümle kaydeder; çakışmada uyarı çıkar, yazılan durur. Parametreler ve hiyerarşi düzeyleri formunda yazarken gelen yenileme yazılanı silmiyor. Ayrıntı penceresindeki karar çakışırsa pencere güncel kaydı gösterir. Test: `tests/yuk/test_kayit_surumu.py`, `tests/kayit-surumu.test.mjs`.
+
 - **Çok uzun metin sunucuyu oyalamaz:** çeviri ve alan denetimi süresi artık metnin uzunluğuyla doğru orantılı. Dosyadan gelen değer iletide 60 harfte kesilir; yeni sicil en çok 60, e-posta en çok 254 karakterdir. Test: `tests/uzun-ileti.test.mjs`.
 - **Bir yıllık raporda donma yok:** 12.000 destekli bir yılda Dönem özeti 11,5 sn, gösterge paneli 3,7 sn hesaplıyordu ve süre kaydın karesiyle büyüyordu; şimdi 1 saniyenin altında, sayılar aynı. Test: `tests/kalan-ocak.test.mjs`.
 - **Bağlantı kopunca anlaşılır ileti:** çıkışta ve kayıtta tarayıcının İngilizce iletisi ("Failed to fetch") görünüyordu. Ağın giriş sayfası araya girince çıkış yapılmadığı hâlde giriş ekranı açılıyordu; artık oturumun açık kaldığı söylenir.

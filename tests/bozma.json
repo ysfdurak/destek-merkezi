@@ -90,6 +90,11 @@
   {"id": "gecmis-kapsam", "dosya": "lib/i18n/gecmis.mjs", "eski": "kapsam < 0 ? s.length : kapsam + ' · kapsam: '.length", "yeni": "s.length", "kural": "Kapsamdaki bölüm adları çevrilmez", "test": "node --test tests/gecmis-dili.test.mjs"},
   {"id": "uzun-emoji", "dosya": "lib/domain.mjs", "eski": "index + segment.length > 60", "yeni": "index >= 60", "kural": "İletideki kısaltma emojiyi bölmez", "test": "node --test tests/uzun-ileti.test.mjs"},
   {"id": "uzun-bas-bosluk", "dosya": "lib/domain.mjs", "eski": "String(v).trimStart()", "yeni": "String(v)", "kural": "Baştaki boşluk kısaltmadan önce kırpılır", "test": "node --test tests/uzun-ileti.test.mjs"},
-  {"id": "uzun-eski-eposta", "dosya": "lib/domain.mjs", "eski": "(old && value.email === old.email) || ", "yeni": "", "kural": "Değişmeyen uzun e-postalı hesap pasife alınabilir", "test": "node --test tests/uzun-ileti.test.mjs"}
+  {"id": "uzun-eski-eposta", "dosya": "lib/domain.mjs", "eski": "(old && value.email === old.email) || ", "yeni": "", "kural": "Değişmeyen uzun e-postalı hesap pasife alınabilir", "test": "node --test tests/uzun-ileti.test.mjs"},
+  {"id": "surum-pencere", "dosya": "app/ui.tsx", "eski": "kayitlar:surumler(gorulen.state,a,p)", "yeni": "kayitlar:surumler(data.state,a,p)", "kural": "Pencere açılırken gördüğü sürümle kaydeder", "test": "npm run build >/dev/null 2>&1 && python3 -m unittest tests/yuk/test_kayit_surumu.py -k test_lokasyon"},
+  {"id": "surum-ayrinti", "dosya": "app/ui.tsx", "eski": "modal?.type==='detail'&&type!=='detail'?modal.gorulen:{state:data.state}", "yeni": "{state:data.state}", "kural": "Ayrıntıdan açılan pencere ayrıntının gördüğü sürümü taşır", "test": "npm run build >/dev/null 2>&1 && python3 -m unittest tests/yuk/test_kayit_surumu.py -k test_destek_kaydi"},
+  {"id": "surum-cakisma-sonrasi", "dosya": "app/ui.tsx", "eski": "setData(y);gorulen.state=y.state;", "yeni": "setData(y);", "kural": "Uyarılan kişi yine de kaydedebilir", "test": "npm run build >/dev/null 2>&1 && python3 -m unittest tests/yuk/test_kayit_surumu.py -k test_lokasyon"},
+  {"id": "surum-sayfa-formu", "dosya": "lib/kayit-surumu.mjs", "eski": "if (degisti && !gorulen.kaydedildi) return 'kalsin';", "yeni": "", "kural": "Yazılan parametre yenilemede silinmez", "test": "node --test tests/kayit-surumu.test.mjs"},
+  {"id": "surum-eski-yanit", "dosya": "lib/kayit-surumu.mjs", "eski": "gelen.revision < onceki.revision", "yeni": "false", "kural": "Geç gelen eski yenileme yeni kaydı geri götürmez", "test": "node --test tests/kayit-surumu.test.mjs"}
  ]
 }
