@@ -1495,5 +1495,6 @@
  "… ve {0} alan daha.": "… and {0} more fields.",
  "Kaydın güncel hâli:": "Current record:",
  " kaydın üzerine farklı değer yazıldı": " records overwritten with different values",
- " · {0} kaydın üzerine farklı değer yazıldı": " · records overwritten with different values: {0}"
+ " · {0} kaydın üzerine farklı değer yazıldı": " · records overwritten with different values: {0}",
+ "Kontrol adımından sonra kayıtlı puantaj değişti; hiçbir kayıt yazılmadı. Yenilenen kontrol sonucuna bakıp yeniden kaydet.": "The stored timesheet changed after the check step; no records were saved. Review the refreshed check result and save again."
 }

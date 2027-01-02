@@ -552,7 +552,7 @@ export function createApplication(config, { send = null, ownAddress = null, fetc
             return;
           }
           try { applyAction(data.state,ctx.actor,body.action,p); }
-          catch (error) { throw new RequestError(400,error.message); }
+          catch (error) { throw error.kod==='puantaj_degisti' ? Object.assign(new RequestError(409,error.message),{ kod:error.kod }) : new RequestError(400,error.message); }
         }, () => {
           if (ctx.revoke) store.db.prepare('DELETE FROM sessions WHERE user_id=?').run(ctx.revoke);
           if (ctx.account) {

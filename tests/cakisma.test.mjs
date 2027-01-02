@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { candidates } from '../ceviri/ortak.mjs';
 import { toJs } from '../ceviri/donustur.mjs';
 import { ALANLAR, degisenler, farkMetni, kayitOzeti, puantajYazisi, zatenKayitli } from '../lib/cakisma.mjs';
-import { SETTINGS_DEFAULTS, addDays, applyAction, ezilecekPuantaj, seed, today } from '../lib/domain.mjs';
+import { SETTINGS_DEFAULTS, addDays, applyAction, ezilecekIzi, ezilecekPuantaj, seed, today } from '../lib/domain.mjs';
 import { gecmisAyrintisi } from '../lib/i18n/gecmis.mjs';
 
 const veri = () => structuredClone(seed('admin', 'a@ornek.test'));
@@ -61,6 +61,17 @@ test('yanıtı kaybolan kendi kaydı: aynı içerik kaydedilmişse başarı; ba�
   assert.equal(zatenKayitli(s, yap(yap(s, 'admin', 'definition', ben), 'admin', 'definition', { kind: 'locations', value: { ...s.locations[0], name: 'Benim adım', active: false } }), kim(s, 'admin'), 'definition', ben), false, 'kaydımdan sonra başkası değiştirdi');
 });
 
+test('sunucunun geri vermediği alan gönderildiyse zaten kayıtlı denmez (parola); ekranın gönderdiği bütün kayıt denir', () => {
+  const s = veri(), u = s.users[1], ben = kim(s, 'admin'), p = ek => ({ kind: 'users', value: { ...u, name: 'Düzeltilmiş ad', ...ek } });
+  const y = yap(s, 'admin', 'definition', p({}));
+  assert.equal(zatenKayitli(s, y, ben, 'definition', p({ localPassword: '' })), true, 'boş parola kutusu');
+  assert.equal(zatenKayitli(s, y, ben, 'definition', p({ localPassword: 'deneme-degeri-1' })), false, 'parola');
+  assert.equal(zatenKayitli(s, y, ben, 'definition', p({ ilerideEklenen: 1 })), false, 'tanınmayan alan');
+  const r = s.supports.find(x => x.status === 'rejected' || x.status === 'pending'), d = { ...r, ...destek(r, { note: 'Benim notum' }), rev: 2 }, yr = yap(s, r.createdBy, 'support', d);
+  assert.equal(zatenKayitli(s, yr, kim(s, r.createdBy), 'support', d), true, 'ekran kaydın bütününü gönderir');
+  assert.equal(zatenKayitli(s, yr, kim(s, r.createdBy), 'support', { ...d, gizli: 'x' }), false);
+});
+
 test('kaydın kullanıcıya görünen her alanı uyarıda var', () => {
   // Alanı değiştirince fark boş kalmasın: yeni alan eklenip ALANLAR unutulursa burada kırılır.
   const s = veri(), p = (kind, r) => ({ kind, value: { id: r.id } });
@@ -96,6 +107,19 @@ test('eski puantaj dosyası: farklı değer yazılacak kayıtlar sayılır, ayn�
   assert.deepEqual(ezilen.map(x => [x.satir, x.ad, x.date, puantajYazisi(x.eski, s.shifts), puantajYazisi(x.yeni, s.shifts)]), [[3, 'Ebru Yalçın', gun, 'İşte değil (Rapor) · A', 'İşe geldi (Geldi) · 07:00–15:30 · 7:30 · A']]);
   const c = yap(b, 'admin', 'import', { kind: 'attendance', rows: dosya, fileName: 'a.xlsx' });
   assert.match(c.events[0].detail, /3 satır · 1 kaydın üzerine farklı değer yazıldı$/);
+});
+
+test('kontrol adımından sonra puantaj değiştiyse hiçbir şey yazılmaz; iz aynıysa ya da gönderilmediyse yazılır', () => {
+  const s = veri(), gun = addDays(today(), -3), satir = (code, label) => ({ _row: 2, code, date: gun, status: label === 'Geldi' ? 'present' : 'absent', label });
+  const yukle = (v, rows, ek) => yap(v, 'admin', 'import', { kind: 'attendance', rows, fileName: 'a', ...ek });
+  const a = yukle(s, [satir('1001', 'İzin')]), dosya = [satir('1001', 'Geldi'), satir('1002', 'Geldi')], iz = ezilecekIzi(ezilecekPuantaj(a, dosya));
+  for (const oteki of [satir('1002', 'İzin'), satir('1001', 'Rapor')]) {   // ikincisinde sayı aynı, ezilecek değer başka
+    const b = yukle(a, [oteki]), once = structuredClone(b);
+    assert.throws(() => applyAction(b, kim(b, 'admin'), 'import', { kind: 'attendance', rows: dosya, fileName: 'a', ezilecek: iz }), e => e.kod === 'puantaj_degisti');
+    assert.deepEqual(b.attendance, once.attendance);
+    yukle(b, dosya, { ezilecek: ezilecekIzi(ezilecekPuantaj(b, dosya)) }); yukle(b, dosya);
+  }
+  assert.equal(yukle(a, dosya, { ezilecek: iz }).attendance.length, a.attendance.length + 1);
 });
 
 test('ezilen sayısı geçmişte, uyarının bütün sözleri sözlükte İngilizce', () => {

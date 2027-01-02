@@ -246,6 +246,41 @@ class KayitSurumu(unittest.TestCase):
                 self.assertEqual(y.value.status, 200)
                 self.assertIn(f"{n} kaydın üzerine farklı değer yazıldı", self.durum(b)["events"][0]["detail"])
 
+    def test_otekinin_ayni_duzeltmesi_parolayi_kaydedilmis_gostermez(self):
+        a, b = self.iki()
+        self.git(a, "#/tanimlar", "Kullanıcı ve yetkiler")
+        kayit = self.durum(b)["users"][1]
+        a.locator("tbody tr").filter(has_text=kayit["name"]).get_by_role("button", name="Düzenle").first.click()
+        b.evaluate(ISTE, ["definition", {"kind": "users", "value": {**kayit, "name": "Düzeltilmiş ad"}}])
+        a.locator("#modalform input").first.fill("Düzeltilmiş ad")
+        a.locator("#modalform input[type=password]").fill("x" * 14)
+        self.assertEqual(self.kaydet(a), 409)
+        self.assertIn(CAKISMA, a.locator(".form-hatasi").inner_text())
+        self.assertEqual(self.kaydet(a), 200)
+
+    def test_kontrol_adimindayken_duzeltilen_puantaj_yeniden_sorulur(self):
+        for dil in ("tr", "en"):
+            with self.subTest(dil=dil):
+                a, b = self.iki()
+                if dil == "en":
+                    a.goto(self.adres + "?lang=en"); a.wait_for_timeout(600)
+                k, gun = self.durum(b)["people"][0], (temel.bugun() - temel.timedelta(days=4)).isoformat()
+                self.git(a, "#/puantaj")
+                a.locator("input[type=file]").first.set_input_files({"name": "a.csv", "mimeType": "text/csv", "buffer": f"Sicil;Tarih;Durum\n{k['code']};{gun};Geldi\n".encode()})
+                dugme = a.locator(".panel .button.primary").filter(has_text="satırı kaydet" if dil == "tr" else "row").first
+                dugme.wait_for()
+                a.wait_for_timeout(500)
+                b.evaluate(ISTE, ["import", {"kind": "attendance", "rows": [{"code": k["code"], "date": gun, "status": "absent", "label": "Rapor"}], "fileName": "b"}])
+                for beklenen in (409, 200):
+                    with a.expect_response(lambda r: r.request.method == "POST" and r.url.endswith("/api/state")) as y:
+                        dugme.click()
+                    self.assertEqual(y.value.status, beklenen)
+                    if beklenen == 409:
+                        a.locator(".ezilecek").filter(has_text="Rapor").wait_for(timeout=5000)   # yenilenen sonuç ötekinin değerini gösterir
+                        self.assertIn("hiçbir kayıt yazılmadı" if dil == "tr" else "no records were saved", a.locator("main").inner_text())
+                        x = next(x for x in self.durum(b)["attendance"] if x["personId"] == k["id"] and x["date"] == gun)
+                        self.assertEqual(x["label"], "Rapor")
+
     def test_ingilizcede_uyari_turkce_kalmaz(self):
         a, b = self.iki()
         a.goto(self.adres + "?lang=en"); a.wait_for_timeout(600)
