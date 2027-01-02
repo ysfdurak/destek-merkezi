@@ -1424,5 +1424,7 @@
  "Süz ({0})": "Filter ({0})",
  "Bu tarayıcıda başka bir hesaba geçildi; işlem yapılmadı. Sayfayı yenile.": "This browser switched to another account; nothing was saved. Reload the page.",
  "Bu tarayıcıda başka bir hesaba geçildi. Bu sekme {0} adına açılmıştı; buradan işlem yapılamaz. Yazdığın bir şey varsa kopyala, sonra sayfayı yenile.": "This browser switched to another account. This tab was opened as {0}; you can’t make changes from it. Copy anything you typed, then reload the page.",
- "Sayfayı yenile": "Reload the page"
+ "Sayfayı yenile": "Reload the page",
+ "Pencere yenilendi; kaydın güncel hâline bak.": "The window was refreshed; check the current version of the record.",
+ "Yazdıkların duruyor. Güncel hâlini görmek için başka ekrana geçip dön; yine de kaydedersen seninki geçerli olur.": "What you typed is still here. To see the current values, go to another screen and back; if you save anyway, yours will apply."
 }
