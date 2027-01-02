@@ -2,6 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { candidates } from '../ceviri/ortak.mjs';
+import { toJs } from '../ceviri/donustur.mjs';
 import { eskiYanit, formDurumu, gorulenKayit, surumler } from '../lib/kayit-surumu.mjs';
 
 const veri = (rev, days = 7) => ({ settings: { days, rev }, locations: [{ id: 'L', name: 'A', rev }], supports: [{ id: 's', rev }], windows: [{ id: 'w', rev }], requests: [{ id: 'q', rev }], orgUnits: [{ id: 'o' }] });
@@ -44,4 +46,11 @@ test('kayıt sırasında yolda olan eski yenileme yok sayılır; yedekten dönen
   assert.equal(eskiYanit(v(5), v(4), false), false);
   assert.equal(eskiYanit(v(5), v(4, 'baska'), true), false);
   assert.equal(eskiYanit(null, v(4), true), false);
+});
+
+test('çakışma uyarıları İngilizcede de çevrilir', () => {
+  const EN = JSON.parse(readFileSync(new URL('../lib/i18n/en.json', import.meta.url), 'utf8')), ui = readFileSync(new URL('../app/ui.tsx', import.meta.url), 'utf8');
+  const uyari = candidates(toJs(ui, 'ui.tsx')).map(x => x.key).filter(k => /Yazdıkların duruyor|Pencere yenilendi|Liste yenilendi/.test(k));
+  assert.equal(uyari.length, 4);
+  for (const k of uyari) assert.ok(EN[k], `sözlükte bu hâliyle yok: ${JSON.stringify(k)}`);
 });
