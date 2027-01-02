@@ -62,6 +62,10 @@
   {"id": "talep-gecmis", "dosya": "lib/talep.mjs", "eski": "ensure(date >= today(now) || (old && old.date === date)", "yeni": "ensure(true", "kural": "Geçmiş güne talep açılamaz"},
   {"id": "talep-sabit", "dosya": "lib/talep.mjs", "eski": "if (gelen) ensure(p.toDept === old.toDept && date === old.date && p.shiftId === old.shiftId,", "yeni": "if (gelen) ensure(true,", "kural": "Gönderim yapılmış talebin bölümü, günü ve vardiyası değişmez", "test": "node --test tests/kural-sinirlari.test.mjs"},
   {"id": "hesap-degisti", "dosya": "server/main.mjs", "eski": "sekme && sekme !== encodeURIComponent(id))", "yeni": "false)", "kural": "Öteki sekmede hesap değiştiyse eski sekmenin isteği yapılmaz", "test": "node --test tests/hesap-degisimi.test.mjs"},
-  {"id": "hesap-gec-yanit", "dosya": "lib/hesap.mjs", "eski": "const gec = gonderen !== hesap;", "yeni": "const gec = false;", "kural": "Yoldayken hesabı değişen yanıt kullanılmaz", "test": "node --test tests/hesap-degisimi.test.mjs"}
+  {"id": "hesap-gec-yanit", "dosya": "lib/hesap.mjs", "eski": "const gec = gonderen !== hesap;", "yeni": "const gec = false;", "kural": "Yoldayken hesabı değişen yanıt kullanılmaz", "test": "node --test tests/hesap-degisimi.test.mjs"},
+  {"id": "uzun-satir", "dosya": "lib/i18n/translate.mjs", "eski": "EN_UZUN_SATIR = 2000", "yeni": "EN_UZUN_SATIR = 1e9", "kural": "Çok uzun metin çeviri kalıbına sokulmaz", "test": "node --test tests/uzun-ileti.test.mjs"},
+  {"id": "uzun-deger", "dosya": "lib/domain.mjs", "eski": "m.length > 60 || s.length > 200 ?", "yeni": "false ?", "kural": "İletiye konan dosya değeri kısaltılır", "test": "node --test tests/uzun-ileti.test.mjs"},
+  {"id": "uzun-eposta", "dosya": "lib/domain.mjs", "eski": "value.email.length <= 254 && ", "yeni": "", "kural": "Uzun e-posta denetime girmeden reddedilir", "test": "node --test tests/uzun-ileti.test.mjs"},
+  {"id": "uzun-kalip-siniri", "dosya": "lib/i18n/translate.mjs", "eski": "if (yer < ilk.length) return null;", "yeni": "if (yer < 0) return null;", "kural": "Sabit parçalar üst üste binmez", "test": "node --test tests/uzun-ileti.test.mjs"}
  ]
 }

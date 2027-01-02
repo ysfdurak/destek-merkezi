@@ -5,6 +5,8 @@ Sürüm numarası üç yerde aynıdır: `package.json`, `server/surum.mjs` ve bu
 
 ## [Yayımlanmamış]
 
+- **Çok uzun metin sunucuyu oyalamaz:** çeviri ve alan denetimi süresi artık metnin uzunluğuyla doğru orantılı. Dosyadan gelen değer iletide 60 harfte kesilir; yeni sicil en çok 60, e-posta en çok 254 karakterdir. Test: `tests/uzun-ileti.test.mjs`.
+
 - **Hesabı değişen sekme başkasının adına yazmıyor:** aynı tarayıcıda öteki sekmede çıkılıp başka hesapla girilince eski sekme, kaydı yeni kişinin adına gönderiyordu. Yazma isteği artık sekmenin hesabını taşır; uymazsa sunucu işlemi yapmaz, ekranda "Sayfayı yenile" uyarısı çıkar, yazılanlar silinmez; ilk hesaba dönülünce ya da yeniden girilince uyarı kalkar. Açık kalmış eski sekme ve betikler eskisi gibi çalışır. Test: `tests/hesap-degisimi.test.mjs`.
 
 - **Silinen birim kullanıcı yetkilerinden de çıkıyor:** üst birime yetkili kullanıcı, birim silinince bir daha düzenlenemiyor ve pasife alınamıyordu ("Hiyerarşi yetkisi geçersiz."); aynı kodla yeni birim açılınca o birimin bölümlerine kendiliğinden yetkili oluyordu. Eskiden kalan yetki, kullanıcı kaydedilince ya da o kod yeniden açılınca düşer. Test: `tests/silinen-birim.test.mjs`.
