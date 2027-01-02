@@ -16,6 +16,6 @@ jobs:
   bozma:
     uses: ysfdurak/ysfdurak.com/.github/workflows/bozma.yml@main
     with:
-      kur: npm ci
+      kur: npm ci && python3 -m pip install -q playwright && python3 -m playwright install chromium   # kayıt sürümü kuralları iki gerçek sekmeyle sınanır
       dilimler: '["1/3", "2/3", "3/3"]'
       adet: 12

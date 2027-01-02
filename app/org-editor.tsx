@@ -1,12 +1,13 @@
 // Tanımlar → Hiyerarşi: düzeylerin adları ve sayısı, üst düzey birimleri, ağaç görünümü.
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Plus, Trash2, Save, ChevronRight } from 'lucide-react';
+import { useSayfaFormu } from './sayfa-formu';
 import { rawLevels as levels, MAX_LEVELS, plural, lower, unitsOf } from '../lib/org.mjs';
 
 export default function OrgEditor({ s, busy, action, open }: any) {
   const current = levels(s);
-  const [names, setNames] = useState<string[]>(current);
-  useEffect(() => setNames(levels(s)), [s.settings]);
+  const [names, setNames, gorulen] = useSayfaFormu(s, levels), [hata, setHata] = useState('');
+  const kaydet = async () => { setHata(''); if (!await action('orgLevels', { levels: names }, 'Hiyerarşi düzeyleri kaydedildi.', gorulen)) setHata(gorulen.hata || ''); };
   const changed = JSON.stringify(names) !== JSON.stringify(current);
   const units = (level: number) => unitsOf(s, level);
   const unitName = (id: string) => (s.orgUnits ?? []).find((u: any) => u.id === id)?.name ?? '—';
@@ -24,8 +25,9 @@ export default function OrgEditor({ s, busy, action, open }: any) {
   return <>
     <section className="panel">
       <div className="panel-head"><div><h2>Hiyerarşi düzeyleri</h2><p>En alttan üste doğru adlandırın. 1. düzey personelin bağlı olduğu ve desteğin aktığı birimdir. En fazla {MAX_LEVELS} düzey.</p></div>
-        <button className="button primary" disabled={busy || !changed} onClick={() => action('orgLevels', { levels: names }, 'Hiyerarşi düzeyleri kaydedildi.')}><Save size={15} />Düzeyleri kaydet</button></div>
+        <button className="button primary" disabled={busy || !changed} onClick={kaydet}><Save size={15} />Düzeyleri kaydet</button></div>
       <div className="panel-pad org-levels">
+        {hata && <div className="alert danger" role="alert">{hata}</div>}
         {names.map((n, i) => <div className="org-level" key={i}><span className="org-level-no">{i + 1}. düzey{i === 0 ? ' (en alt)' : i === names.length - 1 ? ' (en üst)' : ''}</span><input value={n} maxLength={40} onChange={e => setNames(names.map((x, j) => j === i ? e.target.value : x))} placeholder={['Bölüm', 'Müdürlük', 'Direktörlük', 'Genel Müdürlük'][i] ?? 'Düzey adı'} />
           {i > 0 && i === names.length - 1 && <button className="icon-button" aria-label="Düzeyi kaldır" disabled={units(i + 1).length > 0} title={units(i + 1).length ? 'Bu düzeyde birim var' : 'Düzeyi kaldır'} onClick={() => setNames(names.slice(0, -1))}><Trash2 size={15} /></button>}</div>)}
         {names.length < MAX_LEVELS && <button className="button small" onClick={() => setNames([...names, ''])}><Plus size={14} />Üst düzey ekle</button>}

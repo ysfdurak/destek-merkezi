@@ -7,7 +7,7 @@ on:
     - cron: '47 2 * * 1'   # Pazartesi 05:47 (TR)
   workflow_dispatch:
   pull_request:
-    paths: ['app/**', 'server/**', 'tests/yuk/**', '.github/workflows/ajan.yml']
+    paths: ['app/**', 'lib/**', 'server/**', 'tests/yuk/**', '.github/workflows/ajan.yml']
 permissions:
   contents: read
 # Aynı PR'a yeni değişiklik gelince eski koşu iptal olur; ana dal, zamanlanmış ve elle koşular iptal edilmez (22 Aralık 2026).
@@ -37,7 +37,7 @@ jobs:
       # Senaryo gece yük testi düzeninde (kap https://destek.yuk.test/, ajan http://127.0.0.1) her rolde bütün adımları
       # tamamlıyor mu; oturumu olmayan ziyaretçinin açılışında konsol hatası / 4xx var mı (Aralık 2026)
       - name: Senaryo ve ziyaretçi açılışı testi
-        run: python3 -m unittest tests/yuk/test_senaryo.py
+        run: python3 -m unittest tests/yuk/test_senaryo.py tests/yuk/test_kayit_surumu.py
       - name: Demo + HTTPS vekil
         run: |
           mkdir -p /tmp/tls && openssl req -x509 -newkey rsa:2048 -nodes -keyout /tmp/tls/k.pem -out /tmp/tls/c.pem -days 2 -subj /CN=localhost 2>/dev/null
